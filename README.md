@@ -1,7 +1,7 @@
 
 # Phase V4.7
 
-Phase is a https://www.clutcher.io mod menu
+Phase is a https://www.clutcher.io mod menu created by [other dude] and edibon
 
 
 
