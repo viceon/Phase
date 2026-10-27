@@ -13,313 +13,9 @@
 "use strict";
 
 const RAW_ITEMS = [
-    // --- GLOVES ---
-    "glove_handwraps_handwrap_camo_grey", "glove_handwraps_handwrap_fabric_houndstooth_orange", "glove_handwraps_handwrap_fabric_orange_camo",
-    "glove_handwraps_handwrap_leathery", "glove_handwraps_handwrap_leathery_caution", "glove_handwraps_handwrap_leathery_ducttape",
-    "glove_handwraps_handwrap_leathery_fabric_blue_skulls", "glove_handwraps_handwrap_leathery_fabric_geometric_blue", "glove_handwraps_handwrap_leathery_fabric_giraffe",
-    "glove_handwraps_handwrap_leathery_fabric_green_camo", "glove_handwraps_handwrap_leathery_snakeskin_orange", "glove_handwraps_handwrap_red_slaughter",
-    "glove_moto_motorcycle_basic_black", "glove_moto_motorcycle_basic_green_orange", "glove_moto_motorcycle_carbonfiber_red",
-    "glove_moto_motorcycle_checker_flag_blue_green", "glove_moto_motorcycle_choco_boom", "glove_moto_motorcycle_commando_ksk",
-    "glove_moto_motorcycle_mint_triangle", "glove_moto_motorcycle_mono_boom", "glove_moto_motorcycle_smoke",
-    "glove_moto_motorcycle_triangle_blue", "glove_moto_motorcycle_trigrid_blue", "glove_moto_motorcycle_yellow_camo",
-    "glove_driver_glove_driver_brocade_crane_red", "glove_driver_glove_driver_brocade_flower_red", "glove_driver_glove_driver_dragon_scale_red",
-    "glove_driver_glove_driver_embroidered_flowers_teal", "glove_driver_glove_driver_knit_argyle_green", "glove_driver_glove_driver_ostrich_purple",
-    "glove_driver_glove_driver_scallop_metallic_blue", "glove_driver_glove_driver_silk_dragon_white", "glove_driver_slick_black",
-    "glove_driver_slick_jaguar_white", "glove_driver_slick_jaguar_yellow", "glove_driver_slick_military",
-    "glove_driver_slick_plaid_purple", "glove_driver_slick_red", "glove_driver_slick_rezan",
-    "glove_driver_slick_snakeskin_white", "glove_driver_slick_snakeskin_yellow", "glove_driver_slick_stitched_black_orange",
-    "glove_driver_slick_stitched_black_white", "glove_driver_slick_stitched_green_grey", "glove_specialist_glove_specialist_abstract_green",
-    "glove_specialist_glove_specialist_dragon_blue", "glove_specialist_glove_specialist_graffiti_black", "glove_specialist_glove_specialist_quilted_black",
-    "glove_specialist_glove_specialist_quilted_white", "glove_specialist_glove_specialist_sunburst_red", "glove_specialist_glove_specialist_wave_blue",
-    "glove_specialist_specialist_ddpat_green_camo", "glove_specialist_specialist_emerald_web", "glove_specialist_specialist_fade",
-    "glove_specialist_specialist_fbi", "glove_specialist_specialist_forest_brown", "glove_specialist_specialist_kimono_diamonds_red",
-    "glove_specialist_specialist_marble_fade", "glove_specialist_specialist_orange_white", "glove_specialist_specialist_ricksaw_camo",
-    "glove_specialist_specialist_tiger_orange", "glove_specialist_specialist_webs_red", "glove_specialist_specialist_winterhex",
-    "glove_sport_glove_sport_beadwork_diamonds_purple", "glove_sport_glove_sport_camo_winter", "glove_sport_glove_sport_flames_orange",
-    "glove_sport_glove_sport_pinstripe_black", "glove_sport_glove_sport_racer_red", "glove_sport_glove_sport_tech_gradient_bright",
-    "glove_sport_glove_sport_velvet_red", "glove_sport_sporty_black_webbing_yellow", "glove_sport_sporty_blue_pink",
-    "glove_sport_sporty_green", "glove_sport_sporty_houndstooth_red", "glove_sport_sporty_hunter",
-    "glove_sport_sporty_jaguar", "glove_sport_sporty_light_blue", "glove_sport_sporty_military",
-    "glove_sport_sporty_poison_frog_blue_white", "glove_sport_sporty_poison_frog_red_green", "glove_sport_sporty_purple",
-    "glove_sport_sporty_slingshot", "glove_bloodhound_bloodhound_black_silver", "glove_bloodhound_bloodhound_guerrilla",
-    "glove_bloodhound_bloodhound_metallic", "glove_bloodhound_bloodhound_snakeskin_brass", "glove_brokenfang_operation10_floral",
-    "glove_brokenfang_operation10_metalic_green", "glove_brokenfang_operation10_poison_frog_black_yellow", "glove_brokenfang_operation10_snakeskin_black",
-    "glove_hydra_bloodhound_hydra_black_green", "glove_hydra_bloodhound_hydra_case_hardened", "glove_hydra_bloodhound_hydra_green_leather_mesh_brass",
-    "glove_hydra_bloodhound_hydra_snakeskin_brass",
-
-    // --- KNIVES ---
-    "knife_bayonet_aa_fade", "knife_bayonet_am_blackpearl_marbleized", "knife_bayonet_am_doppler_phase1",
-    "knife_bayonet_am_doppler_phase2", "knife_bayonet_am_doppler_phase3", "knife_bayonet_am_doppler_phase4",
-    "knife_bayonet_am_emerald_marbleized", "knife_bayonet_am_gamma_doppler_phase1", "knife_bayonet_am_gamma_doppler_phase2",
-    "knife_bayonet_am_gamma_doppler_phase3", "knife_bayonet_am_gamma_doppler_phase4", "knife_bayonet_am_marble_fade",
-    "knife_bayonet_am_marked_up", "knife_bayonet_am_ruby_marbleized", "knife_bayonet_am_sapphire_marbleized",
-    "knife_bayonet_am_zebra", "knife_bayonet_an_tiger_orange", "knife_bayonet_aq_blued",
-    "knife_bayonet_aq_damascus", "knife_bayonet_aq_forced", "knife_bayonet_aq_oiled",
-    "knife_bayonet_aq_steel_knife", "knife_bayonet_cu_bayonet_lore", "knife_bayonet_cu_bayonet_stonewash",
-    "knife_bayonet_gs_bayonet_autotronic", "knife_bayonet_hy_ddpat", "knife_bayonet_hy_forest_boreal",
-    "knife_bayonet_hy_ocean_knife", "knife_bayonet_hy_webs", "knife_bayonet_so_night",
-    "knife_bayonet_so_purple", "knife_bayonet_sp_dapple", "knife_bayonet_sp_mesh_tan",
-    "knife_bayonet_sp_tape_urban", "knife_butterfly_aa_fade", "knife_butterfly_am_blackpearl_marbleized_b",
-    "knife_butterfly_am_doppler_phase1", "knife_butterfly_am_doppler_phase2_b", "knife_butterfly_am_doppler_phase3",
-    "knife_butterfly_am_doppler_phase4", "knife_butterfly_am_emerald_marbleized", "knife_butterfly_am_gamma_doppler_phase1",
-    "knife_butterfly_am_gamma_doppler_phase2", "knife_butterfly_am_gamma_doppler_phase3", "knife_butterfly_am_gamma_doppler_phase4",
-    "knife_butterfly_am_marble_fade", "knife_butterfly_am_marked_up_90", "knife_butterfly_am_ruby_marbleized",
-    "knife_butterfly_am_sapphire_marbleized_b", "knife_butterfly_am_zebra", "knife_butterfly_an_tiger_orange",
-    "knife_butterfly_aq_blued", "knife_butterfly_aq_damascus_90", "knife_butterfly_aq_forced",
-    "knife_butterfly_aq_oiled", "knife_butterfly_aq_steel_knife", "knife_butterfly_cu_butterfly_lore",
-    "knife_butterfly_gs_butterfly_autotronic", "knife_butterfly_gs_butterfly_black_laminate", "knife_butterfly_hy_ddpat",
-    "knife_butterfly_hy_forest_boreal", "knife_butterfly_hy_ocean_knife_90", "knife_butterfly_hy_webs",
-    "knife_butterfly_so_night", "knife_butterfly_so_purple", "knife_butterfly_sp_dapple",
-    "knife_butterfly_sp_mesh_tan", "knife_butterfly_sp_tape_urban", "knife_canis_aa_fade",
-    "knife_canis_am_blackpearl_marbleized", "knife_canis_am_doppler_phase1", "knife_canis_am_doppler_phase2",
-    "knife_canis_am_doppler_phase3", "knife_canis_am_doppler_phase4", "knife_canis_am_marble_fade",
-    "knife_canis_am_ruby_marbleized", "knife_canis_am_sapphire_marbleized", "knife_canis_am_zebra",
-    "knife_canis_an_tiger_orange", "knife_canis_aq_blued", "knife_canis_aq_damascus",
-    "knife_canis_aq_forced", "knife_canis_aq_oiled", "knife_canis_aq_steel_knife",
-    "knife_canis_hy_ddpat", "knife_canis_hy_forest_boreal", "knife_canis_hy_webs",
-    "knife_canis_so_purple", "knife_canis_sp_dapple", "knife_canis_sp_mesh_tan",
-    "knife_canis_sp_nightstripe", "knife_canis_sp_tape_urban", "knife_cord_aa_fade",
-    "knife_cord_am_blackpearl_marbleized", "knife_cord_am_doppler_phase1", "knife_cord_am_doppler_phase2",
-    "knife_cord_am_doppler_phase3", "knife_cord_am_doppler_phase4", "knife_cord_am_marble_fade",
-    "knife_cord_am_ruby_marbleized", "knife_cord_am_sapphire_marbleized", "knife_cord_am_zebra",
-    "knife_cord_an_tiger_orange", "knife_cord_aq_blued", "knife_cord_aq_damascus",
-    "knife_cord_aq_forced", "knife_cord_aq_oiled", "knife_cord_aq_steel_knife",
-    "knife_cord_hy_ddpat", "knife_cord_hy_forest_boreal", "knife_cord_hy_webs",
-    "knife_cord_so_purple_falchion", "knife_cord_sp_dapple", "knife_cord_sp_mesh_tan",
-    "knife_cord_sp_nightstripe", "knife_cord_sp_tape_urban", "knife_css_aa_fade",
-    "knife_css_am_zebra", "knife_css_aq_blued", "knife_css_aq_forced",
-    "knife_css_aq_oiled", "knife_css_hy_ddpat", "knife_css_hy_forest_boreal",
-    "knife_css_hy_webs", "knife_css_sp_dapple", "knife_css_sp_mesh_tan",
-    "knife_css_sp_nightstripe", "knife_css_sp_tape_urban", "knife_falchion_aa_fade",
-    "knife_falchion_am_blackpearl_marbleized", "knife_falchion_am_doppler_phase1", "knife_falchion_am_doppler_phase2",
-    "knife_falchion_am_doppler_phase3", "knife_falchion_am_doppler_phase4", "knife_falchion_am_emerald_marbleized",
-    "knife_falchion_am_gamma_doppler_phase1", "knife_falchion_am_gamma_doppler_phase2", "knife_falchion_am_gamma_doppler_phase3",
-    "knife_falchion_am_gamma_doppler_phase4", "knife_falchion_am_marble_fade", "knife_falchion_am_marked_up_90",
-    "knife_falchion_am_ruby_marbleized", "knife_falchion_am_sapphire_marbleized", "knife_falchion_am_zebra",
-    "knife_falchion_an_tiger_orange", "knife_falchion_aq_blued", "knife_falchion_aq_damascus_90",
-    "knife_falchion_aq_forced", "knife_falchion_aq_oiled", "knife_falchion_aq_steel_knife",
-    "knife_falchion_cu_falchion_lore", "knife_falchion_gs_falchion_autotronic", "knife_falchion_gs_falchion_black_laminate",
-    "knife_falchion_hy_ddpat", "knife_falchion_hy_forest_boreal", "knife_falchion_hy_ocean_knife_90",
-    "knife_falchion_hy_webs", "knife_falchion_so_night", "knife_falchion_so_purple_falchion",
-    "knife_falchion_sp_dapple", "knife_falchion_sp_mesh_tan", "knife_falchion_sp_tape_urban",
-    "knife_flip_aa_fade", "knife_flip_am_blackpearl_marbleized", "knife_flip_am_doppler_phase1",
-    "knife_flip_am_doppler_phase2", "knife_flip_am_doppler_phase3", "knife_flip_am_doppler_phase4",
-    "knife_flip_am_emerald_marbleized", "knife_flip_am_gamma_doppler_phase1", "knife_flip_am_gamma_doppler_phase2",
-    "knife_flip_am_gamma_doppler_phase3", "knife_flip_am_gamma_doppler_phase4", "knife_flip_am_marble_fade",
-    "knife_flip_am_marked_up", "knife_flip_am_ruby_marbleized", "knife_flip_am_sapphire_marbleized",
-    "knife_flip_am_zebra", "knife_flip_an_tiger_orange", "knife_flip_aq_blued",
-    "knife_flip_aq_damascus", "knife_flip_aq_forced", "knife_flip_aq_oiled",
-    "knife_flip_aq_steel_knife", "knife_flip_cu_flip_lore", "knife_flip_cu_flip_stonewash",
-    "knife_flip_gs_flip_autotronic", "knife_flip_hy_ddpat", "knife_flip_hy_forest_boreal",
-    "knife_flip_hy_ocean_knife", "knife_flip_hy_webs", "knife_flip_so_night",
-    "knife_flip_so_purple", "knife_flip_sp_dapple", "knife_flip_sp_mesh_tan",
-    "knife_flip_sp_tape_urban", "knife_gut_aa_fade", "knife_gut_am_blackpearl_marbleized",
-    "knife_gut_am_doppler_phase1", "knife_gut_am_doppler_phase2", "knife_gut_am_doppler_phase3",
-    "knife_gut_am_doppler_phase4", "knife_gut_am_emerald_marbleized", "knife_gut_am_gamma_doppler_phase1",
-    "knife_gut_am_gamma_doppler_phase2", "knife_gut_am_gamma_doppler_phase3", "knife_gut_am_gamma_doppler_phase4",
-    "knife_gut_am_marble_fade", "knife_gut_am_marked_up", "knife_gut_am_ruby_marbleized",
-    "knife_gut_am_sapphire_marbleized", "knife_gut_am_zebra", "knife_gut_an_tiger_orange",
-    "knife_gut_aq_blued", "knife_gut_aq_damascus", "knife_gut_aq_forced",
-    "knife_gut_aq_oiled", "knife_gut_aq_steel_knife", "knife_gut_cu_gut_lore",
-    "knife_gut_cu_gut_stonewash", "knife_gut_gs_gut_autotronic", "knife_gut_hy_ddpat",
-    "knife_gut_hy_forest_boreal", "knife_gut_hy_ocean_knife", "knife_gut_hy_webs",
-    "knife_gut_so_night", "knife_gut_so_purple", "knife_gut_sp_dapple",
-    "knife_gut_sp_mesh_tan", "knife_gut_sp_tape_urban", "knife_navaja_aa_fade",
-    "knife_navaja_am_blackpearl_marbleized", "knife_navaja_am_doppler_phase1", "knife_navaja_am_doppler_phase2",
-    "knife_navaja_am_doppler_phase3", "knife_navaja_am_doppler_phase4", "knife_navaja_am_marble_fade",
-    "knife_navaja_am_ruby_marbleized", "knife_navaja_am_sapphire_marbleized", "knife_navaja_am_zebra",
-    "knife_navaja_an_tiger_orange", "knife_navaja_aq_blued", "knife_navaja_aq_damascus_prisma",
-    "knife_navaja_aq_forced", "knife_navaja_aq_oiled", "knife_navaja_aq_steel_knife",
-    "knife_navaja_hy_ddpat", "knife_navaja_hy_forest_boreal", "knife_navaja_hy_webs",
-    "knife_navaja_so_purple", "knife_navaja_sp_dapple", "knife_navaja_sp_mesh_tan",
-    "knife_navaja_sp_nightstripe", "knife_navaja_sp_tape_urban", "knife_karambit_aa_fade",
-    "knife_karambit_am_blackpearl_marbleized", "knife_karambit_am_doppler_phase1", "knife_karambit_am_doppler_phase2",
-    "knife_karambit_am_doppler_phase3", "knife_karambit_am_doppler_phase4", "knife_karambit_am_emerald_marbleized",
-    "knife_karambit_am_gamma_doppler_phase1", "knife_karambit_am_gamma_doppler_phase2", "knife_karambit_am_gamma_doppler_phase3",
-    "knife_karambit_am_gamma_doppler_phase4", "knife_karambit_am_marble_fade", "knife_karambit_am_marked_up_fine",
-    "knife_karambit_am_ruby_marbleized", "knife_karambit_am_sapphire_marbleized", "knife_karambit_am_zebra",
-    "knife_karambit_an_tiger_orange", "knife_karambit_aq_blued", "knife_karambit_aq_damascus",
-    "knife_karambit_aq_forced", "knife_karambit_aq_oiled", "knife_karambit_aq_steel_knife",
-    "knife_karambit_cu_karam_lore", "knife_karambit_cu_karam_stonewash", "knife_karambit_gs_karam_autotronic",
-    "knife_karambit_hy_ddpat", "knife_karambit_hy_forest_boreal", "knife_karambit_hy_ocean_knife",
-    "knife_karambit_hy_webs", "knife_karambit_so_night", "knife_karambit_so_purple",
-    "knife_karambit_sp_dapple", "knife_karambit_sp_mesh_tan", "knife_karambit_sp_tape_urban",
-    "knife_kukri_aa_fade", "knife_kukri_am_zebra", "knife_kukri_aq_blued",
-    "knife_kukri_aq_forced", "knife_kukri_aq_oiled", "knife_kukri_hy_ddpat",
-    "knife_kukri_hy_forest_boreal", "knife_kukri_hy_webs", "knife_kukri_sp_dapple",
-    "knife_kukri_sp_mesh_tan", "knife_kukri_sp_nightstripe", "knife_kukri_sp_tape_urban",
-    "knife_m9_aa_fade", "knife_m9_am_blackpearl_marbleized", "knife_m9_am_doppler_phase1",
-    "knife_m9_am_doppler_phase2", "knife_m9_am_doppler_phase3", "knife_m9_am_doppler_phase4",
-    "knife_m9_am_emerald_marbleized", "knife_m9_am_gamma_doppler_phase1", "knife_m9_am_gamma_doppler_phase2",
-    "knife_m9_am_gamma_doppler_phase3", "knife_m9_am_gamma_doppler_phase4", "knife_m9_am_marble_fade",
-    "knife_m9_am_marked_up_90", "knife_m9_am_ruby_marbleized", "knife_m9_am_sapphire_marbleized",
-    "knife_m9_am_zebra", "knife_m9_an_tiger_orange", "knife_m9_aq_blued",
-    "knife_m9_aq_damascus_90", "knife_m9_aq_forced", "knife_m9_aq_oiled",
-    "knife_m9_aq_steel_knife", "knife_m9_cu_m9_bay_lore", "knife_m9_cu_m9_bay_stonewash",
-    "knife_m9_gs_m9_bay_autotronic", "knife_m9_hy_ddpat", "knife_m9_hy_forest_boreal",
-    "knife_m9_hy_ocean_knife_90", "knife_m9_hy_webs", "knife_m9_so_night",
-    "knife_m9_so_purple", "knife_m9_sp_dapple", "knife_m9_sp_mesh_tan",
-    "knife_m9_sp_tape_urban", "knife_nomad_aa_fade", "knife_nomad_am_blackpearl_marbleized",
-    "knife_nomad_am_doppler_phase1", "knife_nomad_am_doppler_phase2", "knife_nomad_am_doppler_phase3",
-    "knife_nomad_am_doppler_phase4", "knife_nomad_am_marble_fade", "knife_nomad_am_ruby_marbleized",
-    "knife_nomad_am_sapphire_marbleized", "knife_nomad_am_zebra", "knife_nomad_an_tiger_orange",
-    "knife_nomad_aq_blued", "knife_nomad_aq_damascus", "knife_nomad_aq_forced",
-    "knife_nomad_aq_oiled", "knife_nomad_aq_steel_knife", "knife_nomad_hy_ddpat",
-    "knife_nomad_hy_forest_boreal", "knife_nomad_hy_webs", "knife_nomad_so_purple",
-    "knife_nomad_sp_dapple", "knife_nomad_sp_mesh_tan", "knife_nomad_sp_nightstripe",
-    "knife_nomad_sp_tape_urban", "knife_push_aa_fade", "knife_push_am_blackpearl_marbleized_b",
-    "knife_push_am_doppler_phase1", "knife_push_am_doppler_phase2_b", "knife_push_am_doppler_phase3",
-    "knife_push_am_doppler_phase4", "knife_push_am_emerald_marbleized", "knife_push_am_gamma_doppler_phase1",
-    "knife_push_am_gamma_doppler_phase2", "knife_push_am_gamma_doppler_phase3", "knife_push_am_gamma_doppler_phase4",
-    "knife_push_am_marble_fade", "knife_push_am_marked_up_90", "knife_push_am_ruby_marbleized",
-    "knife_push_am_sapphire_marbleized_b", "knife_push_am_zebra", "knife_push_an_tiger_orange",
-    "knife_push_aq_blued", "knife_push_aq_damascus_90", "knife_push_aq_forced",
-    "knife_push_aq_oiled", "knife_push_aq_steel_knife", "knife_push_cu_push_lore",
-    "knife_push_gs_push_autotronic", "knife_push_gs_push_black_laminate", "knife_push_hy_ddpat",
-    "knife_push_hy_forest_boreal", "knife_push_hy_ocean_knife_90", "knife_push_hy_webs",
-    "knife_push_so_night", "knife_push_so_purple", "knife_push_sp_dapple",
-    "knife_push_sp_mesh_tan", "knife_push_sp_tape_urban", "knife_skeleton_aa_fade",
-    "knife_skeleton_am_blackpearl_marbleized", "knife_skeleton_am_doppler_phase1", "knife_skeleton_am_doppler_phase2",
-    "knife_skeleton_am_doppler_phase3", "knife_skeleton_am_doppler_phase4", "knife_skeleton_am_marble_fade",
-    "knife_skeleton_am_ruby_marbleized", "knife_skeleton_am_sapphire_marbleized", "knife_skeleton_am_zebra",
-    "knife_skeleton_an_tiger_orange", "knife_skeleton_aq_blued", "knife_skeleton_aq_damascus",
-    "knife_skeleton_aq_forced", "knife_skeleton_aq_oiled", "knife_skeleton_aq_steel_knife",
-    "knife_skeleton_hy_ddpat", "knife_skeleton_hy_forest_boreal", "knife_skeleton_hy_webs",
-    "knife_skeleton_so_purple", "knife_skeleton_sp_dapple", "knife_skeleton_sp_mesh_tan",
-    "knife_skeleton_sp_nightstripe", "knife_skeleton_sp_tape_urban", "knife_stiletto_aa_fade",
-    "knife_stiletto_am_blackpearl_marbleized", "knife_stiletto_am_doppler_phase1", "knife_stiletto_am_doppler_phase2",
-    "knife_stiletto_am_doppler_phase3", "knife_stiletto_am_doppler_phase4", "knife_stiletto_am_marble_fade",
-    "knife_stiletto_am_ruby_marbleized", "knife_stiletto_am_sapphire_marbleized", "knife_stiletto_am_zebra",
-    "knife_stiletto_an_tiger_orange", "knife_stiletto_aq_blued", "knife_stiletto_aq_damascus_prisma",
-    "knife_stiletto_aq_forced", "knife_stiletto_aq_oiled", "knife_stiletto_aq_steel_knife",
-    "knife_stiletto_hy_ddpat", "knife_stiletto_hy_forest_boreal", "knife_stiletto_hy_webs",
-    "knife_stiletto_so_purple", "knife_stiletto_sp_dapple", "knife_stiletto_sp_mesh_tan",
-    "knife_stiletto_sp_nightstripe", "knife_stiletto_sp_tape_urban", "knife_bowie_aa_fade",
-    "knife_bowie_am_blackpearl_marbleized", "knife_bowie_am_doppler_phase1", "knife_bowie_am_doppler_phase2",
-    "knife_bowie_am_doppler_phase3", "knife_bowie_am_doppler_phase4", "knife_bowie_am_emerald_marbleized",
-    "knife_bowie_am_gamma_doppler_phase1", "knife_bowie_am_gamma_doppler_phase2", "knife_bowie_am_gamma_doppler_phase3",
-    "knife_bowie_am_gamma_doppler_phase4", "knife_bowie_am_marble_fade", "knife_bowie_am_marked_up_90",
-    "knife_bowie_am_ruby_marbleized", "knife_bowie_am_sapphire_marbleized", "knife_bowie_am_zebra",
-    "knife_bowie_an_tiger_orange", "knife_bowie_aq_blued", "knife_bowie_aq_damascus_90",
-    "knife_bowie_aq_forced", "knife_bowie_aq_oiled", "knife_bowie_aq_steel_knife",
-    "knife_bowie_cu_bowie_lore", "knife_bowie_gs_bowie_autotronic", "knife_bowie_gs_bowie_black_laminate",
-    "knife_bowie_hy_ddpat", "knife_bowie_hy_forest_boreal", "knife_bowie_hy_ocean_knife_90",
-    "knife_bowie_hy_webs", "knife_bowie_so_night", "knife_bowie_so_purple",
-    "knife_bowie_sp_dapple", "knife_bowie_sp_mesh_tan", "knife_bowie_sp_tape_urban",
-    "knife_huntsman_aa_fade", "knife_huntsman_am_blackpearl_marbleized", "knife_huntsman_am_doppler_phase1",
-    "knife_huntsman_am_doppler_phase2", "knife_huntsman_am_doppler_phase3", "knife_huntsman_am_doppler_phase4",
-    "knife_huntsman_am_emerald_marbleized", "knife_huntsman_am_gamma_doppler_phase1", "knife_huntsman_am_gamma_doppler_phase2",
-    "knife_huntsman_am_gamma_doppler_phase3", "knife_huntsman_am_gamma_doppler_phase4", "knife_huntsman_am_marble_fade",
-    "knife_huntsman_am_marked_up_90", "knife_huntsman_am_ruby_marbleized", "knife_huntsman_am_sapphire_marbleized",
-    "knife_huntsman_am_zebra", "knife_huntsman_an_tiger_orange", "knife_huntsman_aq_blued",
-    "knife_huntsman_aq_damascus_90", "knife_huntsman_aq_forced", "knife_huntsman_aq_oiled",
-    "knife_huntsman_aq_steel_knife", "knife_huntsman_cu_huntsman_lore", "knife_huntsman_cu_purple_huntsman",
-    "knife_huntsman_gs_huntsman_autotronic", "knife_huntsman_gs_huntsman_black_laminate", "knife_huntsman_hy_ddpat",
-    "knife_huntsman_hy_forest_boreal", "knife_huntsman_hy_ocean_knife_90", "knife_huntsman_hy_webs",
-    "knife_huntsman_so_night", "knife_huntsman_sp_dapple", "knife_huntsman_sp_mesh_tan",
-    "knife_huntsman_sp_tape_urban", "knife_ursus_aa_fade", "knife_ursus_am_blackpearl_marbleized",
-    "knife_ursus_am_doppler_phase1", "knife_ursus_am_doppler_phase2", "knife_ursus_am_doppler_phase3",
-    "knife_ursus_am_doppler_phase4", "knife_ursus_am_marble_fade", "knife_ursus_am_ruby_marbleized",
-    "knife_ursus_am_sapphire_marbleized", "knife_ursus_am_zebra", "knife_ursus_an_tiger_orange",
-    "knife_ursus_aq_blued", "knife_ursus_aq_damascus_prisma", "knife_ursus_aq_forced",
-    "knife_ursus_aq_oiled", "knife_ursus_aq_steel_knife", "knife_ursus_hy_ddpat",
-    "knife_ursus_hy_forest_boreal", "knife_ursus_hy_webs", "knife_ursus_so_purple",
-    "knife_ursus_sp_dapple", "knife_ursus_sp_mesh_tan", "knife_ursus_sp_nightstripe",
-    "knife_ursus_sp_tape_urban", "knife_talon_aa_fade", "knife_talon_am_blackpearl_marbleized",
-    "knife_talon_am_doppler_phase1_widow", "knife_talon_am_doppler_phase2_widow", "knife_talon_am_doppler_phase3_widow",
-    "knife_talon_am_doppler_phase4_widow", "knife_talon_am_marble_fade_widow", "knife_talon_am_ruby_marbleized",
-    "knife_talon_am_sapphire_marbleized", "knife_talon_am_zebra", "knife_talon_an_tiger_orange",
-    "knife_talon_aq_blued", "knife_talon_aq_damascus_widow", "knife_talon_aq_forced",
-    "knife_talon_aq_oiled", "knife_talon_aq_steel_knife", "knife_talon_hy_ddpat",
-    "knife_talon_hy_forest_boreal", "knife_talon_hy_webs", "knife_talon_so_purple",
-    "knife_talon_sp_dapple", "knife_talon_sp_mesh_tan", "knife_talon_sp_nightstripe",
-    "knife_talon_sp_tape_urban",
-
-    // --- COMPLETE GUN SKINS FROM ALL 20 CASES ---
-    "ak47_hy_ak47lam", "awp_hy_blam_simple", "famas_hy_doomkitty", "galil_hy_ddpat_orange",
-    "m4a4_sp_zebracam_bw", "mag7_hy_icosahedron", "p250_sp_splash_p250", "p90_cu_catskulls_p90", "sawedoff_hy_ddpat_orange",
-    "dualies_am_ossify_red", "famas_hy_bluehex", "fiveseven_aq_oiled", "m4a1s_hy_redtiger",
-    "mp9_aa_vertigo", "nova_am_crumple", "p250_hy_redhex", "p90_am_slither_p90",
-    "scar20_hy_webs_darker", "ssg08_cu_shark", "tec9_an_titanium30v", "usps_am_electric_red",
-    "ak47_cu_fireserpent_ak47_bravo", "awp_am_crumple_bravo", "deagle_am_scales_bravo", "dualies_cu_season_elites_bravo",
-    "g3sg1_hy_bluepolygon_bravo", "galil_hy_crumple_bravo", "m4a1s_hy_ocean_bravo", "m4a4_sp_star_bravo",
-    "mac10_aq_etched_mac10_bravo", "nova_hy_seaside_bravo", "p2000_am_ossify_blue_p2000_bravo", "p90_cu_dragon_p90_bravo",
-    "sg553_sp_spray_waves_bravo", "ump45_sp_skull_diagram_bravo", "usps_hy_siege_bravo",
-    "ak47_hy_ak47lam_blue", "awp_hy_hive", "bizon_hy_water_crest", "deagle_am_ddpatdense_peacock",
-    "famas_cu_broken_path_famas", "fiveseven_hy_flowers", "g3sg1_sp_zebracam_blue", "galil_an_titanium30v",
-    "m4a4_cu_xray_m4", "nova_sp_camo_wood_blue", "p250_am_ddpatdense_silver", "p90_hy_modspots",
-    "awp_cu_awp_cobra", "bizon_am_turqoise_halftone", "dualies_hy_marina_sunrise", "famas_cu_famas_pulse",
-    "fiveseven_hy_kami", "galil_cu_sandstorm", "m249_aq_obsidian", "m4a4_cu_m4_asimov",
-    "mp9_am_thorny_rose_mp9", "nova_cu_skull_nova", "p250_cu_p250_refined", "sawedoff_cu_sawedoff_octopump",
-    "cz75_am_diamond_plate", "cz75_am_fuschia", "cz75_aq_etched_cz75", "cz75_hy_webs",
-    "deagle_aq_engraved_deagle", "dualies_so_panther", "fiveseven_am_copper_flecks", "glock_hy_craquelure",
-    "p2000_hy_poly_camo", "p250_am_p250_beaded_paint", "tec9_am_fluted_tec9", "usps_aq_usp_stainless",
-    "ak47_cu_ak47_cobra", "aug_cu_aug_chameleonaire", "awp_cu_awp_asimov", "famas_an_famas_sgt",
-    "mac10_cu_mac10_redhot", "mag7_cu_mag7_heaven", "negev_sp_negev_turq_terrain", "nova_cu_nova_antique",
-    "p90_cu_p90_trigon", "sg553_cu_sg553_pulse", "tec9_cu_tec9_sandstorm", "ump45_cu_ump_corporal", "usps_cu_usp_elegant",
-    "ak47_cu_ak47_rubber", "aug_cu_aug_progressiv", "bizon_cu_bizon_antique", "cz75_am_gyrate",
-    "cz75_am_nitrogen", "dualies_cu_retribution", "galil_hy_galil_kami", "m4a4_cu_titanstorm",
-    "mac10_cu_korupt", "mac10_cu_mac10_decay", "p2000_cu_p2000_pulse", "p90_an_royalbleed",
-    "p90_cu_p90_scorpius", "scar20_cu_scar_cyrex", "ssg08_cu_ssg08_immortal", "tec9_cu_tec9_asiimov",
-    "usps_cu_kaiman", "usps_cu_usp_spitfire", "xm1014_cu_xm1014_heaven_guard",
-    "deagle_cu_deagle_aureus", "fiveseven_aq_57_feathers", "m4a1s_cu_m4a1s_cyrex", "negev_cu_negev_titanstorm",
-    "nova_cu_nova_koi", "p2000_cu_p2000_ivory", "p250_cu_bittersweet", "ssg08_aq_leviathan", "ump45_hy_lines_orange",
-    "ak47_cu_panther_ak47", "aug_hy_tiger", "awp_cu_favela_awp", "bizon_hy_splatter",
-    "cz75_hy_bluehex", "deagle_hy_webs_darker", "glock_am_ddpatdense_silver", "m4a4_cu_bullet_rain_m4a1",
-    "mac10_so_purple", "mp7_am_ossify_blue", "negev_cu_bratatat_negev", "nova_cu_spring_nova",
-    "p2000_cu_favela_p2000", "p90_hy_zombie", "ssg08_am_zebra_dark", "usps_hy_redtiger", "xm1014_hy_snakeskin_red",
-    "ak47_cu_tribute_ak47", "fiveseven_cu_fiveseven_urban_hazard", "g3sg1_am_g3sg1_murky", "glock_aq_glock_coiled",
-    "m4a1s_aq_m4a1s_basilisk", "m4a4_cu_m4a4_griffin", "mag7_sp_mag7_firebitten", "mp9_cu_mp9_chevron",
-    "p2000_cu_p2000_fire_elemental", "p250_aq_p250_cartel", "sawedoff_aq_sawedoff_blackgold", "scar20_cu_scar20_intervention", "xm1014_cu_xm1014_caritas",
-    "ak47_aq_ak47_cartel", "awp_am_awp_glory", "deagle_aq_deagle_naga", "dualies_cu_elites_urbanstorm",
-    "galil_cu_galil_abrasion", "glock_cu_glock_deathtoll", "m249_cu_m249_sektor", "m4a4_cu_m4a4_ancestral",
-    "mac10_am_mac10_malachite", "mp9_cu_mp9_deadly_poison", "p250_cu_p250_mandala", "sawedoff_cu_sawedoff_deva",
-    "scar20_aq_scar20_leak", "xm1014_aq_xm1014_sigla",
-    "ak47_cu_ak47_mastery", "awp_aq_awp_twine", "cz75_cu_cz75_precision", "deagle_am_bronze_sparkle",
-    "famas_aq_famas_jinn", "fiveseven_cu_fiveseven_banana", "galil_cu_galil_eco", "m4a1s_cu_m4a1_hyper_beast",
-    "mac10_cu_mac10_neonrider", "mag7_cu_mag7_redhot", "mp7_aq_mp7_ultramodern", "negev_am_negev_glory",
-    "p250_aq_p250_contour", "sawedoff_cu_sawedoff_origami", "ump45_am_ump_racer",
-    "ak47_cu_ak47_courage_alt", "awp_cu_awp_hyper_beast", "cz75_cu_cz75a_chastizer", "famas_am_famas_dots",
-    "galil_cu_galilar_particles", "glock_aq_glock18_flames_blue", "m4a4_cu_m4a4_evil_daimyo", "mp7_cu_mp7_nemsis",
-    "mp9_am_mp9_nitrogen", "negev_cu_negev_annihilator", "nova_cu_nova_ranger", "p2000_aq_p2000_boom",
-    "p90_cu_p90_mastery", "sg553_cu_sg553_cyrex", "ump45_cu_ump45_uproar", "usps_cu_usp_progressiv",
-    "ak47_cu_ak47_winter_sport", "dualies_cu_dualberretta_dragons", "famas_cu_famas_lenta", "g3sg1_gs_g3sg1_flux_purple",
-    "galil_gs_galil_nightwing", "glock_gs_glock18_wrathys", "m249_gs_m249_nebula_crusader", "m4a1s_gs_m4a1s_snakebite_gold",
-    "mac10_cu_mac10_alekhya_duo", "mag7_cu_mag7_myrcene", "mp7_cu_mp7_classified", "p250_hy_p250_crackshot",
-    "scar20_gs_scar20_peacemaker03", "ssg08_cu_ssg08_technicality", "usps_cu_usp_kill_confirmed", "xm1014_aq_xm1014_scumbria",
-    "ak47_cu_ak47_point_disarray", "aug_am_aug_jumble", "bizon_cu_bizon_noxious", "deagle_aq_deagle_corinthian",
-    "fiveseven_cu_fiveseven_retrobution", "g3sg1_cu_g3sg1_executioner", "m4a4_gs_m4a4_royal_squire", "negev_cu_negev_impact",
-    "p2000_am_p2000_imperial_red", "p90_cu_p90_shapewood", "r8_aa_fade_revolver", "r8_hy_webs",
-    "sawedoff_gs_sawedoff_necromancer", "scar20_hy_scar20_jungler", "sg553_gs_sg553_tiger_moth", "tec9_cu_tec9_avalanche", "xm1014_aq_xm1014_hot_rod",
-    "ak47_gs_ak47_supercharged", "awp_cu_awp_mastery", "bizon_cu_bizon_citizen", "deagle_aq_deserteagle_kumichodragon",
-    "dualies_aq_dualberrettas_cartel", "famas_aq_famas_contour", "fiveseven_cu_fiveseven_augmented", "glock_gs_glock18_award",
-    "m4a4_gs_m4a4_pioneer", "mac10_am_mac10_electricity", "mag7_gs_mag7_praetorian", "mp7_sp_mp7_impire",
-    "nova_cu_nova_hyperbeast", "ssg08_cu_ssg08_necropos", "tec9_gs_tec9_jambiya", "usps_gs_usp_voltage",
-    "aug_cu_aug_swallows", "aug_gs_aug_aristocrat", "awp_gs_awp_phobos", "bizon_gs_pp_bizon_harvester",
-    "cz75_gs_cz75a_redastor", "dualies_gs_dualberrettas_ventilators", "fiveseven_cu_five_seven_daimyo", "g3sg1_sp_g3sg1_militiaorange",
-    "galil_gs_galilar_incenerator", "glock_cu_glock_wasteland_rebel", "m249_cu_m249_spectre", "m4a1s_cu_m4a1s_soultaker",
-    "m4a1s_gs_m4a1_mecha_industries", "m4a4_cu_m4a4_desolate_space", "mac10_aq_mac_10_alien_camo", "mp9_am_mp9_bioleak",
-    "nova_aq_nova_sci_fi", "p2000_gs_p2000_imperial_dragon", "p2000_hy_p2000_oceani", "p250_cu_p250_asiimov",
-    "p250_gs_p250_metal_panels", "p90_gs_p90_full_throttle", "r8_cu_r8_cybersport", "sawedoff_cu_sawed_off_lime",
-    "sawedoff_gs_sawedoff_fubar", "scar20_gs_scar20_bloodsport", "sg553_cu_sg553_aerial", "sg553_cu_sg553_atlas",
-    "ssg08_gs_ssg08_armacore", "tec9_am_tec9_redblast", "tec9_am_tec_9_sea_salt", "ump45_cu_ump45_primalsaber", "xm1014_cu_xm1014_spectrum",
-    "ak47_cu_ak47_anarchy", "aug_gs_aug_syd_mead", "awp_gs_awp_phobos", "bizon_gs_pp_bizon_harvester",
-    "cz75_gs_cz75_tread", "deagle_aq_desert_eagle_constable", "famas_gs_famas_rally", "fiveseven_aq_five_seven_scumbria",
-    "g3sg1_gs_g3sg1_ventilator", "glock_cu_glock18_weasel", "m4a1s_gs_m4a1_mecha_industries", "m4a4_cu_m4a4_desolate_space",
-    "mac10_aq_mac_10_alien_camo", "mag7_cu_mag7_tribal", "mp9_cu_mp9_narcis", "negev_hy_negev_dazzle",
-    "nova_aq_nova_sci_fi", "p2000_gs_p2000_imperial_dragon", "p250_gs_p250_metal_panels", "p90_cu_p90_grimm",
-    "p90_gs_p90_full_throttle", "r8_cu_r8_cybersport", "sawedoff_cu_sawed_off_lime", "scar20_gs_scar20_bloodsport",
-    "scar20_gs_scar20_powercore", "sg553_cu_sg553_aerial", "sg553_cu_sg556_triarch", "tec9_am_tec_9_sea_salt",
-    "tec9_gs_tec9_supercharged", "ump45_cu_ump45_metritera", "xm1014_hy_xm1014_fractal_blue",
-    "ak47_cu_ak47_anarchy", "aug_gs_aug_syd_mead", "cz75_am_czv2_mf", "cz75_gs_cz75_tread",
-    "deagle_aq_desert_eagle_constable", "dualies_gs_dual_berettas_golden_venice", "famas_gs_famas_mecha", "famas_gs_famas_rally",
-    "fiveseven_aq_five_seven_scumbria", "fiveseven_so_red", "g3sg1_gs_g3sg1_ventilator", "g3sg1_gs_g3sg1_viper_yellow",
-    "glock_cu_glock18_weasel", "m4a1s_cu_m4a1_flashback", "m4a4_gs_m4a4_sector", "mac10_am_ren_red",
-    "mag7_am_mag7_malform", "mag7_cu_mag7_tribal", "mp7_gs_final_pooldeadv2", "mp9_cu_mp9_narcis",
-    "negev_hy_negev_dazzle", "nova_am_nova_sand", "p250_hye_pink_coral", "p90_cu_p90_grimm",
-    "p90_gs_p90_shallow_grave", "sawedoff_cu_wp_sawedoff", "scar20_cu_chevron_scar20", "scar20_gs_scar20_powercore",
-    "sg553_cu_sg556_triarch", "ssg08_cu_ssg08_dragonfire_scope", "ssg08_ht_red_edges_fineline", "tec9_gs_tec9_supercharged",
-    "tec9_soo_paint_splats_yellow", "ump45_cu_ump45_metritera", "usps_cu_usp_cyrex", "xm1014_hy_xm1014_fractal_blue"
+    "knife_karambit_vanilla",
+    "knife_butterfly_vanilla",
+    "knife_m9_vanilla"
 ];
 
 function boot() {
@@ -357,14 +53,20 @@ const defaults = {
     jumpBugBoost: 3.2,
     edgeBug: false,
 
-    // silent aim
+    // silent aim / combat
     silentAim: false,
     noSpread: false,
-    wallCheck: true,
     wallbang: false,
-    aimHead: true,
-    aimFov: 180,
-    showFov: false,
+    wbMax: 1.2,
+    aimHitboxes: ["head"], // Multi-select array: ["head", "neck", "body"]
+    hitboxDebug: false, // Visual hitbox & bone overlay for testing/debugging
+
+    // Combat Scope Hierarchies (Global, Category, Weapon)
+    combatScope: "global", // "global" | "category" | "weapon"
+    combatCat: "rifle",    // "pistol" | "rifle" | "sniper" | "smg" | "heavy"
+    combatWeapon: "AK47",  // Key from PRETTY_HEADS
+    combatCatOverrides: {},    // e.g. { rifle: { override: true, silentAim: true, noSpread: false, aimHitboxes: ["head"] } }
+    combatWeaponOverrides: {}, // e.g. { AWP: { override: true, silentAim: true, noSpread: true, aimHitboxes: ["head", "body"] } }
 
     // viewmodel
     whiteView: false,
@@ -534,7 +236,7 @@ document.head.appendChild(fontLink);
 const style = document.createElement("style");
 
 style.textContent = `
-#sm-menu, #sm-mini, #sm-hud, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover {
+#sm-menu, #sm-mini, #sm-hud, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, .glass-select-popover {
     --sys-glass: rgba(28, 28, 32, 0.66);
     --sys-sidebar: rgba(16, 16, 20, 0.38);
     --sys-platter: rgba(255, 255, 255, 0.065);
@@ -565,7 +267,7 @@ style.textContent = `
     box-sizing: border-box;
 }
 
-#sm-menu *, #sm-mini *, #sm-hud *, #sm-cp-popover *, #sm-bind-popover *, #sm-keys-popover * {
+#sm-menu *, #sm-mini *, #sm-hud *, #sm-cp-popover *, #sm-bind-popover *, #sm-keys-popover *, .glass-select-popover * {
     box-sizing: border-box;
 }
 
@@ -807,6 +509,7 @@ style.textContent = `
 #sm-menu .tab[data-tab="visuals"].on .ico { background: linear-gradient(180deg, #64D2FF 0%, #32ADE6 100%); box-shadow: 0 2px 8px rgba(50, 173, 230, 0.45); }
 #sm-menu .tab[data-tab="misc"].on .ico { background: linear-gradient(180deg, #8E8E93 0%, #636366 100%); box-shadow: 0 2px 8px rgba(142, 142, 147, 0.45); }
 #sm-menu .tab[data-tab="skins"].on .ico { background: linear-gradient(180deg, #FF6482 0%, #FF2D55 100%); box-shadow: 0 2px 8px rgba(255, 45, 85, 0.45); }
+#sm-menu .tab[data-tab="debug"].on .ico { background: linear-gradient(180deg, #30D158 0%, #28CD41 100%); box-shadow: 0 2px 8px rgba(48, 209, 88, 0.45); }
 #sm-menu .tab[data-tab="binds"].on .ico { background: linear-gradient(180deg, #8E8E93 0%, #636366 100%); box-shadow: 0 2px 8px rgba(142, 142, 147, 0.35); }
 
 /* ---------- Content Pages ---------- */
@@ -1601,9 +1304,106 @@ style.textContent = `
     transform: rotate(180deg);
 }
 
+/* Combat Tab Segmented Control & Scope Switcher */
+.combat-scope-bar {
+    display: flex;
+    align-items: center;
+    background: rgba(118, 118, 128, 0.22);
+    border: 0.5px solid rgba(255, 255, 255, 0.1);
+    border-radius: 11px;
+    padding: 3px;
+    gap: 3px;
+    margin-bottom: 12px;
+}
+.combat-scope-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 10px !important;
+    border: none !important;
+    border-radius: 8px !important;
+    background: transparent !important;
+    color: var(--label-secondary) !important;
+    font: 600 12px var(--sans) !important;
+    cursor: pointer;
+    box-shadow: none !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+.combat-scope-btn:hover {
+    color: #fff !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+}
+.combat-scope-btn.on {
+    background: rgba(255, 255, 255, 0.2) !important;
+    color: #fff !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
+}
+.combat-sub-selector {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 10px;
+    border: 0.5px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 10px;
+    overflow: hidden;
+    transition: max-height 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+                padding 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                margin 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: max-height, opacity, transform;
+}
+.combat-sub-selector.sub-hidden {
+    display: none !important;
+    max-height: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(-8px) scale(0.98);
+}
+.combat-sub-selector.sub-visible {
+    display: flex !important;
+    max-height: 60px !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transform: translateY(0) scale(1);
+}
+.combat-sub-selector .cs-label {
+    font: 600 12px var(--sans);
+    color: var(--label-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.combat-override-card {
+    background: rgba(255, 159, 10, 0.08) !important;
+    border-color: rgba(255, 159, 10, 0.35) !important;
+}
+.combat-scope-badge {
+    font: 600 9.5px var(--mono);
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 5px;
+    letter-spacing: 0.04em;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--label-secondary);
+}
+.combat-scope-badge.active-override {
+    background: rgba(255, 159, 10, 0.2);
+    color: #FF9F0A;
+    border: 0.5px solid rgba(255, 159, 10, 0.4);
+}
+
 /* Feature Item Right-Clickable Accent & Active Keybind Badges */
-#sm-menu input[type=text],
-#sm-menu select {
+#sm-menu input[type=text] {
     background: rgba(0, 0, 0, 0.38);
     border: 0.5px solid rgba(255, 255, 255, 0.16);
     border-radius: 8px;
@@ -1614,19 +1414,10 @@ style.textContent = `
     transition: all 0.18s ease;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
-#sm-menu input[type=text]:focus,
-#sm-menu select:focus {
+#sm-menu input[type=text]:focus {
     border-color: var(--apple-blue);
     background: rgba(0, 0, 0, 0.6);
     box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.35);
-}
-#sm-menu select {
-    cursor: pointer;
-    padding-right: 20px;
-}
-#sm-menu select option {
-    background: #1c1c1e;
-    color: #fff;
 }
 #sm-menu label, #sm-menu .row {
     position: relative;
@@ -2182,33 +1973,141 @@ style.textContent = `
     box-shadow: 0 4px 16px rgba(255, 159, 10, 0.4);
 }
 
-/* ---------- Pop-Up Menus (Select) & Spotlight Search ---------- */
-#sm-menu select {
-    font: 500 12.5px var(--sans);
+/* ---------- Apple VisionOS Liquid Glass Select Component ---------- */
+.glass-select-native {
+    display: none !important;
+}
+.glass-select-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 30px;
+    padding: 0 10px 0 12px;
+    border-radius: 9px;
+    font: 600 12px var(--sans);
     color: var(--label-primary);
-    max-width: 180px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 0.5px solid rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
-    padding: 5px 10px;
-    outline: none;
+    background: rgba(255, 255, 255, 0.08);
+    border: 0.5px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), inset 0 0.5px 0 rgba(255, 255, 255, 0.22);
     cursor: pointer;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15), inset 0 0.5px 0 rgba(255, 255, 255, 0.2);
-    transition: all 0.15s ease;
+    user-select: none;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    white-space: nowrap;
 }
-#sm-menu select:hover {
-    background: rgba(255, 255, 255, 0.15);
-}
-#sm-menu select:focus {
-    border-color: var(--apple-blue);
-    box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.3);
-}
-#sm-menu select option {
-    background: #1c1c1e;
+.glass-select-trigger:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.32);
     color: #fff;
+    transform: translateY(-0.5px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32), inset 0 0.5px 0 rgba(255, 255, 255, 0.3);
+}
+.glass-select-trigger:active {
+    transform: scale(0.97);
+}
+.glass-select-trigger.open {
+    background: var(--apple-blue);
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(10, 132, 255, 0.5), inset 0 0.5px 0 rgba(255, 255, 255, 0.4);
+}
+.glass-select-trigger .dropdown-chevron {
+    width: 9px;
+    height: 9px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    flex-shrink: 0;
+}
+.glass-select-trigger.open .dropdown-chevron {
+    transform: rotate(180deg);
 }
 
-#sm-menu input[type=text] {
+/* Glass Select Dropdown Menu Popover */
+.glass-select-popover {
+    position: fixed;
+    min-width: 140px;
+    max-height: 250px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background: linear-gradient(145deg, rgba(34, 34, 46, 0.88) 0%, rgba(18, 18, 26, 0.96) 100%);
+    backdrop-filter: blur(54px) saturate(220%);
+    -webkit-backdrop-filter: blur(54px) saturate(220%);
+    border: 0.5px solid rgba(255, 255, 255, 0.22);
+    border-radius: 14px;
+    box-shadow:
+        0 24px 60px -8px rgba(0, 0, 0, 0.85),
+        0 10px 24px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+    padding: 5px;
+    z-index: 2147483647;
+    user-select: none;
+    letter-spacing: -0.01em;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-8px) scale(0.94);
+    transform-origin: top center;
+    transition:
+        opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.24s cubic-bezier(0.175, 0.885, 0.32, 1.15),
+        visibility 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+}
+.glass-select-popover.open {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+}
+.glass-select-popover::-webkit-scrollbar {
+    width: 4px;
+}
+.glass-select-popover::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+}
+.glass-select-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    font: 500 12.5px var(--sans);
+    color: rgba(255, 255, 255, 0.92) !important;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+}
+.glass-select-option:hover {
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+}
+.glass-select-option.selected {
+    background: rgba(10, 132, 255, 0.28) !important;
+    color: #ffffff !important;
+    font-weight: 600;
+}
+.glass-select-option .opt-check {
+    width: 10px;
+    height: 10px;
+    stroke: #64D2FF;
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+.glass-select-option.selected .opt-check {
+    opacity: 1;
+}
+
+#sm-skin-search {
     width: 100%;
     margin: 4px 0 8px;
     outline: none;
@@ -2221,12 +2120,12 @@ style.textContent = `
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
     transition: all 0.18s ease;
 }
-#sm-menu input[type=text]:focus {
+#sm-skin-search:focus {
     background-color: rgba(0, 0, 0, 0.35);
     border-color: var(--apple-blue);
     box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.28);
 }
-#sm-menu input[type=text]::placeholder {
+#sm-skin-search::placeholder {
     color: var(--label-tertiary);
 }
 
@@ -2401,6 +2300,7 @@ const ICON = {
     visuals: '<span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>',
     misc:    '<span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>',
     skins:   '<span class="ico"><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg></span>',
+    debug:   '<span class="ico"><svg viewBox="0 0 24 24"><path d="m8 2 1.88 1.88M14.12 3.88 16 2M9 7.13v-1a3.003 3.003 0 1 1 6 0v1M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6M12 20v-9M6.53 9C4.6 8.8 3 7.1 3 5M6 13H2M3 21c0-2.1 1.6-3.8 3.53-4M20.47 5c0 2.1-1.6 3.8-3.53 4M22 13h-4M21 21c0-2.1-1.6-3.8-3.53-4"/></svg></span>',
     binds:   '<span class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></span>'
 };
 
@@ -2431,6 +2331,7 @@ menu.innerHTML = `
 <button class="tab" data-tab="visuals">${ICON.visuals}World</button>
 <button class="tab" data-tab="misc">${ICON.misc}Misc</button>
 <button class="tab" data-tab="skins">${ICON.skins}Inventory</button>
+<button class="tab" data-tab="debug">${ICON.debug}Debug</button>
 </nav>
 
 <div class="pages">
@@ -2451,15 +2352,43 @@ menu.innerHTML = `
 </div>
 
 <div class="page" data-page="aim">
-<div class="sec">Targeting Assistance</div>
-<div class="card">
-<label>Silent Aim <input data-bool="silentAim" type="checkbox"></label>
-<label>Remove Spread <input data-bool="noSpread" type="checkbox"></label>
-<label>Visibility Check <input data-bool="wallCheck" type="checkbox"></label>
-<label>Penetrate Cover (Wallbang) <input data-bool="wallbang" type="checkbox"></label>
-<label>Prioritize Head <input data-bool="aimHead" type="checkbox"></label>
-<label>Field of View <input data-range="aimFov" type="range" min="30" max="500" step="5"></label>
-<label>Display FOV Guide <input data-bool="showFov" type="checkbox"></label>
+<!-- Segmented Scope Control: Global / Category / Weapon -->
+<div class="combat-scope-bar" id="sm-combat-scope-bar">
+    <button type="button" class="combat-scope-btn on" data-scope="global">Global</button>
+    <button type="button" class="combat-scope-btn" data-scope="category">Category</button>
+    <button type="button" class="combat-scope-btn" data-scope="weapon">Weapon</button>
+</div>
+
+<!-- Category Selector Row (Visible when scope === "category") -->
+<div class="combat-sub-selector sub-row sub-hidden" id="sm-combat-cat-row">
+    <span class="cs-label">Weapon Class</span>
+    <select id="sm-combat-cat-select" style="width: 150px;">
+        <option value="rifle">Rifles</option>
+        <option value="pistol">Pistols</option>
+        <option value="sniper">Snipers</option>
+        <option value="smg">SMGs</option>
+        <option value="heavy">Heavy (Shotguns/MGs)</option>
+    </select>
+</div>
+
+<!-- Weapon Selector Row (Visible when scope === "weapon") -->
+<div class="combat-sub-selector sub-row sub-hidden" id="sm-combat-wep-row">
+    <span class="cs-label">Weapon</span>
+    <select id="sm-combat-wep-select" style="width: 150px;"></select>
+</div>
+
+<!-- Scope Header & Override Toggle -->
+<div class="sec" id="sm-combat-sec-title">Global Settings</div>
+<div class="card" id="sm-combat-override-card" style="display: none; margin-bottom: 10px;">
+    <label><span id="sm-combat-override-label">Override Global Settings</span> <input id="sm-combat-override-toggle" type="checkbox"></label>
+</div>
+
+<div class="card" id="sm-combat-config-card">
+<label>Silent Aim <input id="sm-combat-silent" type="checkbox"></label>
+<label>Remove Spread <input id="sm-combat-nospread" type="checkbox"></label>
+<label id="sm-hitbox-modules-row">Scan Hitbox <button type="button" id="sm-hitbox-menu-btn" class="glass-select-trigger" style="min-width: 130px;"><span id="sm-hitbox-btn-txt">Head</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
+<label>Penetrate Cover (Wallbang) <input id="sm-combat-wallbang" type="checkbox"></label>
+<label id="sm-combat-wbmax-row">Max Wall Thickness (m) <input id="sm-combat-wbmax" type="range" min="0.1" max="3" step="0.1"></label>
 </div>
 </div>
 
@@ -2640,6 +2569,24 @@ menu.innerHTML = `
     <div class="inv-weapon-chips" id="sm-weapon-chips"></div>
 
     <div id="sm-skin-list"></div>
+</div>
+
+<div class="page" data-page="debug">
+<div class="sec">Hitbox &amp; Raycast Diagnostics</div>
+<div class="card">
+<div class="note">Renders real-time skeletal joints, active hitbox targets, line-of-sight visibility, and wallbang penetration barriers directly on screen.</div>
+<label>Hitbox Debug Overlay <input data-bool="hitboxDebug" type="checkbox"></label>
+</div>
+
+<div class="sec">Engine &amp; State Dumps</div>
+<div class="card" style="padding: 12px 14px;">
+<div class="note" style="margin-bottom: 10px;">Outputs detailed inspection trees and live object snapshots to the developer console (Press F12).</div>
+<button id="sm-dbg-hitboxes" style="width: 100%; margin-bottom: 8px;">Dump Hitbox &amp; Bone Hierarchy</button>
+<button id="sm-dbg-bots" style="width: 100%; margin-bottom: 8px;">Dump Active Bots &amp; BotMgr</button>
+<button id="sm-dbg-vm" style="width: 100%; margin-bottom: 8px;">Dump Viewmodel &amp; Weapon Info</button>
+<button id="sm-dbg-skins" style="width: 100%; margin-bottom: 8px;">Dump Skins Catalog &amp; State</button>
+<button id="sm-dbg-sky" style="width: 100%;">Dump Skybox Entities</button>
+</div>
 </div>
 
 </div>
@@ -3007,6 +2954,7 @@ function setMenuOpen(open) {
         closeColorPicker();
         closeBindPopover();
         if (typeof closeKeysDropdown === "function") closeKeysDropdown();
+        if (typeof closeGlassSelect === "function") closeGlassSelect();
     }
 
     mini.style.left = menuX + "px";
@@ -3022,6 +2970,7 @@ function showTab(name) {
     state.tab = name;
     closeColorPicker();
     if (typeof closeKeysDropdown === "function") closeKeysDropdown();
+    if (typeof closeGlassSelect === "function") closeGlassSelect();
 
     menu.querySelectorAll(".tab").forEach(el => {
         el.classList.toggle("on", el.dataset.tab === name);
@@ -3115,6 +3064,10 @@ function syncMenu() {
         }
     });
 
+    if (typeof allGlassSelects !== "undefined") {
+        allGlassSelects.forEach(inst => inst.renderOptions());
+    }
+
     syncFx();
 
     // Conditional animated visibility for movement sub-options
@@ -3176,6 +3129,11 @@ function syncMenu() {
             el.checked = !!state[el.dataset.bool];
         });
         keysPopover.querySelectorAll(".feat-bind-tag").forEach(t => t.remove());
+    }
+
+    // Refresh Combat tab controls to reflect current Scope (Global/Category/Weapon)
+    if (typeof syncCombatUI === "function") {
+        syncCombatUI();
     }
 }
 
@@ -3563,6 +3521,166 @@ document.addEventListener("mousedown", e => {
 keysPopover.addEventListener("contextmenu", e => {
     e.preventDefault();
     e.stopPropagation();
+});
+
+/* ============================================================
+   UNIVERSAL APPLE GLASS SELECT DROPDOWN COMPONENT
+   ============================================================ */
+
+let activeGlassSelect = null;
+const allGlassSelects = new Map();
+
+function createGlassSelect(nativeSelect) {
+    if (allGlassSelects.has(nativeSelect)) return allGlassSelects.get(nativeSelect);
+
+    nativeSelect.classList.add("glass-select-native");
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "glass-select-trigger";
+    if (nativeSelect.style.width) trigger.style.width = nativeSelect.style.width;
+
+    const labelSpan = document.createElement("span");
+    labelSpan.className = "glass-select-lbl";
+    const chevronSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    chevronSvg.setAttribute("viewBox", "0 0 10 10");
+    chevronSvg.setAttribute("class", "dropdown-chevron");
+    chevronSvg.innerHTML = '<path d="M2 3.5L5 6.5L8 3.5"/>';
+
+    trigger.append(labelSpan, chevronSvg);
+    nativeSelect.parentNode.insertBefore(trigger, nativeSelect.nextSibling);
+
+    const popover = document.createElement("div");
+    popover.className = "glass-select-popover";
+    document.body.appendChild(popover);
+
+    for (const type of ["mousedown", "pointerdown", "click", "dblclick", "contextmenu"]) {
+        popover.addEventListener(type, e => e.stopPropagation());
+    }
+
+    function renderOptions() {
+        popover.innerHTML = "";
+        const curVal = nativeSelect.value;
+        let activeText = "";
+
+        Array.from(nativeSelect.options).forEach(opt => {
+            const isSel = opt.value === curVal || (!curVal && opt.selected);
+            if (isSel) activeText = opt.textContent;
+
+            const row = document.createElement("div");
+            row.className = "glass-select-option" + (isSel ? " selected" : "");
+
+            const txt = document.createElement("span");
+            txt.textContent = opt.textContent;
+
+            const check = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            check.setAttribute("viewBox", "0 0 12 12");
+            check.setAttribute("class", "opt-check");
+            check.innerHTML = '<path d="M2.5 6L5 8.5L9.5 3.5"/>';
+
+            row.append(txt, check);
+            row.addEventListener("click", e => {
+                e.stopPropagation();
+                if (nativeSelect.value !== opt.value) {
+                    nativeSelect.value = opt.value;
+                    nativeSelect.dispatchEvent(new Event("change", { bubbles: true }));
+                    nativeSelect.dispatchEvent(new Event("input", { bubbles: true }));
+                }
+                closeGlassSelect();
+            });
+
+            popover.appendChild(row);
+        });
+
+        labelSpan.textContent = activeText || nativeSelect.options[0]?.textContent || "";
+    }
+
+    function open() {
+        if (activeGlassSelect && activeGlassSelect !== inst) {
+            closeGlassSelect();
+        }
+        closeColorPicker();
+        closeBindPopover();
+        closeKeysDropdown();
+
+        renderOptions();
+        activeGlassSelect = inst;
+
+        trigger.classList.add("open");
+        popover.classList.add("open");
+
+        const rect = trigger.getBoundingClientRect();
+        const popW = Math.max(rect.width, 140);
+        popover.style.width = popW + "px";
+
+        let left = rect.left;
+        let top = rect.bottom + 5;
+
+        if (left + popW > window.innerWidth - 10) left = window.innerWidth - popW - 10;
+        if (left < 10) left = 10;
+
+        const popH = Math.min(popover.scrollHeight, 250);
+        if (top + popH > window.innerHeight - 10 && rect.top > popH + 10) {
+            top = rect.top - popH - 5;
+        }
+
+        popover.style.left = left + "px";
+        popover.style.top = top + "px";
+    }
+
+    function close() {
+        trigger.classList.remove("open");
+        popover.classList.remove("open");
+        if (activeGlassSelect === inst) activeGlassSelect = null;
+    }
+
+    trigger.addEventListener("click", e => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (popover.classList.contains("open")) {
+            close();
+        } else {
+            open();
+        }
+    });
+
+    nativeSelect.addEventListener("change", () => {
+        renderOptions();
+    });
+
+    const inst = {
+        nativeSelect,
+        trigger,
+        popover,
+        renderOptions,
+        open,
+        close,
+        destroy() {
+            trigger.remove();
+            popover.remove();
+            nativeSelect.classList.remove("glass-select-native");
+            allGlassSelects.delete(nativeSelect);
+        }
+    };
+
+    allGlassSelects.set(nativeSelect, inst);
+    renderOptions();
+    return inst;
+}
+
+function closeGlassSelect() {
+    if (activeGlassSelect) {
+        activeGlassSelect.close();
+        activeGlassSelect = null;
+    }
+}
+
+document.addEventListener("mousedown", e => {
+    if (activeGlassSelect) {
+        if (!e.target.closest(".glass-select-trigger") && !e.target.closest(".glass-select-popover")) {
+            closeGlassSelect();
+        }
+    }
 });
 
 /* Attach Right-Click Listeners to All Feature Elements in the Menu */
@@ -3990,191 +4108,459 @@ function hexToRgb(hex) {
 }
 
 /* ============================================================
-   SILENT AIM
+   SKELETAL HITBOX & BONE SCANNING LOGIC (from rr.txt)
    ============================================================ */
 
-function targetPoint(bot) {
+const HITBOX_BONE_CANDIDATES = {
+    head: ["head_0", "head", "head0", "bip_head", "bip01_head", "neck_0", "neck"],
+    neck: ["neck_0", "neck", "neck0", "bip_neck", "spine_2", "spine_1"],
+    body: ["spine_2", "spine_1", "spine", "pelvis", "bip_spine2"]
+};
 
-    return {
-        x: bot.x,
-        y: (bot._visY ?? bot.y) + (state.aimHead ? 1.55 : .95),
-        z: bot.z
-    };
+// Filter bone/mesh names to identify skeletal joints (cw inside aK)
+function isValidBoneName(name) {
+    if (!name) return false;
+    const s = String(name).toLowerCase();
+    if (/weapon|gun|muzzle|knife|c4|grenade|item|holster|defuse|primary|secondary|melee|equip|shield|bomb|kit|prop|attach|flash|laser|sight|eye|face|jaw|mouth|nose|ear|tongue|lid|brow|cheek|teeth/i.test(s))
+        return false;
+    if (/^(pelvis|spine(_[0-9])?|spine|neck(_0)?|head(_0)?)$/i.test(s))
+        return true;
+    if (/^(l_|r_)?(upper_?arm|fore_?arm|arm|hand|wrist|elbow|shoulder|thigh|shin|calf|leg|foot|hip|knee|ankle)/i.test(s))
+        return true;
+    return false;
 }
 
-function visibleTo(point) {
-
-    const eye = eyePosition();
-
+// 1. as(ca, cb): Bone/Hitbox Position Extractor
+// Extracts world coordinates from the entity's skeleton / bone structures
+let _boneTempVec = null;
+function getBoneWorldPosition(bot, candidateNames) {
     try {
+        const agent = bot?.cs2Agent || bot?.agent;
+        const bonesMap = agent?.bones || agent?._bones;
 
-        if (typeof game.physics?.lineClear === "function") {
-
-            return !!game.physics.lineClear(
-                eye.x, eye.y, eye.z,
-                point.x, point.y, point.z
-            );
+        if (!_boneTempVec) {
+            const proto = game?.camera?.position?.constructor || Object;
+            _boneTempVec = new proto(0, 0, 0);
         }
 
+        // Direct lookup via bot.cs2Agent.bones
+        if (bonesMap) {
+            for (const name of candidateNames) {
+                const bone = bonesMap[name];
+                if (!bone || typeof bone.getWorldPosition !== "function") continue;
+                bone.getWorldPosition(_boneTempVec);
+                if (Number.isFinite(_boneTempVec.x) && Number.isFinite(_boneTempVec.y) && Number.isFinite(_boneTempVec.z)) {
+                    return { x: _boneTempVec.x, y: _boneTempVec.y, z: _boneTempVec.z, name };
+                }
+            }
+        }
+
+        // Deep traversal fallback through model/root to find Three.js Bone instances
+        const root = agent?.root || bot?.model || bot?.root;
+        if (root && typeof root.traverse === "function") {
+            let found = null;
+            root.traverse(obj => {
+                if (found) return;
+                if (!obj.isBone && !obj.isObject3D) return;
+                const objName = (obj.name || "").toLowerCase();
+                for (const candidate of candidateNames) {
+                    if (objName === candidate.toLowerCase() || objName.includes(candidate.toLowerCase())) {
+                        if (typeof obj.getWorldPosition === "function") {
+                            obj.getWorldPosition(_boneTempVec);
+                            if (Number.isFinite(_boneTempVec.x) && Number.isFinite(_boneTempVec.y) && Number.isFinite(_boneTempVec.z)) {
+                                found = { x: _boneTempVec.x, y: _boneTempVec.y, z: _boneTempVec.z, name: obj.name };
+                                return;
+                            }
+                        }
+                    }
+                }
+            });
+            if (found) return found;
+        }
+    } catch {}
+
+    return null;
+}
+
+// Collect all resolved skeletal joints for debugging or advanced multi-point scanning
+function getAllBotBones(bot) {
+    const results = [];
+    try {
+        const agent = bot?.cs2Agent || bot?.agent;
+        const root = agent?.root || bot?.model || bot?.root;
+        if (!_boneTempVec) {
+            const proto = game?.camera?.position?.constructor || Object;
+            _boneTempVec = new proto(0, 0, 0);
+        }
+
+        if (root && typeof root.traverse === "function") {
+            root.traverse(obj => {
+                if (!obj.isBone || !isValidBoneName(obj.name)) return;
+                if (typeof obj.getWorldPosition === "function") {
+                    obj.getWorldPosition(_boneTempVec);
+                    if (Number.isFinite(_boneTempVec.x) && Number.isFinite(_boneTempVec.y) && Number.isFinite(_boneTempVec.z)) {
+                        results.push({
+                            bone: obj,
+                            name: obj.name,
+                            x: _boneTempVec.x,
+                            y: _boneTempVec.y,
+                            z: _boneTempVec.z
+                        });
+                    }
+                }
+            });
+        }
+    } catch {}
+    return results;
+}
+
+// 2. at(ca, cb): Hitbox Coordinate Resolver
+// Uses getBoneWorldPosition with graceful fallback to calculated height offsets relative to bot position
+function resolveHitboxPoint(bot, hitboxType = "head") {
+    const isDuck = !!(bot.crouching || bot.crouched || bot.ducking || bot.isCrouching || (bot.duckT != null && bot.duckT > 0));
+    const crouchScale = isDuck ? 0.72 : 1.0;
+    const baseY = bot._visY ?? bot.y;
+    const eyeH = (bot.eyeH || 1.62) * crouchScale;
+
+    if (hitboxType === "body" || hitboxType === "chest") {
+        const bone = getBoneWorldPosition(bot, HITBOX_BONE_CANDIDATES.body);
+        if (bone) return bone;
+        return { x: bot.x, y: baseY + 1.05 * crouchScale, z: bot.z, name: "fallback_body" };
+    }
+
+    if (hitboxType === "neck") {
+        const bone = getBoneWorldPosition(bot, HITBOX_BONE_CANDIDATES.neck);
+        if (bone) return bone;
+        return { x: bot.x, y: baseY + eyeH - 0.12, z: bot.z, name: "fallback_neck" };
+    }
+
+    // Default: head
+    const headBone = getBoneWorldPosition(bot, HITBOX_BONE_CANDIDATES.head);
+    if (headBone) {
+        // If resolved to a bone named 'neck', nudge up slightly towards skull center
+        if (String(headBone.name).toLowerCase().includes("neck")) {
+            return { x: headBone.x, y: headBone.y + 0.08, z: headBone.z, name: headBone.name };
+        }
+        return headBone;
+    }
+    // Fallback head offset: align with eyes/forehead region
+    return { x: bot.x, y: baseY + eyeH + 0.06, z: bot.z, name: "fallback_head" };
+}
+
+// Line of sight / raycast visibility check (av from rr.txt)
+function checkLineOfSight(from, to) {
+    try {
+        if (typeof game?.physics?.lineClear === "function") {
+            return !!game.physics.lineClear(from.x, from.y, from.z, to.x, to.y, to.z);
+        }
     } catch {}
 
     try {
+        let dx = to.x - from.x;
+        let dy = to.y - from.y;
+        let dz = to.z - from.z;
+        const dist = Math.hypot(dx, dy, dz);
+        if (!dist) return true;
+        dx /= dist; dy /= dist; dz /= dist;
 
-        let dx = point.x - eye.x;
-        let dy = point.y - eye.y;
-        let dz = point.z - eye.z;
-
-        const distance = Math.hypot(dx, dy, dz);
-
-        if (!distance) return true;
-
-        dx /= distance; dy /= distance; dz /= distance;
-
-        const hit = game.physics.raycast(
-            eye.x, eye.y, eye.z, dx, dy, dz, distance, 2
-        );
-
-        return !hit || hit.t >= distance - .08;
-
+        const hit = game?.physics?.raycast(from.x, from.y, from.z, dx, dy, dz, dist, 1) ||
+                    game?.physics?.raycast(from.x, from.y, from.z, dx, dy, dz, dist, 2);
+        return !hit || hit.t >= dist - 0.08;
     } catch {
         return true;
     }
 }
 
-function canWallbang(bot, point, weapon) {
-
-    if (visibleTo(point)) return true;
-    if (!state.wallbang) return false;
-
-    weapon ||= game.weapons?.def?.();
-
-    const penetration = weapon?.penetration || 0;
-
-    if (penetration <= 0) return false;
-
-    const eye = eyePosition();
-
-    let dx = point.x - eye.x;
-    let dy = point.y - eye.y;
-    let dz = point.z - eye.z;
-
-    const distance = Math.hypot(dx, dy, dz);
-
-    if (!distance) return true;
-
-    dx /= distance; dy /= distance; dz /= distance;
-
-    let first;
-
+// Wallbangable / autowall penetration thickness calculation (bf from rr.txt)
+function calculateWallThickness(from, to) {
     try {
-        first = game.physics.raycast(
-            eye.x, eye.y, eye.z, dx, dy, dz, distance, 2
-        );
-    } catch {
-        return false;
-    }
+        const phys = game?.physics;
+        if (!phys || typeof phys.raycast !== "function") return 0;
 
-    if (!first) return true;
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const dz = to.z - from.z;
+        const dist = Math.hypot(dx, dy, dz) || 0.000001;
+        const dirX = dx / dist;
+        const dirY = dy / dist;
+        const dirZ = dz / dist;
 
-    const budget = penetration * 30;
-    const firstDistance = first.t || 0;
-    const max = Math.min(budget, distance - firstDistance);
+        // Cast ray to detect initial surface collision
+        const hit = phys.raycast(from.x, from.y, from.z, dirX, dirY, dirZ, dist, 1) ||
+                    phys.raycast(from.x, from.y, from.z, dirX, dirY, dirZ, dist, 2);
+        if (!hit || hit.t == null || hit.t >= dist - 0.05) return 0;
 
-    for (let thickness = .05; thickness <= max; thickness += .05) {
+        const hitX = from.x + dirX * hit.t;
+        const hitY = from.y + dirY * hit.t;
+        const hitZ = from.z + dirZ * hit.t;
 
-        const start = firstDistance + thickness + .02;
+        // Step forward in small increments (0.1 up to 3 units) through barrier to find exit point
+        for (let step = 0.1; step < 3.0; step += 0.1) {
+            try {
+                const testX = hitX + dirX * step;
+                const testY = hitY + dirY * step;
+                const testZ = hitZ + dirZ * step;
 
-        if (start >= distance) return false;
+                const isSolid = typeof phys.pointSolid === "function"
+                    ? phys.pointSolid(testX, testY, testZ, 1)
+                    : (typeof phys.solidAt === "function" ? phys.solidAt(testX, testY, testZ) : false);
 
-        let next;
-
-        try {
-            next = game.physics.raycast(
-                eye.x + dx * start,
-                eye.y + dy * start,
-                eye.z + dz * start,
-                dx, dy, dz,
-                distance - start,
-                2
-            );
-        } catch {
-            return false;
+                if (!isSolid) {
+                    return Math.round(step * 10) / 10;
+                }
+            } catch {
+                return 99;
+            }
         }
-
-        if (!next) return thickness <= budget;
+        return 3.0;
+    } catch {
+        return 99;
     }
-
-    return false;
 }
 
-function findTarget() {
+/* ============================================================
+   COMBAT CONFIGURATION HIERARCHY (Global, Category, Weapon)
+   ============================================================ */
 
+const COMBAT_WEAPON_CATEGORIES = {
+    rifle: ["AK47", "M4A4", "M4A1S", "GALIL", "FAMAS", "AUG", "SG553"],
+    pistol: ["GLOCK", "USPS", "P2000", "DEAGLE", "P250", "FIVESEVEN", "TEC9", "CZ75", "DUALIES", "R8"],
+    sniper: ["AWP", "SSG08", "SCAR20", "G3SG1"],
+    smg: ["MAC10", "MP9", "MP7", "MP5SD", "UMP45", "P90", "BIZON"],
+    heavy: ["NOVA", "XM1014", "MAG7", "SAWEDOFF", "M249", "NEGEV"]
+};
+
+function getWeaponCategory(wepKey) {
+    if (!wepKey) return "rifle";
+    const upper = String(wepKey).toUpperCase();
+    for (const [cat, list] of Object.entries(COMBAT_WEAPON_CATEGORIES)) {
+        if (list.includes(upper)) return cat;
+    }
+    return "rifle";
+}
+
+function detectActiveWeaponKey(weaponObj) {
+    try {
+        if (weaponObj) {
+            const raw = String(weaponObj.name || weaponObj.id || weaponObj.type || weaponObj).toUpperCase();
+            for (const key of Object.keys(PRETTY_HEADS)) {
+                if (raw.includes(key)) return key;
+            }
+        }
+    } catch {}
+
+    try {
+        const cur = game?.weapons?.current;
+        if (cur) {
+            const raw = String(cur).toUpperCase();
+            for (const key of Object.keys(PRETTY_HEADS)) {
+                if (raw.includes(key)) return key;
+            }
+        }
+    } catch {}
+
+    try {
+        const def = game?.weapons?.def?.();
+        if (def) {
+            const raw = String(def.id || def.name || def.type || "").toUpperCase();
+            for (const key of Object.keys(PRETTY_HEADS)) {
+                if (raw.includes(key)) return key;
+            }
+        }
+    } catch {}
+
+    try {
+        const p = game.player;
+        const liveW = p?.weapon || p?.currentWeapon;
+        if (liveW) {
+            const raw = String(liveW.name || liveW.id || liveW).toUpperCase();
+            for (const key of Object.keys(PRETTY_HEADS)) {
+                if (raw.includes(key)) return key;
+            }
+        }
+    } catch {}
+
+    try {
+        const inv = readInv();
+        const priId = inv.equipped?.primary;
+        if (priId) {
+            const it = CATALOG.find(c => c.id === priId);
+            if (it?.head) return it.head.toUpperCase();
+        }
+    } catch {}
+
+    return state.combatWeapon || "AK47";
+}
+
+// Resolves active combat settings based on Global -> Category -> Weapon override hierarchy:
+// 1. If weapon override is toggled on: use weapon combat settings
+// 2. Else if category override is toggled on: use category combat settings
+// 3. Else: use global combat settings
+function getActiveCombatConfig(weaponObj) {
+    const wepKey = detectActiveWeaponKey(weaponObj);
+    const catKey = getWeaponCategory(wepKey);
+
+    function parseHitboxes(val) {
+        if (Array.isArray(val)) return val;
+        if (typeof val === "string") {
+            if (val === "all") return ["head", "neck", "body"];
+            return [val];
+        }
+        return ["head"];
+    }
+
+    // 1. Selected weapon override is toggled on?
+    const wepOverride = state.combatWeaponOverrides?.[wepKey];
+    if (wepOverride && wepOverride.override) {
+        return {
+            scope: "weapon",
+            source: wepKey,
+            silentAim: !!wepOverride.silentAim,
+            noSpread: !!wepOverride.noSpread,
+            wallbang: !!wepOverride.wallbang,
+            wbMax: typeof wepOverride.wbMax === "number" ? wepOverride.wbMax : (parseFloat(wepOverride.wbMax) || 1.2),
+            aimHitboxes: parseHitboxes(wepOverride.aimHitboxes || wepOverride.aimTarget || state.aimHitboxes)
+        };
+    }
+
+    // 2. Selected weapon's category override is toggled on?
+    const catOverride = state.combatCatOverrides?.[catKey];
+    if (catOverride && catOverride.override) {
+        return {
+            scope: "category",
+            source: catKey,
+            silentAim: !!catOverride.silentAim,
+            noSpread: !!catOverride.noSpread,
+            wallbang: !!catOverride.wallbang,
+            wbMax: typeof catOverride.wbMax === "number" ? catOverride.wbMax : (parseFloat(catOverride.wbMax) || 1.2),
+            aimHitboxes: parseHitboxes(catOverride.aimHitboxes || catOverride.aimTarget || state.aimHitboxes)
+        };
+    }
+
+    // 3. Fallback to Global combat settings
+    return {
+        scope: "global",
+        source: "global",
+        silentAim: !!state.silentAim,
+        noSpread: !!state.noSpread,
+        wallbang: !!state.wallbang,
+        wbMax: typeof state.wbMax === "number" ? state.wbMax : (parseFloat(state.wbMax) || 1.2),
+        aimHitboxes: parseHitboxes(state.aimHitboxes || state.aimTarget)
+    };
+}
+
+// 3. bg(ca): Target & Hitbox Scanning Loop
+function scanTargetHitbox(weaponObj) {
     const p = game.player;
-
     if (!p?.alive) return null;
 
+    const eye = eyePosition();
     let best = null;
-    let bestScore = Infinity;
+    let bestDistance = Infinity;
+    let bestIsWallbang = false;
+
+    const activeCfg = getActiveCombatConfig(weaponObj);
+    const hitboxesToScan = activeCfg.aimHitboxes || [];
+
+    // If none selected, aimbot does not lock onto targets
+    if (!hitboxesToScan.length) return null;
+
+    const maxWb = activeCfg.wbMax || 1.2;
 
     for (const bot of game.botMgr?.bots || []) {
+        if (!bot || !bot.alive || bot.team === p.team || bot.spawnProt > 0) continue;
 
-        if (
-            !bot ||
-            !bot.alive ||
-            bot.team === p.team ||
-            bot.spawnProt > 0
-        ) continue;
+        const candidateHitboxes = hitboxesToScan.map(hb => resolveHitboxPoint(bot, hb)).filter(Boolean);
+        if (!candidateHitboxes.length) continue;
 
-        const point = targetPoint(bot);
-        const screen = worldToScreen(point.x, point.y, point.z);
+        // Evaluate candidate hitboxes for visibility and wallbang penetration
+        let validPoint = null;
+        let isPointWb = false;
 
-        if (!screen) continue;
+        let visibleCandidate = null;
+        let wallbangCandidate = null;
+        let bestVisScreenDist = Infinity;
+        let bestWbScreenDist = Infinity;
 
-        const fovDistance = Math.hypot(
-            screen.x - innerWidth / 2,
-            screen.y - innerHeight / 2
-        );
+        for (const pt of candidateHitboxes) {
+            const isVis = checkLineOfSight(eye, pt);
+            const s = worldToScreen(pt.x, pt.y, pt.z);
+            const sDist = s ? Math.hypot(s.x - innerWidth / 2, s.y - innerHeight / 2) : 9999;
 
-        if (fovDistance > state.aimFov) continue;
+            if (isVis) {
+                if (sDist < bestVisScreenDist) {
+                    bestVisScreenDist = sDist;
+                    visibleCandidate = pt;
+                }
+            } else if (activeCfg.wallbang) {
+                const thick = calculateWallThickness(eye, pt);
+                if (thick <= maxWb) {
+                    if (sDist < bestWbScreenDist) {
+                        bestWbScreenDist = sDist;
+                        wallbangCandidate = pt;
+                    }
+                }
+            }
+        }
 
-        const visible = visibleTo(point);
+        if (visibleCandidate) {
+            validPoint = visibleCandidate;
+            isPointWb = false;
+        } else if (wallbangCandidate) {
+            validPoint = wallbangCandidate;
+            isPointWb = true;
+        }
 
-        if (!visible && state.wallCheck) continue;
+        if (!validPoint) continue;
 
-        if (
-            !visible &&
-            !canWallbang(bot, point, game.weapons?.def?.())
-        ) continue;
+        const dist = Math.hypot(validPoint.x - eye.x, validPoint.y - eye.y, validPoint.z - eye.z);
 
-        const distance = Math.hypot(
-            bot.x - p.x,
-            bot.y - p.y,
-            bot.z - p.z
-        );
-
-        const score = fovDistance + distance * .02 + (visible ? 0 : 25);
-
-        if (score < bestScore) {
-            bestScore = score;
-            best = { bot, point, visible };
+        // Priority: directly visible targets precede wallbangable targets
+        if (best === null) {
+            best = { bot, point: validPoint, isWallbang: isPointWb };
+            bestDistance = dist;
+            bestIsWallbang = isPointWb;
+        } else if (!isPointWb && bestIsWallbang) {
+            best = { bot, point: validPoint, isWallbang: isPointWb };
+            bestDistance = dist;
+            bestIsWallbang = false;
+        } else if (isPointWb === bestIsWallbang && dist < bestDistance) {
+            best = { bot, point: validPoint, isWallbang: isPointWb };
+            bestDistance = dist;
         }
     }
 
     return best;
 }
 
+/* ============================================================
+   SILENT AIM
+   ============================================================ */
+
+function targetPoint(bot, weaponObj) {
+    const cfg = getActiveCombatConfig(weaponObj);
+    const hbs = cfg.aimHitboxes || [];
+    return hbs.length ? resolveHitboxPoint(bot, hbs[0]) : null;
+}
+
+function findTarget(weaponObj) {
+    return scanTargetHitbox(weaponObj);
+}
+
 const originalPlayerShoot = game.playerShoot;
 
 game.playerShoot = function (weapon, spreadX, spreadY) {
 
-    if (state.noSpread) {
+    const combatCfg = getActiveCombatConfig(weapon);
+
+    if (combatCfg.noSpread) {
         spreadX = 0;
         spreadY = 0;
     }
 
-    const target = state.silentAim ? findTarget() : null;
+    const target = combatCfg.silentAim ? findTarget(weapon) : null;
 
-    if (!target || (!target.visible && !canWallbang(target.bot, target.point, weapon)))
+    if (!target)
         return originalPlayerShoot.call(this, weapon, spreadX, spreadY);
 
     const p = game.player;
@@ -4594,7 +4980,7 @@ function debugVM() {
 }
 
 /* ============================================================
-   SKIN INJECTOR + LIVE PREVIEW STUDIO (POWERED BY /src/data-Di7axq0o.js)
+   SKIN INJECTOR + LIVE PREVIEW STUDIO (POWERED BY /src/data-BJSkEd4S.js)
    ============================================================ */
 
 const INV_KEY = "clutcher_inv_v1";
@@ -4642,9 +5028,9 @@ let resolvedImgTemplate = "/ui/skins/{img}.webp";
     } catch {}
 })();
 
-/* Load /src/data-Di7axq0o.js (and scan main bundle for the image URL format) */
+/* Load /src/data-BJSkEd4S.js (and scan main bundle for the image URL format) */
 async function loadOfficialSkinData() {
-    const dataUrls = ["/src/data-Di7axq0o.js", "/assets/data-Di7axq0o.js"];
+    const dataUrls = ["/src/data-BJSkEd4S.js", "/assets/data-BJSkEd4S.js", "/src/data-Di7axq0o.js", "/assets/data-Di7axq0o.js"];
 
     // Also check performance entries for any data-*.js or main-*.js script URLs
     try {
@@ -4734,6 +5120,9 @@ function skinPalette(id) {
     if (official?.colors?.length) return official.colors;
 
     const s = id.toLowerCase();
+    if (s === "knife_karambit_vanilla") return ["#304848", "#606060", "#c0d8d8"];
+    if (s === "knife_butterfly_vanilla") return ["#183030", "#486060", "#607878"];
+    if (s === "knife_m9_vanilla") return ["#303030", "#484848", "#789090"];
     if (s.includes("marble_fade")) return ["#FF375F", "#0A84FF", "#FFD60A"];
     if (s.includes("fade")) return ["#FF2D55", "#FF9500", "#FFD60A"];
     if (s.includes("emerald") || s.includes("gamma")) return ["#00C781", "#30D158", "#0A4D34"];
@@ -4814,17 +5203,21 @@ const SKIN_PREFIX_MAP = {
 };
 
 function deriveInternalImgKey(id) {
+    if (id === "knife_karambit_vanilla") return "knife_karambit";
+    if (id === "knife_butterfly_vanilla") return "knife_butterfly";
+    if (id === "knife_m9_vanilla") return "knife_m9";
+
     const parts = id.split("_");
     if (parts[0] === "glove" || parts[0] === "knife") {
         const prefix = parts[0] + "_" + parts[1];
         const kit = parts.slice(2).join("_");
         const mapped = SKIN_PREFIX_MAP[prefix] || `weapon_${prefix}`;
-        return `${mapped}__${kit}`;
+        return kit ? `${mapped}__${kit}` : mapped;
     }
     const wpn = parts[0];
     const kit = parts.slice(1).join("_");
     const mapped = SKIN_PREFIX_MAP[wpn] || `weapon_${wpn}`;
-    return `${mapped}__${kit}`;
+    return kit ? `${mapped}__${kit}` : mapped;
 }
 
 const CATALOG = ITEMS.map(id => {
@@ -4865,11 +5258,11 @@ const CATALOG = ITEMS.map(id => {
     };
 });
 
-/* Updates CATALOG with exact names, rarities, colors, and `img` keys from /src/data-Di7axq0o.js */
+/* Updates CATALOG with exact names, rarities, colors, and `img` keys from official data script */
 function enrichCatalogFromData() {
     const existingIds = new Set(CATALOG.map(i => i.id));
 
-    // 1. Update existing items with exact data-Di7axq0o.js properties
+    // 1. Update existing items with exact data properties
     for (const item of CATALOG) {
         const d = DATA_SKINS.get(item.id);
         if (!d) continue;
@@ -4880,11 +5273,13 @@ function enrichCatalogFromData() {
             const [wName, sName] = d.fullName.split("|").map(s => s.trim());
             item.prettyHead = wName;
             item.name = sName;
+        } else if (d.fullName) {
+            item.name = d.fullName;
         }
-        item.hay = (item.id + " " + item.head + " " + item.prettyHead + " " + item.name + " " + d.kit).toLowerCase();
+        item.hay = (item.id + " " + item.head + " " + item.prettyHead + " " + item.name + " " + (d.kit || "")).toLowerCase();
     }
 
-    // 2. Also add any new skins present in /src/data-Di7axq0o.js that weren't in RAW_ITEMS!
+    // 2. Also add any new skins present in official data that weren't in RAW_ITEMS!
     for (const [id, d] of DATA_SKINS.entries()) {
         if (existingIds.has(id)) continue;
         const cat = d.kind === "gloves" ? "glove" : d.kind === "knife" ? "knife" : "gun";
@@ -4907,7 +5302,7 @@ function enrichCatalogFromData() {
             name,
             rarityKey: d.rarity,
             palette: d.colors?.length ? d.colors : skinPalette(id),
-            hay: (id + " " + headKey + " " + prettyHead + " " + name + " " + d.kit).toLowerCase()
+            hay: (id + " " + headKey + " " + prettyHead + " " + name + " " + (d.kit || "")).toLowerCase()
         });
     }
 }
@@ -5597,6 +5992,390 @@ selectSkinForInspect(selectedSkinId);
 loadOfficialSkinData();
 
 /* ============================================================
+   COMBAT UI CONTROLLER (Global, Category, Weapon)
+   ============================================================ */
+
+const combatScopeBar = menu.querySelector("#sm-combat-scope-bar");
+const combatCatRow = menu.querySelector("#sm-combat-cat-row");
+const combatWepRow = menu.querySelector("#sm-combat-wep-row");
+const combatCatSelect = menu.querySelector("#sm-combat-cat-select");
+const combatWepSelect = menu.querySelector("#sm-combat-wep-select");
+const combatSecTitle = menu.querySelector("#sm-combat-sec-title");
+const combatOverrideCard = menu.querySelector("#sm-combat-override-card");
+const combatOverrideToggle = menu.querySelector("#sm-combat-override-toggle");
+const combatOverrideLabel = menu.querySelector("#sm-combat-override-label");
+const combatConfigCard = menu.querySelector("#sm-combat-config-card");
+const combatSilentInput = menu.querySelector("#sm-combat-silent");
+const combatNoSpreadInput = menu.querySelector("#sm-combat-nospread");
+const combatWallbangInput = menu.querySelector("#sm-combat-wallbang");
+const combatWbMaxInput = menu.querySelector("#sm-combat-wbmax");
+
+// Hitbox Multi-Select Dropdown Popover
+const hitboxMenuBtn = menu.querySelector("#sm-hitbox-menu-btn");
+const hitboxBtnTxt = menu.querySelector("#sm-hitbox-btn-txt");
+
+const hitboxPopover = document.createElement("div");
+hitboxPopover.id = "sm-hitbox-popover";
+hitboxPopover.className = "glass-select-popover";
+hitboxPopover.style.minWidth = "170px";
+hitboxPopover.innerHTML = `
+<div class="glass-select-option" data-hitbox="head">
+    <span>Head</span>
+    <svg viewBox="0 0 12 12" class="opt-check"><path d="M2.5 6L5 8.5L9.5 3.5"/></svg>
+</div>
+<div class="glass-select-option" data-hitbox="neck">
+    <span>Neck</span>
+    <svg viewBox="0 0 12 12" class="opt-check"><path d="M2.5 6L5 8.5L9.5 3.5"/></svg>
+</div>
+<div class="glass-select-option" data-hitbox="body">
+    <span>Body / Chest</span>
+    <svg viewBox="0 0 12 12" class="opt-check"><path d="M2.5 6L5 8.5L9.5 3.5"/></svg>
+</div>
+`;
+document.body.appendChild(hitboxPopover);
+
+for (const type of ["mousedown", "pointerdown", "click", "dblclick", "contextmenu"]) {
+    hitboxPopover.addEventListener(type, e => e.stopPropagation());
+}
+
+function closeHitboxDropdown() {
+    hitboxPopover.classList.remove("open");
+    hitboxMenuBtn?.classList.remove("open");
+}
+
+function openHitboxDropdown() {
+    closeColorPicker();
+    closeBindPopover();
+    closeKeysDropdown();
+    closeGlassSelect();
+
+    if (!hitboxMenuBtn) return;
+    syncHitboxPopoverSelection();
+
+    hitboxPopover.classList.add("open");
+    hitboxMenuBtn.classList.add("open");
+
+    const rect = hitboxMenuBtn.getBoundingClientRect();
+    const popW = Math.max(rect.width, 170);
+    hitboxPopover.style.width = popW + "px";
+
+    let left = rect.left;
+    let top = rect.bottom + 5;
+
+    if (left + popW > window.innerWidth - 10) left = window.innerWidth - popW - 10;
+    if (left < 10) left = 10;
+
+    const popH = 140;
+    if (top + popH > window.innerHeight - 10 && rect.top > popH + 10) {
+        top = rect.top - popH - 5;
+    }
+
+    hitboxPopover.style.left = left + "px";
+    hitboxPopover.style.top = top + "px";
+}
+
+hitboxMenuBtn?.addEventListener("click", e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (hitboxPopover.classList.contains("open")) closeHitboxDropdown();
+    else openHitboxDropdown();
+});
+
+document.addEventListener("mousedown", e => {
+    if (hitboxPopover.classList.contains("open") && !e.target.closest("#sm-hitbox-popover") && !e.target.closest("#sm-hitbox-menu-btn")) {
+        closeHitboxDropdown();
+    }
+});
+
+function getActiveCombatHitboxes() {
+    const scope = state.combatScope || "global";
+    if (scope === "category") {
+        const catKey = state.combatCat || "rifle";
+        const catData = state.combatCatOverrides?.[catKey];
+        if (catData?.override && Array.isArray(catData.aimHitboxes)) return catData.aimHitboxes;
+        return Array.isArray(state.aimHitboxes) ? state.aimHitboxes : ["head"];
+    } else if (scope === "weapon") {
+        const wepKey = state.combatWeapon || "AK47";
+        const wepData = state.combatWeaponOverrides?.[wepKey];
+        if (wepData?.override && Array.isArray(wepData.aimHitboxes)) return wepData.aimHitboxes;
+        const eff = getActiveCombatConfig({ name: wepKey });
+        return eff.aimHitboxes || [];
+    }
+    return Array.isArray(state.aimHitboxes) ? state.aimHitboxes : ["head"];
+}
+
+function syncHitboxPopoverSelection() {
+    const activeHitboxes = getActiveCombatHitboxes();
+
+    hitboxPopover.querySelectorAll(".glass-select-option").forEach(opt => {
+        const hb = opt.dataset.hitbox;
+        const isSelected = activeHitboxes.includes(hb);
+        opt.classList.toggle("selected", isSelected);
+    });
+
+    if (hitboxBtnTxt) {
+        if (!activeHitboxes.length) hitboxBtnTxt.textContent = "None";
+        else if (activeHitboxes.length === 3) hitboxBtnTxt.textContent = "All (3)";
+        else if (activeHitboxes.length === 1) {
+            const map = { head: "Head", neck: "Neck", body: "Body / Chest" };
+            hitboxBtnTxt.textContent = map[activeHitboxes[0]] || activeHitboxes[0];
+        } else {
+            hitboxBtnTxt.textContent = `${activeHitboxes.length} Active`;
+        }
+    }
+}
+
+hitboxPopover.addEventListener("click", e => {
+    const opt = e.target.closest(".glass-select-option");
+    if (!opt) return;
+    const hb = opt.dataset.hitbox;
+    const current = [...getActiveCombatHitboxes()];
+    const idx = current.indexOf(hb);
+
+    if (idx >= 0) current.splice(idx, 1);
+    else current.push(hb);
+
+    updateActiveCombatFeature("aimHitboxes", current);
+    syncHitboxPopoverSelection();
+});
+
+// Populate Weapon Select dropdown with guns from PRETTY_HEADS
+function initCombatWeaponOptions() {
+    if (!combatWepSelect) return;
+    combatWepSelect.innerHTML = "";
+
+    const guns = [
+        "AK47", "M4A4", "M4A1S", "AWP", "DEAGLE", "GLOCK", "USPS",
+        "SSG08", "GALIL", "FAMAS", "AUG", "SG553", "SCAR20", "G3SG1",
+        "MAC10", "MP9", "MP7", "MP5SD", "UMP45", "P90", "BIZON",
+        "P250", "FIVESEVEN", "TEC9", "CZ75", "DUALIES", "R8", "P2000",
+        "NOVA", "XM1014", "MAG7", "SAWEDOFF", "M249", "NEGEV"
+    ];
+
+    for (const key of guns) {
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = PRETTY_HEADS[key] || key;
+        combatWepSelect.appendChild(opt);
+    }
+
+    if (typeof allGlassSelects !== "undefined" && allGlassSelects.has(combatWepSelect)) {
+        allGlassSelects.get(combatWepSelect).renderOptions();
+    }
+}
+initCombatWeaponOptions();
+
+// Synchronizes the inputs to display either Global, Category override, or Weapon override settings
+function syncCombatUI() {
+    if (!combatScopeBar) return;
+    const scope = state.combatScope || "global";
+
+    // Update segmented buttons
+    combatScopeBar.querySelectorAll(".combat-scope-btn").forEach(btn => {
+        btn.classList.toggle("on", btn.dataset.scope === scope);
+    });
+
+    // Sub-selector visibility
+    if (combatCatRow) {
+        const isCat = scope === "category";
+        combatCatRow.classList.toggle("sub-visible", isCat);
+        combatCatRow.classList.toggle("sub-hidden", !isCat);
+        if (isCat && combatCatSelect) combatCatSelect.value = state.combatCat || "rifle";
+    }
+
+    if (combatWepRow) {
+        const isWep = scope === "weapon";
+        combatWepRow.classList.toggle("sub-visible", isWep);
+        combatWepRow.classList.toggle("sub-hidden", !isWep);
+        if (isWep && combatWepSelect) combatWepSelect.value = state.combatWeapon || "AK47";
+    }
+
+    // Header & Override UI
+    if (scope === "global") {
+        if (combatSecTitle) combatSecTitle.textContent = "Global Combat Settings";
+        if (combatOverrideCard) combatOverrideCard.style.display = "none";
+
+        if (combatSilentInput) combatSilentInput.checked = !!state.silentAim;
+        if (combatNoSpreadInput) combatNoSpreadInput.checked = !!state.noSpread;
+        if (combatWallbangInput) combatWallbangInput.checked = !!state.wallbang;
+        if (combatWbMaxInput) {
+            combatWbMaxInput.value = state.wbMax !== undefined ? state.wbMax : 1.2;
+            paintRange(combatWbMaxInput);
+        }
+        syncHitboxPopoverSelection();
+
+        // Enable config inputs
+        if (combatConfigCard) {
+            combatConfigCard.style.opacity = "1";
+            combatConfigCard.style.pointerEvents = "auto";
+        }
+    } else if (scope === "category") {
+        const catKey = state.combatCat || "rifle";
+        const catName = combatCatSelect?.options[combatCatSelect.selectedIndex]?.textContent || catKey;
+        if (combatSecTitle) combatSecTitle.textContent = `${catName} Settings`;
+        if (combatOverrideCard) combatOverrideCard.style.display = "";
+        if (combatOverrideLabel) combatOverrideLabel.textContent = `Override Global (${catName})`;
+
+        const catData = state.combatCatOverrides?.[catKey] || {};
+        const isOverridden = !!catData.override;
+        if (combatOverrideToggle) combatOverrideToggle.checked = isOverridden;
+
+        // Populate inputs with category config if overridden, or inherit from global
+        if (combatSilentInput) combatSilentInput.checked = isOverridden ? !!catData.silentAim : !!state.silentAim;
+        if (combatNoSpreadInput) combatNoSpreadInput.checked = isOverridden ? !!catData.noSpread : !!state.noSpread;
+        if (combatWallbangInput) combatWallbangInput.checked = isOverridden ? !!catData.wallbang : !!state.wallbang;
+        if (combatWbMaxInput) {
+            combatWbMaxInput.value = isOverridden ? (catData.wbMax ?? state.wbMax ?? 1.2) : (state.wbMax ?? 1.2);
+            paintRange(combatWbMaxInput);
+        }
+        syncHitboxPopoverSelection();
+
+        // Enable or disable/dim options based on override state
+        if (combatConfigCard) {
+            combatConfigCard.style.opacity = isOverridden ? "1" : "0.55";
+            combatConfigCard.style.pointerEvents = isOverridden ? "auto" : "none";
+        }
+    } else if (scope === "weapon") {
+        const wepKey = state.combatWeapon || "AK47";
+        const wepName = PRETTY_HEADS[wepKey] || wepKey;
+        if (combatSecTitle) combatSecTitle.textContent = `${wepName} Settings`;
+        if (combatOverrideCard) combatOverrideCard.style.display = "";
+        if (combatOverrideLabel) combatOverrideLabel.textContent = `Override Global (${wepName})`;
+
+        const wepData = state.combatWeaponOverrides?.[wepKey] || {};
+        const isOverridden = !!wepData.override;
+        if (combatOverrideToggle) combatOverrideToggle.checked = isOverridden;
+
+        // If not overridden, inherit from Category or Global
+        const effectiveConfig = getActiveCombatConfig({ name: wepKey });
+        if (combatSilentInput) combatSilentInput.checked = isOverridden ? !!wepData.silentAim : effectiveConfig.silentAim;
+        if (combatNoSpreadInput) combatNoSpreadInput.checked = isOverridden ? !!wepData.noSpread : effectiveConfig.noSpread;
+        if (combatWallbangInput) combatWallbangInput.checked = isOverridden ? !!wepData.wallbang : effectiveConfig.wallbang;
+        if (combatWbMaxInput) {
+            combatWbMaxInput.value = isOverridden ? (wepData.wbMax ?? effectiveConfig.wbMax ?? 1.2) : (effectiveConfig.wbMax ?? 1.2);
+            paintRange(combatWbMaxInput);
+        }
+        syncHitboxPopoverSelection();
+
+        if (combatConfigCard) {
+            combatConfigCard.style.opacity = isOverridden ? "1" : "0.55";
+            combatConfigCard.style.pointerEvents = isOverridden ? "auto" : "none";
+        }
+    }
+}
+
+// Scope Segment Click
+combatScopeBar?.addEventListener("click", e => {
+    const btn = e.target.closest?.(".combat-scope-btn");
+    if (!btn) return;
+    state.combatScope = btn.dataset.scope;
+    save();
+    syncCombatUI();
+});
+
+// Category Selector Change
+combatCatSelect?.addEventListener("change", () => {
+    state.combatCat = combatCatSelect.value;
+    save();
+    syncCombatUI();
+});
+
+// Weapon Selector Change
+combatWepSelect?.addEventListener("change", () => {
+    state.combatWeapon = combatWepSelect.value;
+    save();
+    syncCombatUI();
+});
+
+// Override Global Toggle Change
+combatOverrideToggle?.addEventListener("change", () => {
+    const scope = state.combatScope;
+    const isChecked = combatOverrideToggle.checked;
+
+    if (scope === "category") {
+        const catKey = state.combatCat || "rifle";
+        if (!state.combatCatOverrides) state.combatCatOverrides = {};
+        if (!state.combatCatOverrides[catKey]) {
+            state.combatCatOverrides[catKey] = {
+                override: isChecked,
+                silentAim: state.silentAim,
+                noSpread: state.noSpread,
+                wallbang: state.wallbang,
+                wbMax: state.wbMax ?? 1.2,
+                aimHitboxes: [...(state.aimHitboxes || ["head"])]
+            };
+        } else {
+            state.combatCatOverrides[catKey].override = isChecked;
+        }
+    } else if (scope === "weapon") {
+        const wepKey = state.combatWeapon || "AK47";
+        if (!state.combatWeaponOverrides) state.combatWeaponOverrides = {};
+        const currentActive = getActiveCombatConfig({ name: wepKey });
+        if (!state.combatWeaponOverrides[wepKey]) {
+            state.combatWeaponOverrides[wepKey] = {
+                override: isChecked,
+                silentAim: currentActive.silentAim,
+                noSpread: currentActive.noSpread,
+                wallbang: currentActive.wallbang,
+                wbMax: currentActive.wbMax ?? 1.2,
+                aimHitboxes: [...(currentActive.aimHitboxes || ["head"])]
+            };
+        } else {
+            state.combatWeaponOverrides[wepKey].override = isChecked;
+        }
+    }
+    save();
+    syncCombatUI();
+});
+
+// Combat Feature Inputs (Silent Aim, Remove Spread, Wallbang, Max Wall Thickness, Hitbox Target)
+function updateActiveCombatFeature(key, val) {
+    const scope = state.combatScope || "global";
+
+    if (scope === "global") {
+        state[key] = val;
+    } else if (scope === "category") {
+        const catKey = state.combatCat || "rifle";
+        if (!state.combatCatOverrides) state.combatCatOverrides = {};
+        if (!state.combatCatOverrides[catKey]) {
+            state.combatCatOverrides[catKey] = {
+                override: true,
+                silentAim: state.silentAim,
+                noSpread: state.noSpread,
+                wallbang: state.wallbang,
+                wbMax: state.wbMax ?? 1.2,
+                aimHitboxes: [...(state.aimHitboxes || ["head"])]
+            };
+        }
+        state.combatCatOverrides[catKey][key] = val;
+    } else if (scope === "weapon") {
+        const wepKey = state.combatWeapon || "AK47";
+        if (!state.combatWeaponOverrides) state.combatWeaponOverrides = {};
+        if (!state.combatWeaponOverrides[wepKey]) {
+            const currentActive = getActiveCombatConfig({ name: wepKey });
+            state.combatWeaponOverrides[wepKey] = {
+                override: true,
+                silentAim: currentActive.silentAim,
+                noSpread: currentActive.noSpread,
+                wallbang: currentActive.wallbang,
+                wbMax: currentActive.wbMax ?? 1.2,
+                aimHitboxes: [...(currentActive.aimHitboxes || ["head"])]
+            };
+        }
+        state.combatWeaponOverrides[wepKey][key] = val;
+    }
+    save();
+}
+
+combatSilentInput?.addEventListener("change", () => updateActiveCombatFeature("silentAim", combatSilentInput.checked));
+combatNoSpreadInput?.addEventListener("change", () => updateActiveCombatFeature("noSpread", combatNoSpreadInput.checked));
+combatWallbangInput?.addEventListener("change", () => updateActiveCombatFeature("wallbang", combatWallbangInput.checked));
+combatWbMaxInput?.addEventListener("input", () => {
+    updateActiveCombatFeature("wbMax", parseFloat(combatWbMaxInput.value) || 1.2);
+    paintRange(combatWbMaxInput);
+});
+
+/* ============================================================
    ESP + CHAMS (wallhack)
    ============================================================ */
 
@@ -5674,6 +6453,91 @@ function drawEsp() {
     }
 
     ctx.textAlign = "start";
+}
+
+function drawHitboxDebug() {
+    const p = game.player;
+    if (!p) return;
+
+    const eye = eyePosition();
+    const cfg = getActiveCombatConfig();
+    const activeHitboxes = cfg.aimHitboxes || [];
+    const maxWb = cfg.wbMax || 1.2;
+
+    ctx.save();
+    for (const bot of game.botMgr?.bots || []) {
+        if (!bot || !bot.alive || bot.team === p.team) continue;
+
+        // Draw resolved target point for this bot across enabled hitboxes
+        for (const hb of activeHitboxes) {
+            const targetPt = resolveHitboxPoint(bot, hb);
+            if (targetPt) {
+                const screenPt = worldToScreen(targetPt.x, targetPt.y, targetPt.z);
+                if (screenPt) {
+                    const isVis = checkLineOfSight(eye, targetPt);
+                    let color = "#30d158"; // Green for visible
+                    let label = `[${targetPt.name || hb}]`;
+
+                    if (!isVis) {
+                        const thickness = calculateWallThickness(eye, targetPt);
+                        if (thickness <= maxWb) {
+                            color = "#ffd60a"; // Yellow for wallbangable
+                            label = `[${targetPt.name || hb}: ${thickness.toFixed(1)}m WB]`;
+                        } else {
+                            color = "#ff453a"; // Red for blocked
+                            label = `[${targetPt.name || hb}: ${thickness >= 90 ? "BLOCKED" : thickness.toFixed(1) + "m"}]`;
+                        }
+                    }
+
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.arc(screenPt.x, screenPt.y, 5, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.arc(screenPt.x, screenPt.y, 2, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.font = "600 10px monospace";
+                    ctx.fillText(label, screenPt.x + 8, screenPt.y + 3);
+                }
+            }
+        }
+
+        // Draw all candidate skeletal bones with connections
+        const bones = getAllBotBones(bot);
+        const screenBones = new Map();
+
+        for (const b of bones) {
+            const pt = worldToScreen(b.x, b.y, b.z);
+            if (pt) {
+                screenBones.set(b.bone, pt);
+
+                ctx.fillStyle = "#0a84ff";
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Connect parent/child joints
+        ctx.strokeStyle = "rgba(10, 132, 255, 0.55)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (const b of bones) {
+            const parent = b.bone.parent;
+            if (parent && screenBones.has(parent) && screenBones.has(b.bone)) {
+                const pPt = screenBones.get(parent);
+                const cPt = screenBones.get(b.bone);
+                ctx.moveTo(pPt.x, pPt.y);
+                ctx.lineTo(cPt.x, cPt.y);
+            }
+        }
+        ctx.stroke();
+    }
+    ctx.restore();
 }
 
 const chamsOrig = new Map();
@@ -5877,6 +6741,10 @@ function fillSelect(el, entries, cur) {
         o.textContent = v;
         o.selected = k === cur;
         el.appendChild(o);
+    }
+
+    if (typeof allGlassSelects !== "undefined" && allGlassSelects.has(el)) {
+        allGlassSelects.get(el).renderOptions();
     }
 }
 
@@ -6671,8 +7539,8 @@ function drawOverlay(dt) {
 
     const need =
         state.rain ||
-        (state.showFov && state.silentAim) ||
         state.esp ||
+        state.hitboxDebug ||
         fxEvents.length > 0;
 
     if (!need) {
@@ -6700,16 +7568,9 @@ function drawOverlay(dt) {
 
     if (state.esp) drawEsp();
 
+    if (state.hitboxDebug) drawHitboxDebug();
+
     drawFx(nowT);
-
-    if (state.showFov && state.silentAim) {
-
-        ctx.beginPath();
-        ctx.arc(innerWidth / 2, innerHeight / 2, state.aimFov, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(255,255,255,.6)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
-    }
 }
 
 function vignetteUpdate() {
@@ -7162,6 +8023,43 @@ function debugBots() {
     console.log("[PHASE] input keys:", game.input ? Object.keys(game.input) : "none");
 }
 
+function debugHitboxes() {
+    const bots = game.botMgr?.bots || [];
+    console.group(`[PHASE HITBOX SCAN] Testing ${bots.length} active bot(s)`);
+    for (const [idx, bot] of bots.entries()) {
+        if (!bot) continue;
+        const allBones = getAllBotBones(bot);
+        const head = resolveHitboxPoint(bot, "head");
+        const neck = resolveHitboxPoint(bot, "neck");
+        const body = resolveHitboxPoint(bot, "body");
+        console.log(`Bot #${idx} [${bot.name || "BOT"}] Team: ${bot.team} Alive: ${bot.alive}`, {
+            head,
+            neck,
+            body,
+            totalBonesFound: allBones.length,
+            boneList: allBones.map(b => b.name)
+        });
+    }
+    console.groupEnd();
+    return { botsCount: bots.length, targetScan: scanTargetHitbox() };
+}
+
+menu.querySelector("#sm-dbg-hitboxes")?.addEventListener("click", () => {
+    debugHitboxes();
+});
+menu.querySelector("#sm-dbg-bots")?.addEventListener("click", () => {
+    debugBots();
+});
+menu.querySelector("#sm-dbg-vm")?.addEventListener("click", () => {
+    debugVM();
+});
+menu.querySelector("#sm-dbg-skins")?.addEventListener("click", () => {
+    debugSkins();
+});
+menu.querySelector("#sm-dbg-sky")?.addEventListener("click", () => {
+    debugSky();
+});
+
 /* ============================================================
    DESTROY
    ============================================================ */
@@ -7221,6 +8119,12 @@ function destroy() {
     try { cpPopover.remove(); } catch {}
     try { bindPopover.remove(); } catch {}
     try { keysPopover.remove(); } catch {}
+    try {
+        if (typeof allGlassSelects !== "undefined") {
+            allGlassSelects.forEach(inst => inst.destroy());
+            allGlassSelects.clear();
+        }
+    } catch {}
     try { mini.remove(); } catch {}
     try { hud.remove(); } catch {}
     try { canvas.remove(); } catch {}
@@ -7289,6 +8193,10 @@ window.__phaseMove = {
     debugSky,
     debugSkins,
     debugBots,
+    debugHitboxes,
+    getBoneWorldPosition,
+    resolveHitboxPoint,
+    scanTargetHitbox,
     equipSkin,
     addAllSkins,
     fx: triggerFx,
@@ -7299,6 +8207,8 @@ window.__phaseMove = {
 /* ============================================================
    START
    ============================================================ */
+
+menu.querySelectorAll("select").forEach(createGlassSelect);
 
 syncMenu();
 renderBinds();
