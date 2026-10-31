@@ -58,7 +58,7 @@ const defaults = {
     noSpread: false,
     wallbang: false,
     wbMax: 1.2,
-    aimHitboxes: ["head"], // Multi-select array: ["head", "neck", "body"]
+    aimHitboxes: ["head"], // Multi-select array: ["head", "neck", "torso", "arms", "legs"]
     hitboxDebug: false, // Visual hitbox & bone overlay for testing/debugging
 
     // Combat Scope Hierarchies (Global, Category, Weapon)
@@ -66,7 +66,7 @@ const defaults = {
     combatCat: "rifle",    // "pistol" | "rifle" | "sniper" | "smg" | "heavy"
     combatWeapon: "AK47",  // Key from PRETTY_HEADS
     combatCatOverrides: {},    // e.g. { rifle: { override: true, silentAim: true, noSpread: false, aimHitboxes: ["head"] } }
-    combatWeaponOverrides: {}, // e.g. { AWP: { override: true, silentAim: true, noSpread: true, aimHitboxes: ["head", "body"] } }
+    combatWeaponOverrides: {}, // e.g. { AWP: { override: true, silentAim: true, noSpread: true, aimHitboxes: ["head", "torso"] } }
 
     // viewmodel
     whiteView: false,
@@ -2032,7 +2032,7 @@ style.textContent = `
     max-height: 250px;
     overflow-y: auto;
     overflow-x: hidden;
-    background: linear-gradient(145deg, rgba(34, 34, 46, 0.88) 0%, rgba(18, 18, 26, 0.96) 100%);
+    background: linear-gradient(145deg, rgba(34, 34, 46, 0.94) 0%, rgba(18, 18, 26, 0.98) 100%);
     backdrop-filter: blur(54px) saturate(220%);
     -webkit-backdrop-filter: blur(54px) saturate(220%);
     border: 0.5px solid rgba(255, 255, 255, 0.22);
@@ -2043,6 +2043,9 @@ style.textContent = `
         inset 0 1px 0 rgba(255, 255, 255, 0.35),
         inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
     padding: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
     z-index: 2147483647;
     user-select: none;
     letter-spacing: -0.01em;
@@ -2075,12 +2078,12 @@ style.textContent = `
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 7px 11px;
-    border-radius: 8px;
+    padding: 6px 10px;
+    border-radius: 7px;
     font: 500 12.5px var(--sans);
     color: rgba(255, 255, 255, 0.92) !important;
     cursor: pointer;
-    transition: all 0.14s ease;
+    transition: background 0.12s ease, color 0.12s ease;
     white-space: nowrap;
 }
 .glass-select-option:hover {
@@ -2088,7 +2091,7 @@ style.textContent = `
     color: #ffffff !important;
 }
 .glass-select-option.selected {
-    background: rgba(10, 132, 255, 0.28) !important;
+    background: rgba(10, 132, 255, 0.32) !important;
     color: #ffffff !important;
     font-weight: 600;
 }
@@ -2907,6 +2910,12 @@ menu.addEventListener("mousedown", e => {
     if (typeof keysPopover !== "undefined" && keysPopover.classList.contains("open") && !e.target.closest?.("#sm-keys-modules-row, #sm-keys-menu-btn")) {
         closeKeysDropdown();
     }
+    if (typeof closeHitboxDropdown === "function" && typeof hitboxPopover !== "undefined" && hitboxPopover?.classList.contains("open") && !e.target.closest?.("#sm-hitbox-modules-row, #sm-hitbox-menu-btn, #sm-hitbox-popover")) {
+        closeHitboxDropdown();
+    }
+    if (typeof closeGlassSelect === "function" && typeof activeGlassSelect !== "undefined" && activeGlassSelect && !e.target.closest?.(".glass-select-trigger, .glass-select-popover")) {
+        closeGlassSelect();
+    }
 });
 
 menu.addEventListener("click", e => {
@@ -2955,6 +2964,7 @@ function setMenuOpen(open) {
         closeBindPopover();
         if (typeof closeKeysDropdown === "function") closeKeysDropdown();
         if (typeof closeGlassSelect === "function") closeGlassSelect();
+        if (typeof closeHitboxDropdown === "function") closeHitboxDropdown();
     }
 
     mini.style.left = menuX + "px";
@@ -2971,6 +2981,7 @@ function showTab(name) {
     closeColorPicker();
     if (typeof closeKeysDropdown === "function") closeKeysDropdown();
     if (typeof closeGlassSelect === "function") closeGlassSelect();
+    if (typeof closeHitboxDropdown === "function") closeHitboxDropdown();
 
     menu.querySelectorAll(".tab").forEach(el => {
         el.classList.toggle("on", el.dataset.tab === name);
@@ -3189,6 +3200,10 @@ title.addEventListener("mousedown", e => {
     if (e.button !== 0) return;
     e.preventDefault();
     closeColorPicker();
+    closeBindPopover();
+    if (typeof closeKeysDropdown === "function") closeKeysDropdown();
+    if (typeof closeGlassSelect === "function") closeGlassSelect();
+    if (typeof closeHitboxDropdown === "function") closeHitboxDropdown();
     dragging = true;
     dragX = e.clientX - menuX;
     dragY = e.clientY - menuY;
@@ -3602,6 +3617,7 @@ function createGlassSelect(nativeSelect) {
         closeColorPicker();
         closeBindPopover();
         closeKeysDropdown();
+        if (typeof closeHitboxDropdown === "function") closeHitboxDropdown();
 
         renderOptions();
         activeGlassSelect = inst;
@@ -4111,10 +4127,62 @@ function hexToRgb(hex) {
    SKELETAL HITBOX & BONE SCANNING LOGIC (from rr.txt)
    ============================================================ */
 
+// Exact hitbox capsule definitions from the game engine (clutcher_main.js)
+const GAME_HITBOX_SCALE = 0.0254; // 1 inch = 0.0254 meters
+
+const GAME_HITBOX_DEFS = [
+    { bone: "head_0", r: 4.3 * GAME_HITBOX_SCALE, p0: [-1.0, 1.8, 0.0], p1: [3.5, 0.2, 0.0], region: "head", group: 1 },
+    { bone: "neck_0", r: 3.5 * GAME_HITBOX_SCALE, p0: [0.0, -0.4, 0.0], p1: [1.4, -0.2, 0.0], region: "neck", group: 8 },
+    { bone: "pelvis", r: 6.0 * GAME_HITBOX_SCALE, p0: [-2.7, 1.1, -3.2], p1: [-2.7, 1.1, 3.2], region: "stomach", group: 3 },
+    { bone: "spine_0", r: 6.0 * GAME_HITBOX_SCALE, p0: [1.4, 0.8, 3.1], p1: [1.4, 0.8, -3.1], region: "stomach", group: 3 },
+    { bone: "spine_1", r: 6.5 * GAME_HITBOX_SCALE, p0: [3.8, 0.8, -2.4], p1: [3.8, 0.4, 2.4], region: "chest", group: 2 },
+    { bone: "spine_2", r: 6.2 * GAME_HITBOX_SCALE, p0: [4.8, 0.15, -4.1], p1: [4.8, 0.15, 4.1], region: "chest", group: 2 },
+    { bone: "spine_3", r: 5.0 * GAME_HITBOX_SCALE, p0: [2.5, -0.6, -6.0], p1: [2.5, -0.6, 6.0], region: "chest", group: 2 },
+    { bone: "leg_upper_l", r: 5.0 * GAME_HITBOX_SCALE, p0: [1.3, -0.2, 0.0], p1: [16.5, -0.7, 0.0], region: "leg", group: 6 },
+    { bone: "leg_upper_r", r: 5.0 * GAME_HITBOX_SCALE, p0: [-1.3, 0.0, -0.6], p1: [-16.5, 0.0, -0.7], region: "leg", group: 7 },
+    { bone: "leg_lower_l", r: 4.0 * GAME_HITBOX_SCALE, p0: [0.1, -0.4, 0.2], p1: [17.0, -0.4, 0.7], region: "leg", group: 6 },
+    { bone: "leg_lower_r", r: 4.0 * GAME_HITBOX_SCALE, p0: [-0.1, 0.0, -0.2], p1: [-17.0, 0.4, -0.7], region: "leg", group: 7 },
+    { bone: "ankle_l", r: 2.6 * GAME_HITBOX_SCALE, p0: [0.0, -3.43, -0.52], p1: [8.0, 0.74, 0.33], region: "leg", group: 6 },
+    { bone: "ankle_r", r: 2.6 * GAME_HITBOX_SCALE, p0: [-7.98, -0.75, -0.27], p1: [-0.02, 3.44, 0.58], region: "leg", group: 7 },
+    { bone: "arm_upper_l", r: 3.3 * GAME_HITBOX_SCALE, p0: [0.0, 0.0, 0.0], p1: [11.2, 0.0, 0.0], region: "arm", group: 4 },
+    { bone: "arm_lower_l", r: 3.0 * GAME_HITBOX_SCALE, p0: [0.0, 0.0, 0.0], p1: [10.0, 0.0, 0.0], region: "arm", group: 4 },
+    { bone: "hand_l", r: 2.3 * GAME_HITBOX_SCALE, p0: [0.0, 0.3, 0.0], p1: [3.59, 1.15, 0.11], region: "arm", group: 4 },
+    { bone: "arm_upper_r", r: 3.3 * GAME_HITBOX_SCALE, p0: [0.0, 0.0, 0.0], p1: [-11.2, 0.0, 0.0], region: "arm", group: 5 },
+    { bone: "arm_lower_r", r: 3.0 * GAME_HITBOX_SCALE, p0: [0.0, 0.0, 0.0], p1: [-10.0, 0.0, -0.5], region: "arm", group: 5 },
+    { bone: "hand_r", r: 2.3 * GAME_HITBOX_SCALE, p0: [0.0, -0.3, 0.02], p1: [-3.44, -1.17, -0.09], region: "arm", group: 5 }
+];
+
 const HITBOX_BONE_CANDIDATES = {
-    head: ["head_0", "head", "head0", "bip_head", "bip01_head", "neck_0", "neck"],
-    neck: ["neck_0", "neck", "neck0", "bip_neck", "spine_2", "spine_1"],
-    body: ["spine_2", "spine_1", "spine", "pelvis", "bip_spine2"]
+    head: [
+        "head_0", "head", "head0", "head_1", "c_head", "def_head", "bip_head", "bip01_head",
+        "valvebiped.bip01_head1", "mixamorig:head", "mixamorighead", "neck_0", "neck"
+    ],
+    neck: [
+        "neck_0", "neck", "neck0", "neck_1", "c_neck", "def_neck", "bip_neck", "bip01_neck",
+        "valvebiped.bip01_neck1", "mixamorig:neck", "spine_3", "spine_2", "spine_1"
+    ],
+    torso: [
+        "spine_2", "spine_1", "spine_3", "spine_0", "spine", "chest", "upper_chest",
+        "pelvis", "hips", "bip_spine2", "bip_spine1", "bip_pelvis", "valvebiped.bip01_spine2",
+        "valvebiped.bip01_pelvis", "mixamorig:spine2", "mixamorig:hips"
+    ],
+    body: [
+        "spine_2", "spine_1", "spine_3", "spine_0", "spine", "chest", "upper_chest",
+        "pelvis", "hips", "bip_spine2", "bip_spine1", "bip_pelvis", "valvebiped.bip01_spine2",
+        "valvebiped.bip01_pelvis", "mixamorig:spine2", "mixamorig:hips"
+    ],
+    arms: [
+        "arm_upper_l", "arm_upper_r", "arm_lower_l", "arm_lower_r", "hand_l", "hand_r",
+        "bip_upperarm_l", "bip_upperarm_r", "bip_lowerarm_l", "bip_lowerarm_r",
+        "bip_hand_l", "bip_hand_r", "valvebiped.bip01_l_upperarm", "valvebiped.bip01_r_upperarm",
+        "valvebiped.bip01_l_forearm", "valvebiped.bip01_r_forearm", "mixamorig:leftarm", "mixamorig:rightarm"
+    ],
+    legs: [
+        "leg_upper_l", "leg_upper_r", "leg_lower_l", "leg_lower_r", "ankle_l", "ankle_r",
+        "bip_thigh_l", "bip_thigh_r", "bip_calf_l", "bip_calf_r", "bip_foot_l", "bip_foot_r",
+        "valvebiped.bip01_l_thigh", "valvebiped.bip01_r_thigh", "valvebiped.bip01_l_calf",
+        "valvebiped.bip01_r_calf", "mixamorig:leftupleg", "mixamorig:rightupleg"
+    ]
 };
 
 // Filter bone/mesh names to identify skeletal joints (cw inside aK)
@@ -4123,62 +4191,186 @@ function isValidBoneName(name) {
     const s = String(name).toLowerCase();
     if (/weapon|gun|muzzle|knife|c4|grenade|item|holster|defuse|primary|secondary|melee|equip|shield|bomb|kit|prop|attach|flash|laser|sight|eye|face|jaw|mouth|nose|ear|tongue|lid|brow|cheek|teeth/i.test(s))
         return false;
-    if (/^(pelvis|spine(_[0-9])?|spine|neck(_0)?|head(_0)?)$/i.test(s))
+    if (/(pelvis|hips|spine(_[0-9])?|spine[0-9]?|chest|neck(_[0-9])?|neck[0-9]?|head(_[0-9])?|head[0-9]?)/i.test(s))
         return true;
-    if (/^(l_|r_)?(upper_?arm|fore_?arm|arm|hand|wrist|elbow|shoulder|thigh|shin|calf|leg|foot|hip|knee|ankle)/i.test(s))
+    if (/(upper_?arm|fore_?arm|arm|hand|wrist|elbow|shoulder|thigh|shin|calf|leg|foot|hip|knee|ankle)/i.test(s))
         return true;
     return false;
 }
 
-// 1. as(ca, cb): Bone/Hitbox Position Extractor
-// Extracts world coordinates from the entity's skeleton / bone structures
-let _boneTempVec = null;
-function getBoneWorldPosition(bot, candidateNames) {
+// Ensure skeletal bone world matrices are updated for current animation frame & stance
+function syncBotHierarchy(bot) {
     try {
-        const agent = bot?.cs2Agent || bot?.agent;
-        const bonesMap = agent?.bones || agent?._bones;
-
-        if (!_boneTempVec) {
-            const proto = game?.camera?.position?.constructor || Object;
-            _boneTempVec = new proto(0, 0, 0);
+        const root = bot?.kx7Agent?.root || bot?.cs2Agent?.root || bot?.agent?.root || bot?.model || bot?.root || bot?.mesh;
+        if (root && typeof root.updateMatrixWorld === "function") {
+            root.updateMatrixWorld(true);
         }
+    } catch {}
+}
 
-        // Direct lookup via bot.cs2Agent.bones
-        if (bonesMap) {
-            for (const name of candidateNames) {
-                const bone = bonesMap[name];
-                if (!bone || typeof bone.getWorldPosition !== "function") continue;
-                bone.getWorldPosition(_boneTempVec);
-                if (Number.isFinite(_boneTempVec.x) && Number.isFinite(_boneTempVec.y) && Number.isFinite(_boneTempVec.z)) {
-                    return { x: _boneTempVec.x, y: _boneTempVec.y, z: _boneTempVec.z, name };
+const _boneCache = new WeakMap();
+
+// Discover bone instance across various engine and model representations
+function findBotBone(bot, candidateNames) {
+    if (!bot) return null;
+    syncBotHierarchy(bot);
+
+    const agent = bot?.kx7Agent || bot?.cs2Agent || bot?.agent;
+
+    let cached = _boneCache.get(bot);
+    if (!cached) {
+        cached = {};
+        _boneCache.set(bot, cached);
+    }
+
+    const key = candidateNames[0];
+    if (cached[key]) {
+        const b = cached[key];
+        if (b && typeof b.getWorldPosition === "function" && b.parent) return b;
+    }
+
+    // Direct lookup on agent bones (handles Object dictionary, Array, and Skeleton)
+    if (agent) {
+        const bm = agent.bones || agent._bones;
+        if (bm) {
+            if (Array.isArray(bm)) {
+                for (const candidate of candidateNames) {
+                    const cLow = candidate.toLowerCase();
+                    for (const b of bm) {
+                        if (!b) continue;
+                        const bName = (b.name || "").toLowerCase();
+                        if (bName === cLow || bName.includes(cLow)) {
+                            cached[key] = b;
+                            return b;
+                        }
+                    }
+                }
+            } else if (typeof bm === "object") {
+                for (const name of candidateNames) {
+                    const b = bm[name] || bm[name.toLowerCase()];
+                    if (b && typeof b.getWorldPosition === "function") {
+                        cached[key] = b;
+                        return b;
+                    }
                 }
             }
         }
 
-        // Deep traversal fallback through model/root to find Three.js Bone instances
-        const root = agent?.root || bot?.model || bot?.root;
-        if (root && typeof root.traverse === "function") {
-            let found = null;
-            root.traverse(obj => {
-                if (found) return;
-                if (!obj.isBone && !obj.isObject3D) return;
-                const objName = (obj.name || "").toLowerCase();
+        if (agent.skeleton && Array.isArray(agent.skeleton.bones)) {
+            for (const candidate of candidateNames) {
+                const cLow = candidate.toLowerCase();
+                for (const b of agent.skeleton.bones) {
+                    if (!b) continue;
+                    const bName = (b.name || "").toLowerCase();
+                    if (bName === cLow || bName.includes(cLow)) {
+                        cached[key] = b;
+                        return b;
+                    }
+                }
+            }
+        }
+    }
+
+    // Traversal lookup through model / root hierarchies
+    const roots = [agent?.root, bot.model, bot.root, bot.mesh, bot.group, agent?.mesh, bot.character];
+    for (const root of roots) {
+        if (!root || typeof root.traverse !== "function") continue;
+        let found = null;
+        root.traverse(obj => {
+            if (found) return;
+            if (obj.isSkinnedMesh && obj.skeleton && Array.isArray(obj.skeleton.bones)) {
                 for (const candidate of candidateNames) {
-                    if (objName === candidate.toLowerCase() || objName.includes(candidate.toLowerCase())) {
-                        if (typeof obj.getWorldPosition === "function") {
-                            obj.getWorldPosition(_boneTempVec);
-                            if (Number.isFinite(_boneTempVec.x) && Number.isFinite(_boneTempVec.y) && Number.isFinite(_boneTempVec.z)) {
-                                found = { x: _boneTempVec.x, y: _boneTempVec.y, z: _boneTempVec.z, name: obj.name };
-                                return;
-                            }
+                    const cLow = candidate.toLowerCase();
+                    for (const b of obj.skeleton.bones) {
+                        if (!b) continue;
+                        const bName = (b.name || "").toLowerCase();
+                        if (bName === cLow || bName.includes(cLow)) {
+                            found = b;
+                            return;
                         }
                     }
                 }
-            });
-            if (found) return found;
+            }
+            if (obj.isBone || obj.isObject3D) {
+                const objName = (obj.name || "").toLowerCase();
+                for (const candidate of candidateNames) {
+                    const cLow = candidate.toLowerCase();
+                    if (objName === cLow || objName.includes(cLow)) {
+                        found = obj;
+                        return;
+                    }
+                }
+            }
+        });
+        if (found) {
+            cached[key] = found;
+            return found;
+        }
+    }
+
+    return null;
+}
+
+// Access the game engine's live hitbox capsule definitions on the agent
+function getBotGameHitboxes(bot) {
+    if (!bot) return null;
+    syncBotHierarchy(bot);
+
+    const agent = bot?.kx7Agent || bot?.cs2Agent || bot?.agent;
+    if (!agent) return null;
+
+    if (agent._hitboxes && Array.isArray(agent._hitboxes) && agent._hitboxes.length) {
+        return agent._hitboxes;
+    }
+
+    const bones = agent.bones || agent._bones;
+    if (bones) {
+        const boneMap = new Map();
+        if (Array.isArray(bones)) {
+            for (const b of bones) if (b && b.name) boneMap.set(b.name.toLowerCase(), b);
+        } else if (typeof bones === "object") {
+            for (const k in bones) if (bones[k]) boneMap.set(k.toLowerCase(), bones[k]);
+        }
+
+        const hitboxes = [];
+        for (const def of GAME_HITBOX_DEFS) {
+            const b = boneMap.get(def.bone.toLowerCase()) || findBotBone(bot, [def.bone]);
+            if (b) {
+                hitboxes.push({
+                    bone: b,
+                    r: def.r,
+                    p0: def.p0,
+                    p1: def.p1,
+                    region: def.region,
+                    group: def.group
+                });
+            }
+        }
+        if (hitboxes.length) {
+            agent._hitboxes = hitboxes;
+            return hitboxes;
+        }
+    }
+
+    return null;
+}
+
+// 1. as(ca, cb): Bone/Hitbox Position Extractor
+let _boneTempVec = null;
+function getBoneWorldPosition(bot, candidateNames) {
+    try {
+        if (!_boneTempVec) {
+            const proto = game?.camera?.position?.constructor || Object;
+            _boneTempVec = new proto(0, 0, 0);
+        }
+        const bone = findBotBone(bot, candidateNames);
+        if (bone && typeof bone.getWorldPosition === "function") {
+            bone.getWorldPosition(_boneTempVec);
+            if (Number.isFinite(_boneTempVec.x) && Number.isFinite(_boneTempVec.y) && Number.isFinite(_boneTempVec.z)) {
+                return { x: _boneTempVec.x, y: _boneTempVec.y, z: _boneTempVec.z, name: bone.name, bone };
+            }
         }
     } catch {}
-
     return null;
 }
 
@@ -4186,65 +4378,455 @@ function getBoneWorldPosition(bot, candidateNames) {
 function getAllBotBones(bot) {
     const results = [];
     try {
-        const agent = bot?.cs2Agent || bot?.agent;
-        const root = agent?.root || bot?.model || bot?.root;
+        syncBotHierarchy(bot);
+        const agent = bot?.kx7Agent || bot?.cs2Agent || bot?.agent;
+        const roots = [agent?.root, bot?.model, bot?.root, bot?.mesh];
         if (!_boneTempVec) {
             const proto = game?.camera?.position?.constructor || Object;
             _boneTempVec = new proto(0, 0, 0);
         }
 
-        if (root && typeof root.traverse === "function") {
-            root.traverse(obj => {
-                if (!obj.isBone || !isValidBoneName(obj.name)) return;
-                if (typeof obj.getWorldPosition === "function") {
-                    obj.getWorldPosition(_boneTempVec);
-                    if (Number.isFinite(_boneTempVec.x) && Number.isFinite(_boneTempVec.y) && Number.isFinite(_boneTempVec.z)) {
-                        results.push({
-                            bone: obj,
-                            name: obj.name,
-                            x: _boneTempVec.x,
-                            y: _boneTempVec.y,
-                            z: _boneTempVec.z
-                        });
-                    }
+        const visited = new Set();
+        const addBone = obj => {
+            if (!obj || visited.has(obj) || !isValidBoneName(obj.name)) return;
+            visited.add(obj);
+            if (typeof obj.getWorldPosition === "function") {
+                obj.getWorldPosition(_boneTempVec);
+                if (Number.isFinite(_boneTempVec.x) && Number.isFinite(_boneTempVec.y) && Number.isFinite(_boneTempVec.z)) {
+                    results.push({
+                        bone: obj,
+                        name: obj.name,
+                        x: _boneTempVec.x,
+                        y: _boneTempVec.y,
+                        z: _boneTempVec.z
+                    });
                 }
-            });
+            }
+        };
+
+        if (agent?.skeleton?.bones) {
+            for (const b of agent.skeleton.bones) addBone(b);
+        }
+        if (Array.isArray(agent?.bones)) {
+            for (const b of agent.bones) addBone(b);
+        }
+
+        for (const root of roots) {
+            if (root && typeof root.traverse === "function") {
+                root.traverse(obj => {
+                    if (obj.isBone) addBone(obj);
+                });
+            }
         }
     } catch {}
     return results;
 }
 
-// 2. at(ca, cb): Hitbox Coordinate Resolver
-// Uses getBoneWorldPosition with graceful fallback to calculated height offsets relative to bot position
-function resolveHitboxPoint(bot, hitboxType = "head") {
-    const isDuck = !!(bot.crouching || bot.crouched || bot.ducking || bot.isCrouching || (bot.duckT != null && bot.duckT > 0));
-    const crouchScale = isDuck ? 0.72 : 1.0;
-    const baseY = bot._visY ?? bot.y;
-    const eyeH = (bot.eyeH || 1.62) * crouchScale;
+// Crouch amount progress (smooth float 0..1)
+function getBotCrouchProgress(bot) {
+    if (!bot) return 0;
+    if (typeof bot._crouchAmt === "number") return Math.max(0, Math.min(1, bot._crouchAmt));
+    if (typeof bot.crouchT === "number") return Math.max(0, Math.min(1, bot.crouchT));
+    if (typeof bot.duckT === "number") return Math.max(0, Math.min(1, bot.duckT));
+    if (typeof bot.crouchProgress === "number") return Math.max(0, Math.min(1, bot.crouchProgress));
+    if (typeof bot.duckProgress === "number") return Math.max(0, Math.min(1, bot.duckProgress));
+    if (typeof bot.duckAmount === "number") return Math.max(0, Math.min(1, bot.duckAmount));
+    if (bot.crouching || bot.crouched || bot.ducking || bot.isCrouching) return 1.0;
+    if (typeof bot.eyeH === "number" && bot.eyeH < 1.35) {
+        return Math.max(0, Math.min(1, (1.62 - bot.eyeH) / 0.46));
+    }
+    return 0;
+}
 
-    if (hitboxType === "body" || hitboxType === "chest") {
-        const bone = getBoneWorldPosition(bot, HITBOX_BONE_CANDIDATES.body);
-        if (bone) return bone;
-        return { x: bot.x, y: baseY + 1.05 * crouchScale, z: bot.z, name: "fallback_body" };
+// Bot facing angles (yaw and pitch in radians)
+function getBotAngles(bot) {
+    let yaw = 0;
+    let pitch = 0;
+    if (typeof bot.yaw === "number") yaw = bot.yaw;
+    else if (typeof bot.viewYaw === "number") yaw = bot.viewYaw;
+    else if (typeof bot.lookYaw === "number") yaw = bot.lookYaw;
+    else if (typeof bot._lookYaw === "number") yaw = bot._lookYaw;
+    else if (typeof bot.angle === "number") yaw = bot.angle;
+    else if (typeof bot.rot === "number") yaw = bot.rot;
+    else if (bot.rotation && typeof bot.rotation.y === "number") yaw = bot.rotation.y;
+    else if (bot.model?.rotation && typeof bot.model.rotation.y === "number") yaw = bot.model.rotation.y;
+    else if (bot.kx7Agent?.root?.rotation && typeof bot.kx7Agent.root.rotation.y === "number") yaw = bot.kx7Agent.root.rotation.y;
+    else if (bot.cs2Agent?.root?.rotation && typeof bot.cs2Agent.root.rotation.y === "number") yaw = bot.cs2Agent.root.rotation.y;
+
+    if (typeof bot.pitch === "number") pitch = bot.pitch;
+    else if (typeof bot._lookPitch === "number") pitch = bot._lookPitch;
+    else if (typeof bot.viewPitch === "number") pitch = bot.viewPitch;
+    else if (typeof bot.lookPitch === "number") pitch = bot.lookPitch;
+    else if (bot.rotation && typeof bot.rotation.x === "number") pitch = bot.rotation.x;
+
+    return { yaw, pitch };
+}
+
+// 2. Multi-Point Hitbox Coordinate Resolver
+// Transforms the game's actual hitbox capsules (from ii in clutcher_main.js)
+// through the bone's world matrix to remain 100% aligned regardless of whether
+// the model is looking sideways, up, down, or crouching.
+let _p0Vec = null;
+let _p1Vec = null;
+
+function resolveHitboxPoints(bot, hitboxType = "head") {
+    const protoC = game?.camera?.position?.constructor || Object;
+    if (!_p0Vec) {
+        _p0Vec = new protoC(0, 0, 0);
+        _p1Vec = new protoC(0, 0, 0);
+    }
+
+    const hitboxes = getBotGameHitboxes(bot);
+
+    if (hitboxType === "head") {
+        const headHb = hitboxes?.find(h => h.region === "head" || h.group === 1);
+        if (headHb && headHb.bone) {
+            headHb.bone.updateWorldMatrix(true, false);
+            const m = headHb.bone.matrixWorld;
+
+            // Transform exact capsule endpoints into world space via bone.matrixWorld
+            _p0Vec.set(headHb.p0[0], headHb.p0[1], headHb.p0[2]);
+            _p0Vec.applyMatrix4(m);
+
+            _p1Vec.set(headHb.p1[0], headHb.p1[1], headHb.p1[2]);
+            _p1Vec.applyMatrix4(m);
+
+            const p0x = _p0Vec.x, p0y = _p0Vec.y, p0z = _p0Vec.z;
+            const p1x = _p1Vec.x, p1y = _p1Vec.y, p1z = _p1Vec.z;
+
+            // True center of the game's head hitbox capsule
+            const center = {
+                x: (p0x + p1x) * 0.5,
+                y: (p0y + p1y) * 0.5,
+                z: (p0z + p1z) * 0.5,
+                name: "head_center",
+                bone: headHb.bone.name,
+                isBone: true
+            };
+
+            // Capsule longitudinal axis (from neck/chin p0 towards crown/top p1)
+            const axisX = p1x - p0x;
+            const axisY = p1y - p0y;
+            const axisZ = p1z - p0z;
+            const axisLen = Math.hypot(axisX, axisY, axisZ) || 0.001;
+            const normX = axisX / axisLen;
+            const normY = axisY / axisLen;
+            const normZ = axisZ / axisLen;
+
+            const r = headHb.r || (4.3 * GAME_HITBOX_SCALE);
+
+            // Top / crown point (critical for crouched targets peeking over crates/walls)
+            const top = {
+                x: p1x + normX * (r * 0.65),
+                y: p1y + normY * (r * 0.65),
+                z: p1z + normZ * (r * 0.65),
+                name: "head_top",
+                bone: headHb.bone.name,
+                isBone: true
+            };
+
+            // Forehead / face point
+            const forehead = {
+                x: p0x - normX * (r * 0.45),
+                y: p0y - normY * (r * 0.45),
+                z: p0z - normZ * (r * 0.45),
+                name: "head_forehead",
+                bone: headHb.bone.name,
+                isBone: true
+            };
+
+            // Lateral axis perpendicular to head spine for temple peeks
+            let sideX = -normZ;
+            let sideY = 0;
+            let sideZ = normX;
+            const sideLen = Math.hypot(sideX, sideY, sideZ) || 0.001;
+            sideX /= sideLen;
+            sideZ /= sideLen;
+
+            const left = {
+                x: center.x + sideX * (r * 0.75),
+                y: center.y,
+                z: center.z + sideZ * (r * 0.75),
+                name: "head_left",
+                bone: headHb.bone.name,
+                isBone: true
+            };
+
+            const right = {
+                x: center.x - sideX * (r * 0.75),
+                y: center.y,
+                z: center.z - sideZ * (r * 0.75),
+                name: "head_right",
+                bone: headHb.bone.name,
+                isBone: true
+            };
+
+            return [center, top, forehead, left, right];
+        }
+
+        // Secondary bone fallback: evaluate head_0 directly with capsule offset
+        const headBone = findBotBone(bot, HITBOX_BONE_CANDIDATES.head);
+        if (headBone && typeof headBone.updateWorldMatrix === "function") {
+            headBone.updateWorldMatrix(true, false);
+            const m = headBone.matrixWorld;
+
+            // Apply [1.25, 1.0, 0] (capsule center in head_0 space)
+            _p0Vec.set(1.25, 1.0, 0).applyMatrix4(m);
+            return [
+                { x: _p0Vec.x, y: _p0Vec.y, z: _p0Vec.z, name: "head_center", bone: headBone.name, isBone: true }
+            ];
+        }
+
+        // Pure geometric fallback: crouch-lean and gaze orientation
+        const crouch = getBotCrouchProgress(bot);
+        const { yaw, pitch } = getBotAngles(bot);
+        const baseX = bot._visX ?? bot.x;
+        const baseY = bot._visY ?? bot.y;
+        const baseZ = bot._visZ ?? bot.z;
+
+        const fwdX = -Math.sin(yaw);
+        const fwdZ = -Math.cos(yaw);
+        const rightX = Math.cos(yaw);
+        const rightZ = -Math.sin(yaw);
+
+        const effEyeH = (bot.eyeH != null && bot.eyeH < 1.35) ? bot.eyeH : (1.62 - crouch * 0.46);
+        const forwardLean = crouch * 0.22;
+        const leanX = fwdX * forwardLean;
+        const leanZ = fwdZ * forwardLean;
+
+        const headY = baseY + effEyeH + 0.05;
+        const headX = baseX + leanX;
+        const headZ = baseZ + leanZ;
+
+        return [
+            { x: headX, y: headY, z: headZ, name: "fallback_head_center", isBone: false },
+            { x: headX, y: headY + 0.09, z: headZ, name: "fallback_head_top", isBone: false },
+            { x: headX + fwdX * 0.08, y: headY + 0.02, z: headZ + fwdZ * 0.08, name: "fallback_head_forehead", isBone: false },
+            { x: headX + rightX * 0.07, y: headY, z: headZ + rightZ * 0.07, name: "fallback_head_left", isBone: false },
+            { x: headX - rightX * 0.07, y: headY, z: headZ - rightZ * 0.07, name: "fallback_head_right", isBone: false }
+        ];
     }
 
     if (hitboxType === "neck") {
-        const bone = getBoneWorldPosition(bot, HITBOX_BONE_CANDIDATES.neck);
-        if (bone) return bone;
-        return { x: bot.x, y: baseY + eyeH - 0.12, z: bot.z, name: "fallback_neck" };
+        const neckHb = hitboxes?.find(h => h.region === "neck" || h.group === 8);
+        if (neckHb && neckHb.bone) {
+            neckHb.bone.updateWorldMatrix(true, false);
+            const m = neckHb.bone.matrixWorld;
+            _p0Vec.set(neckHb.p0[0], neckHb.p0[1], neckHb.p0[2]).applyMatrix4(m);
+            _p1Vec.set(neckHb.p1[0], neckHb.p1[1], neckHb.p1[2]).applyMatrix4(m);
+            return [{
+                x: (_p0Vec.x + _p1Vec.x) * 0.5,
+                y: (_p0Vec.y + _p1Vec.y) * 0.5,
+                z: (_p0Vec.z + _p1Vec.z) * 0.5,
+                name: "neck_center",
+                bone: neckHb.bone.name,
+                isBone: true
+            }];
+        }
+
+        const crouch = getBotCrouchProgress(bot);
+        const { yaw } = getBotAngles(bot);
+        const fwdX = -Math.sin(yaw);
+        const fwdZ = -Math.cos(yaw);
+        const baseX = bot._visX ?? bot.x;
+        const baseY = bot._visY ?? bot.y;
+        const baseZ = bot._visZ ?? bot.z;
+        const effEyeH = (bot.eyeH != null && bot.eyeH < 1.35) ? bot.eyeH : (1.62 - crouch * 0.46);
+        const forwardLean = crouch * 0.16;
+
+        return [{
+            x: baseX + fwdX * forwardLean,
+            y: baseY + effEyeH - 0.12,
+            z: baseZ + fwdZ * forwardLean,
+            name: "fallback_neck",
+            isBone: false
+        }];
     }
 
-    // Default: head
-    const headBone = getBoneWorldPosition(bot, HITBOX_BONE_CANDIDATES.head);
-    if (headBone) {
-        // If resolved to a bone named 'neck', nudge up slightly towards skull center
-        if (String(headBone.name).toLowerCase().includes("neck")) {
-            return { x: headBone.x, y: headBone.y + 0.08, z: headBone.z, name: headBone.name };
+    if (hitboxType === "torso" || hitboxType === "body" || hitboxType === "chest" || hitboxType === "stomach") {
+        const torsoPoints = [];
+        const targetRegions = ["chest", "stomach"];
+        for (const reg of targetRegions) {
+            const matches = hitboxes?.filter(h => h.region === reg) || [];
+            for (const hb of matches) {
+                if (hb && hb.bone) {
+                    hb.bone.updateWorldMatrix(true, false);
+                    const m = hb.bone.matrixWorld;
+                    _p0Vec.set(hb.p0[0], hb.p0[1], hb.p0[2]).applyMatrix4(m);
+                    _p1Vec.set(hb.p1[0], hb.p1[1], hb.p1[2]).applyMatrix4(m);
+                    torsoPoints.push({
+                        x: (_p0Vec.x + _p1Vec.x) * 0.5,
+                        y: (_p0Vec.y + _p1Vec.y) * 0.5,
+                        z: (_p0Vec.z + _p1Vec.z) * 0.5,
+                        name: `torso_${hb.bone.name}`,
+                        bone: hb.bone.name,
+                        region: hb.region,
+                        isBone: true
+                    });
+                }
+            }
         }
-        return headBone;
+        if (torsoPoints.length) return torsoPoints;
+
+        // Bone fallback for torso
+        const torsoBone = findBotBone(bot, HITBOX_BONE_CANDIDATES.torso || HITBOX_BONE_CANDIDATES.body);
+        if (torsoBone && typeof torsoBone.getWorldPosition === "function") {
+            torsoBone.getWorldPosition(_p0Vec);
+            return [{
+                x: _p0Vec.x,
+                y: _p0Vec.y,
+                z: _p0Vec.z,
+                name: "torso_center",
+                bone: torsoBone.name,
+                isBone: true
+            }];
+        }
+
+        const crouch = getBotCrouchProgress(bot);
+        const { yaw } = getBotAngles(bot);
+        const fwdX = -Math.sin(yaw);
+        const fwdZ = -Math.cos(yaw);
+        const baseX = bot._visX ?? bot.x;
+        const baseY = bot._visY ?? bot.y;
+        const baseZ = bot._visZ ?? bot.z;
+        const forwardLean = crouch * 0.14;
+        const bodyBaseY = baseY + (1.05 - crouch * 0.28);
+
+        return [
+            { x: baseX + fwdX * forwardLean, y: bodyBaseY + 0.12, z: baseZ + fwdZ * forwardLean, name: "fallback_torso_upper", isBone: false },
+            { x: baseX + fwdX * forwardLean, y: bodyBaseY, z: baseZ + fwdZ * forwardLean, name: "fallback_torso_center", isBone: false },
+            { x: baseX + fwdX * (forwardLean * 0.5), y: bodyBaseY - 0.22, z: baseZ + fwdZ * (forwardLean * 0.5), name: "fallback_torso_pelvis", isBone: false }
+        ];
     }
-    // Fallback head offset: align with eyes/forehead region
-    return { x: bot.x, y: baseY + eyeH + 0.06, z: bot.z, name: "fallback_head" };
+
+    if (hitboxType === "arms" || hitboxType === "arm") {
+        const armPoints = [];
+        const matches = hitboxes?.filter(h => h.region === "arm" || h.group === 4 || h.group === 5) || [];
+        for (const hb of matches) {
+            if (hb && hb.bone) {
+                hb.bone.updateWorldMatrix(true, false);
+                const m = hb.bone.matrixWorld;
+                _p0Vec.set(hb.p0[0], hb.p0[1], hb.p0[2]).applyMatrix4(m);
+                _p1Vec.set(hb.p1[0], hb.p1[1], hb.p1[2]).applyMatrix4(m);
+                armPoints.push({
+                    x: (_p0Vec.x + _p1Vec.x) * 0.5,
+                    y: (_p0Vec.y + _p1Vec.y) * 0.5,
+                    z: (_p0Vec.z + _p1Vec.z) * 0.5,
+                    name: `arm_${hb.bone.name}`,
+                    bone: hb.bone.name,
+                    region: "arm",
+                    isBone: true
+                });
+            }
+        }
+        if (armPoints.length) return armPoints;
+
+        // Bone fallback for arms
+        const candidates = HITBOX_BONE_CANDIDATES.arms || [];
+        for (const bName of candidates) {
+            const b = findBotBone(bot, [bName]);
+            if (b && typeof b.getWorldPosition === "function") {
+                b.getWorldPosition(_p0Vec);
+                armPoints.push({
+                    x: _p0Vec.x,
+                    y: _p0Vec.y,
+                    z: _p0Vec.z,
+                    name: `arm_${b.name}`,
+                    bone: b.name,
+                    isBone: true
+                });
+            }
+        }
+        if (armPoints.length) return armPoints;
+
+        // Geometric fallback for arms
+        const crouch = getBotCrouchProgress(bot);
+        const { yaw } = getBotAngles(bot);
+        const rightX = Math.cos(yaw);
+        const rightZ = -Math.sin(yaw);
+        const fwdX = -Math.sin(yaw);
+        const fwdZ = -Math.cos(yaw);
+        const baseX = bot._visX ?? bot.x;
+        const baseY = bot._visY ?? bot.y;
+        const baseZ = bot._visZ ?? bot.z;
+        const armY = baseY + (1.25 - crouch * 0.32);
+        const fwdOffset = crouch * 0.15;
+
+        return [
+            { x: baseX + rightX * 0.32 + fwdX * fwdOffset, y: armY, z: baseZ + rightZ * 0.32 + fwdZ * fwdOffset, name: "fallback_arm_left", isBone: false },
+            { x: baseX - rightX * 0.32 + fwdX * fwdOffset, y: armY, z: baseZ - rightZ * 0.32 + fwdZ * fwdOffset, name: "fallback_arm_right", isBone: false },
+            { x: baseX + rightX * 0.28 + fwdX * (fwdOffset + 0.18), y: armY - 0.22, z: baseZ + rightZ * 0.28 + fwdZ * (fwdOffset + 0.18), name: "fallback_forearm_left", isBone: false },
+            { x: baseX - rightX * 0.28 + fwdX * (fwdOffset + 0.18), y: armY - 0.22, z: baseZ - rightZ * 0.28 + fwdZ * (fwdOffset + 0.18), name: "fallback_forearm_right", isBone: false }
+        ];
+    }
+
+    if (hitboxType === "legs" || hitboxType === "leg") {
+        const legPoints = [];
+        const matches = hitboxes?.filter(h => h.region === "leg" || h.group === 6 || h.group === 7) || [];
+        for (const hb of matches) {
+            if (hb && hb.bone) {
+                hb.bone.updateWorldMatrix(true, false);
+                const m = hb.bone.matrixWorld;
+                _p0Vec.set(hb.p0[0], hb.p0[1], hb.p0[2]).applyMatrix4(m);
+                _p1Vec.set(hb.p1[0], hb.p1[1], hb.p1[2]).applyMatrix4(m);
+                legPoints.push({
+                    x: (_p0Vec.x + _p1Vec.x) * 0.5,
+                    y: (_p0Vec.y + _p1Vec.y) * 0.5,
+                    z: (_p0Vec.z + _p1Vec.z) * 0.5,
+                    name: `leg_${hb.bone.name}`,
+                    bone: hb.bone.name,
+                    region: "leg",
+                    isBone: true
+                });
+            }
+        }
+        if (legPoints.length) return legPoints;
+
+        // Bone fallback for legs
+        const candidates = HITBOX_BONE_CANDIDATES.legs || [];
+        for (const bName of candidates) {
+            const b = findBotBone(bot, [bName]);
+            if (b && typeof b.getWorldPosition === "function") {
+                b.getWorldPosition(_p0Vec);
+                legPoints.push({
+                    x: _p0Vec.x,
+                    y: _p0Vec.y,
+                    z: _p0Vec.z,
+                    name: `leg_${b.name}`,
+                    bone: b.name,
+                    isBone: true
+                });
+            }
+        }
+        if (legPoints.length) return legPoints;
+
+        // Geometric fallback for legs
+        const crouch = getBotCrouchProgress(bot);
+        const { yaw } = getBotAngles(bot);
+        const rightX = Math.cos(yaw);
+        const rightZ = -Math.sin(yaw);
+        const baseX = bot._visX ?? bot.x;
+        const baseY = bot._visY ?? bot.y;
+        const baseZ = bot._visZ ?? bot.z;
+        const thighY = baseY + (0.58 - crouch * 0.28);
+        const shinY = baseY + (0.22 - crouch * 0.12);
+
+        return [
+            { x: baseX + rightX * 0.18, y: thighY, z: baseZ + rightZ * 0.18, name: "fallback_thigh_left", isBone: false },
+            { x: baseX - rightX * 0.18, y: thighY, z: baseZ - rightZ * 0.18, name: "fallback_thigh_right", isBone: false },
+            { x: baseX + rightX * 0.18, y: shinY, z: baseZ + rightZ * 0.18, name: "fallback_shin_left", isBone: false },
+            { x: baseX - rightX * 0.18, y: shinY, z: baseZ - rightZ * 0.18, name: "fallback_shin_right", isBone: false }
+        ];
+    }
+
+    // Default: return torso points
+    return resolveHitboxPoints(bot, "torso");
+}
+
+// Single-point backward-compatible resolver
+function resolveHitboxPoint(bot, hitboxType = "head") {
+    const points = resolveHitboxPoints(bot, hitboxType);
+    return points && points.length ? points[0] : null;
 }
 
 // Line of sight / raycast visibility check (av from rr.txt)
@@ -4401,9 +4983,10 @@ function getActiveCombatConfig(weaponObj) {
     const catKey = getWeaponCategory(wepKey);
 
     function parseHitboxes(val) {
-        if (Array.isArray(val)) return val;
+        if (Array.isArray(val)) return val.map(v => v === "body" ? "torso" : v);
         if (typeof val === "string") {
-            if (val === "all") return ["head", "neck", "body"];
+            if (val === "all") return ["head", "neck", "torso", "arms", "legs"];
+            if (val === "body") return ["torso"];
             return [val];
         }
         return ["head"];
@@ -4470,7 +5053,13 @@ function scanTargetHitbox(weaponObj) {
     for (const bot of game.botMgr?.bots || []) {
         if (!bot || !bot.alive || bot.team === p.team || bot.spawnProt > 0) continue;
 
-        const candidateHitboxes = hitboxesToScan.map(hb => resolveHitboxPoint(bot, hb)).filter(Boolean);
+        const candidateHitboxes = [];
+        for (const hb of hitboxesToScan) {
+            const pts = resolveHitboxPoints(bot, hb);
+            if (pts && pts.length) {
+                candidateHitboxes.push(...pts);
+            }
+        }
         if (!candidateHitboxes.length) continue;
 
         // Evaluate candidate hitboxes for visibility and wallbang penetration
@@ -4485,7 +5074,9 @@ function scanTargetHitbox(weaponObj) {
         for (const pt of candidateHitboxes) {
             const isVis = checkLineOfSight(eye, pt);
             const s = worldToScreen(pt.x, pt.y, pt.z);
-            const sDist = s ? Math.hypot(s.x - innerWidth / 2, s.y - innerHeight / 2) : 9999;
+            let sDist = s ? Math.hypot(s.x - innerWidth / 2, s.y - innerHeight / 2) : 9999;
+            // Slight bias towards primary center targets when multiple multipoints are visible
+            if ((pt.name || "").includes("center")) sDist *= 0.88;
 
             if (isVis) {
                 if (sDist < bestVisScreenDist) {
@@ -6027,8 +6618,16 @@ hitboxPopover.innerHTML = `
     <span>Neck</span>
     <svg viewBox="0 0 12 12" class="opt-check"><path d="M2.5 6L5 8.5L9.5 3.5"/></svg>
 </div>
-<div class="glass-select-option" data-hitbox="body">
-    <span>Body / Chest</span>
+<div class="glass-select-option" data-hitbox="torso">
+    <span>Torso</span>
+    <svg viewBox="0 0 12 12" class="opt-check"><path d="M2.5 6L5 8.5L9.5 3.5"/></svg>
+</div>
+<div class="glass-select-option" data-hitbox="arms">
+    <span>Arms</span>
+    <svg viewBox="0 0 12 12" class="opt-check"><path d="M2.5 6L5 8.5L9.5 3.5"/></svg>
+</div>
+<div class="glass-select-option" data-hitbox="legs">
+    <span>Legs</span>
     <svg viewBox="0 0 12 12" class="opt-check"><path d="M2.5 6L5 8.5L9.5 3.5"/></svg>
 </div>
 `;
@@ -6039,8 +6638,12 @@ for (const type of ["mousedown", "pointerdown", "click", "dblclick", "contextmen
 }
 
 function closeHitboxDropdown() {
-    hitboxPopover.classList.remove("open");
-    hitboxMenuBtn?.classList.remove("open");
+    if (typeof hitboxPopover !== "undefined" && hitboxPopover) {
+        hitboxPopover.classList.remove("open");
+    }
+    if (typeof hitboxMenuBtn !== "undefined" && hitboxMenuBtn) {
+        hitboxMenuBtn.classList.remove("open");
+    }
 }
 
 function openHitboxDropdown() {
@@ -6065,7 +6668,7 @@ function openHitboxDropdown() {
     if (left + popW > window.innerWidth - 10) left = window.innerWidth - popW - 10;
     if (left < 10) left = 10;
 
-    const popH = 140;
+    const popH = 210;
     if (top + popH > window.innerHeight - 10 && rect.top > popH + 10) {
         top = rect.top - popH - 5;
     }
@@ -6105,7 +6708,7 @@ function getActiveCombatHitboxes() {
 }
 
 function syncHitboxPopoverSelection() {
-    const activeHitboxes = getActiveCombatHitboxes();
+    const activeHitboxes = getActiveCombatHitboxes().map(h => h === "body" ? "torso" : h);
 
     hitboxPopover.querySelectorAll(".glass-select-option").forEach(opt => {
         const hb = opt.dataset.hitbox;
@@ -6115,9 +6718,9 @@ function syncHitboxPopoverSelection() {
 
     if (hitboxBtnTxt) {
         if (!activeHitboxes.length) hitboxBtnTxt.textContent = "None";
-        else if (activeHitboxes.length === 3) hitboxBtnTxt.textContent = "All (3)";
+        else if (activeHitboxes.length >= 5) hitboxBtnTxt.textContent = "All (5)";
         else if (activeHitboxes.length === 1) {
-            const map = { head: "Head", neck: "Neck", body: "Body / Chest" };
+            const map = { head: "Head", neck: "Neck", torso: "Torso", body: "Torso", arms: "Arms", legs: "Legs" };
             hitboxBtnTxt.textContent = map[activeHitboxes[0]] || activeHitboxes[0];
         } else {
             hitboxBtnTxt.textContent = `${activeHitboxes.length} Active`;
@@ -6129,7 +6732,7 @@ hitboxPopover.addEventListener("click", e => {
     const opt = e.target.closest(".glass-select-option");
     if (!opt) return;
     const hb = opt.dataset.hitbox;
-    const current = [...getActiveCombatHitboxes()];
+    const current = getActiveCombatHitboxes().map(h => h === "body" ? "torso" : h);
     const idx = current.indexOf(hb);
 
     if (idx >= 0) current.splice(idx, 1);
@@ -6468,10 +7071,17 @@ function drawHitboxDebug() {
     for (const bot of game.botMgr?.bots || []) {
         if (!bot || !bot.alive || bot.team === p.team) continue;
 
-        // Draw resolved target point for this bot across enabled hitboxes
+        // Crouch & angle diagnostic indicators
+        const crouch = getBotCrouchProgress(bot);
+        const { yaw, pitch } = getBotAngles(bot);
+        const yawDeg = Math.round(((yaw * 180 / Math.PI) % 360 + 360) % 360);
+        const crouchTag = crouch > 0.05 ? ` DUCK:${Math.round(crouch * 100)}%` : "";
+        const angleTag = ` Y:${yawDeg}°`;
+
+        // Draw resolved multi-point targets for this bot across enabled hitboxes
         for (const hb of activeHitboxes) {
-            const targetPt = resolveHitboxPoint(bot, hb);
-            if (targetPt) {
+            const pts = resolveHitboxPoints(bot, hb);
+            for (const targetPt of pts || []) {
                 const screenPt = worldToScreen(targetPt.x, targetPt.y, targetPt.z);
                 if (screenPt) {
                     const isVis = checkLineOfSight(eye, targetPt);
@@ -6489,19 +7099,22 @@ function drawHitboxDebug() {
                         }
                     }
 
+                    const isCenter = (targetPt.name || "").includes("center");
                     ctx.strokeStyle = color;
-                    ctx.lineWidth = 1.8;
+                    ctx.lineWidth = isCenter ? 2.0 : 1.2;
                     ctx.beginPath();
-                    ctx.arc(screenPt.x, screenPt.y, 5, 0, Math.PI * 2);
+                    ctx.arc(screenPt.x, screenPt.y, isCenter ? 5 : 2.8, 0, Math.PI * 2);
                     ctx.stroke();
 
-                    ctx.fillStyle = color;
-                    ctx.beginPath();
-                    ctx.arc(screenPt.x, screenPt.y, 2, 0, Math.PI * 2);
-                    ctx.fill();
+                    if (isCenter) {
+                        ctx.fillStyle = color;
+                        ctx.beginPath();
+                        ctx.arc(screenPt.x, screenPt.y, 2, 0, Math.PI * 2);
+                        ctx.fill();
 
-                    ctx.font = "600 10px monospace";
-                    ctx.fillText(label, screenPt.x + 8, screenPt.y + 3);
+                        ctx.font = "600 10px monospace";
+                        ctx.fillText(`${label}${crouchTag}${angleTag}`, screenPt.x + 8, screenPt.y + 3);
+                    }
                 }
             }
         }
@@ -6577,7 +7190,7 @@ function chamsMaterial(mat, hex) {
 
 function applyChams(bot, hex) {
 
-    const root = bot?.cs2Agent?.root;
+    const root = bot?.kx7Agent?.root || bot?.cs2Agent?.root || bot?.agent?.root || bot?.model || bot?.root;
 
     if (!root) return;
 
@@ -8030,12 +8643,28 @@ function debugHitboxes() {
         if (!bot) continue;
         const allBones = getAllBotBones(bot);
         const head = resolveHitboxPoint(bot, "head");
+        const headPoints = resolveHitboxPoints(bot, "head");
         const neck = resolveHitboxPoint(bot, "neck");
-        const body = resolveHitboxPoint(bot, "body");
+        const torso = resolveHitboxPoint(bot, "torso");
+        const torsoPoints = resolveHitboxPoints(bot, "torso");
+        const arms = resolveHitboxPoint(bot, "arms");
+        const armsPoints = resolveHitboxPoints(bot, "arms");
+        const legs = resolveHitboxPoint(bot, "legs");
+        const legsPoints = resolveHitboxPoints(bot, "legs");
+        const crouch = getBotCrouchProgress(bot);
+        const angles = getBotAngles(bot);
         console.log(`Bot #${idx} [${bot.name || "BOT"}] Team: ${bot.team} Alive: ${bot.alive}`, {
             head,
+            headPoints,
             neck,
-            body,
+            torso,
+            torsoPoints,
+            arms,
+            armsPoints,
+            legs,
+            legsPoints,
+            crouchProgress: crouch,
+            angles,
             totalBonesFound: allBones.length,
             boneList: allBones.map(b => b.name)
         });
@@ -8196,6 +8825,9 @@ window.__phaseMove = {
     debugHitboxes,
     getBoneWorldPosition,
     resolveHitboxPoint,
+    resolveHitboxPoints,
+    getBotCrouchProgress,
+    getBotAngles,
     scanTargetHitbox,
     equipSkin,
     addAllSkins,
@@ -8207,6 +8839,13 @@ window.__phaseMove = {
 /* ============================================================
    START
    ============================================================ */
+
+menu.querySelector(".pages")?.addEventListener("scroll", () => {
+    if (typeof closeGlassSelect === "function") closeGlassSelect();
+    if (typeof closeHitboxDropdown === "function") closeHitboxDropdown();
+    if (typeof closeColorPicker === "function") closeColorPicker();
+    if (typeof closeBindPopover === "function") closeBindPopover();
+}, { passive: true });
 
 menu.querySelectorAll("select").forEach(createGlassSelect);
 
