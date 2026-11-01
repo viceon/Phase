@@ -57,9 +57,19 @@ const defaults = {
     silentAim: false,
     noSpread: false,
     wallbang: false,
-    wbMax: 1.2,
+    minDmg: 10,
+    crosshairMinDmg: 10,
+    triggerbot: false,
+    triggerHitboxes: ["head", "neck", "torso"],
     aimHitboxes: ["head"], // Multi-select array: ["head", "neck", "torso", "arms", "legs"]
-    hitboxDebug: false, // Visual hitbox & bone overlay for testing/debugging
+    hitboxDebug: false, // Legacy / master visual debug overlay
+    dbgHitboxPoints: false, // Hitbox target center points & rings
+    dbgMultipoints: false,  // Sub-points / multipoints around hitboxes
+    dbgDamageTags: false,   // Predicted damage & wallbang status text
+    dbgAngles: false,       // Crouch (duck %) and yaw orientation tags
+    dbgSkeleton: false,     // Skeletal wireframe lines connecting joints
+    dbgJoints: false,       // Circular joint nodes at bone positions
+    dbgTracers: false,      // Line-of-sight tracer rays from screen center
 
     // Combat Scope Hierarchies (Global, Category, Weapon)
     combatScope: "global", // "global" | "category" | "weapon"
@@ -2042,10 +2052,10 @@ style.textContent = `
         0 10px 24px rgba(0, 0, 0, 0.5),
         inset 0 1px 0 rgba(255, 255, 255, 0.35),
         inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
-    padding: 5px;
+    padding: 6px;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
     z-index: 2147483647;
     user-select: none;
     letter-spacing: -0.01em;
@@ -2077,37 +2087,45 @@ style.textContent = `
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 6px 10px;
-    border-radius: 7px;
+    gap: 10px;
+    padding: 7px 11px;
+    border-radius: 8px;
     font: 500 12.5px var(--sans);
-    color: rgba(255, 255, 255, 0.92) !important;
+    color: rgba(235, 235, 245, 0.72) !important;
+    background: transparent !important;
     cursor: pointer;
     transition: background 0.12s ease, color 0.12s ease;
     white-space: nowrap;
 }
 .glass-select-option:hover {
-    background: rgba(255, 255, 255, 0.14) !important;
+    background: rgba(255, 255, 255, 0.1) !important;
     color: #ffffff !important;
 }
 .glass-select-option.selected {
-    background: rgba(10, 132, 255, 0.32) !important;
     color: #ffffff !important;
     font-weight: 600;
+    background: transparent !important;
+}
+.glass-select-option.selected:hover {
+    background: rgba(10, 132, 255, 0.25) !important;
+    color: #ffffff !important;
 }
 .glass-select-option .opt-check {
-    width: 10px;
-    height: 10px;
+    width: 11px;
+    height: 11px;
     stroke: #64D2FF;
     fill: none;
     stroke-width: 2.2;
     stroke-linecap: round;
     stroke-linejoin: round;
     opacity: 0;
-    transition: opacity 0.15s ease;
+    transform: scale(0.65);
+    transition: opacity 0.15s ease, transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+    flex-shrink: 0;
 }
 .glass-select-option.selected .opt-check {
     opacity: 1;
+    transform: scale(1);
 }
 
 #sm-skin-search {
@@ -2370,7 +2388,7 @@ menu.innerHTML = `
         <option value="pistol">Pistols</option>
         <option value="sniper">Snipers</option>
         <option value="smg">SMGs</option>
-        <option value="heavy">Heavy (Shotguns/MGs)</option>
+        <option value="heavy">Heavy</option>
     </select>
 </div>
 
@@ -2390,8 +2408,11 @@ menu.innerHTML = `
 <label>Silent Aim <input id="sm-combat-silent" type="checkbox"></label>
 <label>Remove Spread <input id="sm-combat-nospread" type="checkbox"></label>
 <label id="sm-hitbox-modules-row">Scan Hitbox <button type="button" id="sm-hitbox-menu-btn" class="glass-select-trigger" style="min-width: 130px;"><span id="sm-hitbox-btn-txt">Head</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
-<label>Penetrate Cover (Wallbang) <input id="sm-combat-wallbang" type="checkbox"></label>
-<label id="sm-combat-wbmax-row">Max Wall Thickness (m) <input id="sm-combat-wbmax" type="range" min="0.1" max="3" step="0.1"></label>
+<label>Triggerbot <input id="sm-combat-triggerbot" type="checkbox"></label>
+<label id="sm-triggerbot-hitbox-row" class="sub-row sub-hidden">Trigger Hitbox <button type="button" id="sm-triggerbot-menu-btn" class="glass-select-trigger" style="min-width: 130px;"><span id="sm-triggerbot-btn-txt">Head + Torso</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
+<label>Autowall <input id="sm-combat-wallbang" type="checkbox"></label>
+<label id="sm-combat-mindmg-row" class="sub-row sub-hidden">Silent Min Damage <input id="sm-combat-mindmg" type="range" min="1" max="100" step="1"></label>
+<label id="sm-combat-crosshair-mindmg-row" class="sub-row sub-hidden">Crosshair Min Damage <input id="sm-combat-crosshair-mindmg" type="range" min="1" max="100" step="1"></label>
 </div>
 </div>
 
@@ -2578,7 +2599,13 @@ menu.innerHTML = `
 <div class="sec">Hitbox &amp; Raycast Diagnostics</div>
 <div class="card">
 <div class="note">Renders real-time skeletal joints, active hitbox targets, line-of-sight visibility, and wallbang penetration barriers directly on screen.</div>
-<label>Hitbox Debug Overlay <input data-bool="hitboxDebug" type="checkbox"></label>
+<label>Hitbox Target Points <input data-bool="dbgHitboxPoints" type="checkbox"></label>
+<label>Multipoint Scan Dots <input data-bool="dbgMultipoints" type="checkbox"></label>
+<label>Predicted Damage Tags <input data-bool="dbgDamageTags" type="checkbox"></label>
+<label>Pose &amp; Angle Info (Duck/Yaw) <input data-bool="dbgAngles" type="checkbox"></label>
+<label>Skeletal Wireframe (Bones) <input data-bool="dbgSkeleton" type="checkbox"></label>
+<label>Joint Nodes (Bone Dots) <input data-bool="dbgJoints" type="checkbox"></label>
+<label>Line of Sight Tracers <input data-bool="dbgTracers" type="checkbox"></label>
 </div>
 
 <div class="sec">Engine &amp; State Dumps</div>
@@ -2913,6 +2940,9 @@ menu.addEventListener("mousedown", e => {
     if (typeof closeHitboxDropdown === "function" && typeof hitboxPopover !== "undefined" && hitboxPopover?.classList.contains("open") && !e.target.closest?.("#sm-hitbox-modules-row, #sm-hitbox-menu-btn, #sm-hitbox-popover")) {
         closeHitboxDropdown();
     }
+    if (typeof closeTriggerbotDropdown === "function" && typeof triggerbotPopover !== "undefined" && triggerbotPopover?.classList.contains("open") && !e.target.closest?.("#sm-triggerbot-hitbox-row, #sm-triggerbot-menu-btn, #sm-triggerbot-popover")) {
+        closeTriggerbotDropdown();
+    }
     if (typeof closeGlassSelect === "function" && typeof activeGlassSelect !== "undefined" && activeGlassSelect && !e.target.closest?.(".glass-select-trigger, .glass-select-popover")) {
         closeGlassSelect();
     }
@@ -2965,6 +2995,7 @@ function setMenuOpen(open) {
         if (typeof closeKeysDropdown === "function") closeKeysDropdown();
         if (typeof closeGlassSelect === "function") closeGlassSelect();
         if (typeof closeHitboxDropdown === "function") closeHitboxDropdown();
+    if (typeof closeTriggerbotDropdown === "function") closeTriggerbotDropdown();
     }
 
     mini.style.left = menuX + "px";
@@ -2982,6 +3013,7 @@ function showTab(name) {
     if (typeof closeKeysDropdown === "function") closeKeysDropdown();
     if (typeof closeGlassSelect === "function") closeGlassSelect();
     if (typeof closeHitboxDropdown === "function") closeHitboxDropdown();
+    if (typeof closeTriggerbotDropdown === "function") closeTriggerbotDropdown();
 
     menu.querySelectorAll(".tab").forEach(el => {
         el.classList.toggle("on", el.dataset.tab === name);
@@ -3204,6 +3236,7 @@ title.addEventListener("mousedown", e => {
     if (typeof closeKeysDropdown === "function") closeKeysDropdown();
     if (typeof closeGlassSelect === "function") closeGlassSelect();
     if (typeof closeHitboxDropdown === "function") closeHitboxDropdown();
+    if (typeof closeTriggerbotDropdown === "function") closeTriggerbotDropdown();
     dragging = true;
     dragX = e.clientX - menuX;
     dragY = e.clientY - menuY;
@@ -3618,6 +3651,7 @@ function createGlassSelect(nativeSelect) {
         closeBindPopover();
         closeKeysDropdown();
         if (typeof closeHitboxDropdown === "function") closeHitboxDropdown();
+    if (typeof closeTriggerbotDropdown === "function") closeTriggerbotDropdown();
 
         renderOptions();
         activeGlassSelect = inst;
@@ -4853,53 +4887,6 @@ function checkLineOfSight(from, to) {
     }
 }
 
-// Wallbangable / autowall penetration thickness calculation (bf from rr.txt)
-function calculateWallThickness(from, to) {
-    try {
-        const phys = game?.physics;
-        if (!phys || typeof phys.raycast !== "function") return 0;
-
-        const dx = to.x - from.x;
-        const dy = to.y - from.y;
-        const dz = to.z - from.z;
-        const dist = Math.hypot(dx, dy, dz) || 0.000001;
-        const dirX = dx / dist;
-        const dirY = dy / dist;
-        const dirZ = dz / dist;
-
-        // Cast ray to detect initial surface collision
-        const hit = phys.raycast(from.x, from.y, from.z, dirX, dirY, dirZ, dist, 1) ||
-                    phys.raycast(from.x, from.y, from.z, dirX, dirY, dirZ, dist, 2);
-        if (!hit || hit.t == null || hit.t >= dist - 0.05) return 0;
-
-        const hitX = from.x + dirX * hit.t;
-        const hitY = from.y + dirY * hit.t;
-        const hitZ = from.z + dirZ * hit.t;
-
-        // Step forward in small increments (0.1 up to 3 units) through barrier to find exit point
-        for (let step = 0.1; step < 3.0; step += 0.1) {
-            try {
-                const testX = hitX + dirX * step;
-                const testY = hitY + dirY * step;
-                const testZ = hitZ + dirZ * step;
-
-                const isSolid = typeof phys.pointSolid === "function"
-                    ? phys.pointSolid(testX, testY, testZ, 1)
-                    : (typeof phys.solidAt === "function" ? phys.solidAt(testX, testY, testZ) : false);
-
-                if (!isSolid) {
-                    return Math.round(step * 10) / 10;
-                }
-            } catch {
-                return 99;
-            }
-        }
-        return 3.0;
-    } catch {
-        return 99;
-    }
-}
-
 /* ============================================================
    COMBAT CONFIGURATION HIERARCHY (Global, Category, Weapon)
    ============================================================ */
@@ -4974,6 +4961,385 @@ function detectActiveWeaponKey(weaponObj) {
     return state.combatWeapon || "AK47";
 }
 
+// Default weapon stats dictionary matching clutcher.io engine definitions
+const DEFAULT_WEAPON_STATS = {
+    AK47:     { dmg: 36, rangeMod: 0.98, penetration: 2.0, armorPen: 0.775, hs: 4.0 },
+    M4A4:     { dmg: 33, rangeMod: 0.97, penetration: 2.0, armorPen: 0.700, hs: 4.0 },
+    M4A1S:    { dmg: 38, rangeMod: 0.94, penetration: 2.0, armorPen: 0.700, hs: 3.475 },
+    AWP:      { dmg: 115, rangeMod: 0.99, penetration: 2.5, armorPen: 0.975, hs: 2.5 },
+    DEAGLE:   { dmg: 53, rangeMod: 0.85, penetration: 2.0, armorPen: 0.932, hs: 3.9 },
+    GLOCK:    { dmg: 30, rangeMod: 0.90, penetration: 1.0, armorPen: 0.470, hs: 4.0 },
+    USPS:     { dmg: 35, rangeMod: 0.91, penetration: 1.0, armorPen: 0.505, hs: 4.0 },
+    SSG08:    { dmg: 88, rangeMod: 0.97, penetration: 2.5, armorPen: 0.850, hs: 2.2 },
+    GALIL:    { dmg: 30, rangeMod: 0.98, penetration: 2.0, armorPen: 0.775, hs: 4.0 },
+    FAMAS:    { dmg: 30, rangeMod: 0.96, penetration: 2.0, armorPen: 0.700, hs: 4.0 },
+    AUG:      { dmg: 28, rangeMod: 0.98, penetration: 2.0, armorPen: 0.900, hs: 4.0 },
+    SG553:    { dmg: 30, rangeMod: 0.98, penetration: 2.0, armorPen: 1.000, hs: 4.0 },
+    SCAR20:   { dmg: 80, rangeMod: 0.98, penetration: 2.5, armorPen: 0.825, hs: 2.2 },
+    G3SG1:    { dmg: 80, rangeMod: 0.98, penetration: 2.5, armorPen: 0.825, hs: 2.2 },
+    MP9:      { dmg: 26, rangeMod: 0.87, penetration: 1.0, armorPen: 0.600, hs: 4.0 },
+    MAC10:    { dmg: 29, rangeMod: 0.80, penetration: 1.0, armorPen: 0.575, hs: 4.0 },
+    MP7:      { dmg: 29, rangeMod: 0.84, penetration: 1.0, armorPen: 0.625, hs: 4.0 },
+    MP5SD:    { dmg: 27, rangeMod: 0.84, penetration: 1.0, armorPen: 0.625, hs: 4.0 },
+    UMP45:    { dmg: 35, rangeMod: 0.75, penetration: 1.0, armorPen: 0.650, hs: 4.0 },
+    P90:      { dmg: 26, rangeMod: 0.84, penetration: 1.0, armorPen: 0.690, hs: 4.0 },
+    BIZON:    { dmg: 27, rangeMod: 0.80, penetration: 1.0, armorPen: 0.630, hs: 4.0 },
+    P250:     { dmg: 38, rangeMod: 0.90, penetration: 1.0, armorPen: 0.640, hs: 4.0 },
+    FIVESEVEN:{ dmg: 32, rangeMod: 0.81, penetration: 1.0, armorPen: 0.9115, hs: 4.0 },
+    TEC9:     { dmg: 33, rangeMod: 0.79, penetration: 1.0, armorPen: 0.906, hs: 4.0 },
+    CZ75:     { dmg: 31, rangeMod: 0.85, penetration: 1.0, armorPen: 0.7765, hs: 4.0 },
+    DUALIES:  { dmg: 38, rangeMod: 0.79, penetration: 1.0, armorPen: 0.575, hs: 4.0 },
+    P2000:    { dmg: 35, rangeMod: 0.91, penetration: 1.0, armorPen: 0.505, hs: 4.0 },
+    R8:       { dmg: 86, rangeMod: 0.84, penetration: 2.0, armorPen: 0.932, hs: 3.9 },
+    NOVA:     { dmg: 26, rangeMod: 0.70, penetration: 1.0, armorPen: 0.500, hs: 4.0 },
+    XM1014:   { dmg: 20, rangeMod: 0.70, penetration: 1.0, armorPen: 0.800, hs: 4.0 },
+    MAG7:     { dmg: 30, rangeMod: 0.70, penetration: 1.0, armorPen: 0.750, hs: 4.0 },
+    SAWEDOFF: { dmg: 32, rangeMod: 0.65, penetration: 1.0, armorPen: 0.750, hs: 4.0 },
+    M249:     { dmg: 32, rangeMod: 0.97, penetration: 2.0, armorPen: 0.800, hs: 4.0 },
+    NEGEV:    { dmg: 35, rangeMod: 0.97, penetration: 2.0, armorPen: 0.750, hs: 4.0 }
+};
+
+// Complete materials penetration database matching game engine (Rr and zr tables in clutcher.io)
+const GAME_MATERIALS = {
+    alienflesh: [0.9, "H"], armorflesh: [0.5, "M"], asphalt: [0.55, "Q"],
+    audioblocker: [1.0, "X"], audioblocker_inneredge: [1.0, "X"],
+    audioblocker_middleedge: [1.0, "X"], audioblocker_outeredge: [1.0, "X"],
+    balloon: [0.5, "C"], beans: [0.6, 11],
+    blockbullets: [0.01, "X"], // Impenetrable barrier used by map level designers
+    bloodyflesh: [0.9, "B"], boulder: [0.5, 3], brakingrubbertire: [0.85, 4],
+    brass_bell_large: [1.0, "C"], brass_bell_medium: [1.0, "C"], brass_bell_small: [1.0, "C"],
+    brass_bell_smallest: [1.0, "C"], brass_bell_smallest_g: [1.0, "C"], brick: [0.47, "R"],
+    canister: [0.5, "V"], cardboard: [0.95, "U"], cardboard_smallbox: [0.95, "U"],
+    carpet: [0.75, 7], ceiling_tile: [0.95, "U"], chain: [0.99, "G"],
+    chainlink: [0.99, "G"], clay: [0.95, 1], cloth: [0.75, 7], computer: [0.4, "P"],
+    concrete: [0.5, "C"], concrete_block: [0.5, "C"], concrete_polished: [0.5, "C"],
+    default: [0.5, "C"], default_silent: [1.0, "X"], defuser: [0.4, "M"], dirt: [0.6, "D"],
+    dufflebag_survivalcase: [0.75, 7], flesh: [0.9, "F"],
+    floating_metal_barrel: [0.01, 12], // Impenetrable
+    floatingstandable: [0.6, "D"], foliage: [0.95, "O"], fruit: [0.9, "F"],
+    glass: [0.99, "Y"], glassbottle: [0.99, "Y"], glassfloor: [0.99, "Y"],
+    grass: [0.6, "J"], grate: [0.95, "G"], gravel: [0.4, 3], grenade: [0.5, "V"],
+    ice: [0.75, "C"], item: [0.75, "L"], jalopy: [0.4, "M"], jalopytire: [0.85, 4],
+    jeeptire: [0.85, 4], ladder: [0.4, "X"], metal: [0.4, "M"],
+    metal_barrel: [0.01, 12], // Impenetrable
+    metal_barrel_explodingsurvival: [0.01, 12], // Impenetrable
+    metal_barrelsoundoverride: [0.4, "M"], metal_bouncy: [0.27, "M"], metal_box: [0.5, "M"],
+    metal_dumpster: [0.01, 12], // Impenetrable
+    metal_sand_barrel: [0.01, 12], // Impenetrable
+    metal_sheet_corrugated: [0.4, "M"], metal_sheetmetal: [0.4, "M"], metal_shield: [0.4, 14],
+    metal_survivalcase: [0.4, "M"], metal_survivalcase_unpunchable: [0.4, "M"],
+    metal_vehiclesoundoverride: [0.4, "M"], metal_ventslat: [0.4, "M"], metaldogtags: [0.4, "M"],
+    metalgrate: [0.95, "G"], metalpanel: [0.5, "V"], metalrailing: [0.4, "M"],
+    metalvehicle: [0.5, "M"], metalvent: [0.6, "V"], mud: [0.6, 11], no_decal: [1.0, "-"],
+    paintcan: [0.5, "M"], paper: [0.95, "U"], papercup: [0.95, "U"], papertowel: [0.95, "U"],
+    plaster: [0.7, 2], plaster_drywall: [0.7, 2], plastic: [0.75, "L"],
+    plastic_autocover: [0.75, "L"], plastic_barrel: [0.7, "L"], plastic_barrel_buoyant: [0.7, "L"],
+    plastic_box: [0.75, "L"], plastic_dumpster: [0.75, "L"], plastic_milkcrate: [0.75, "L"],
+    plastic_solid: [0.0, "L"], // Impenetrable
+    plastic_survivalcase: [0.75, "L"], plastic_tape: [0.75, "L"], plasticbottle: [0.75, "L"],
+    player: [1.0, "C"], player_control_clip: [1.0, "I"], playerflesh: [0.9, "F"],
+    popcan: [0.5, "M"], porcelain: [0.95, 3], pottery: [0.95, 1], potterylarge: [0.95, 1],
+    puddle: [1.0, 10], quicksand: [0.2, "C"], rock: [0.5, 3], roller: [0.5, "V"],
+    rubber: [0.85, 4], rubbertire: [0.85, 4], sand: [0.3, "N"], sheetrock: [0.85, 5],
+    slidingrubbertire: [0.85, 4], slidingrubbertire_front: [0.85, 4],
+    slidingrubbertire_jalopyfront: [0.85, 4], slidingrubbertire_jalopyrear: [0.85, 4],
+    slidingrubbertire_rear: [0.85, 4], slime: [1.0, "S"], slipperymetal: [0.4, "M"],
+    slipperyslide: [0.27, "M"], slipperyslime: [0.6, "D"], slowgrass: [0.6, "J"],
+    snow: [0.85, "K"], soccerball: [1.0, "-"], solidmetal: [0.27, "M"],
+    strongman_bell: [0.27, "M"], stucco: [0.5, 2], sugarcane: [0.6, "J"], tile: [0.7, "T"],
+    tile_survivalcase: [0.7, "T"], tile_survivalcase_gib: [0.7, "T"], upholstery: [0.75, 9],
+    wade: [0.3, "X"], water: [0.3, "S"], watermelon: [0.95, "S"], weapon: [0.4, "M"],
+    weapon_magazine: [0.4, "M"], weaponc4: [0.4, "M"], weaponflashbang: [0.4, "M"],
+    weaponheavy: [0.4, "M"], weaponhegrenade: [0.4, "M"], weaponincendiary: [0.4, "M"],
+    weaponknife: [0.4, "M"], weaponmagazine: [0.4, "M"], weaponmolotov: [0.4, "M"],
+    weaponpistol: [0.4, "M"], weaponrifle: [0.4, "M"], weaponshotgun: [0.4, "M"],
+    weaponsmg: [0.4, "M"], weaponsniper: [0.4, "M"], wet: [1.0, "S"], wet_concrete: [1.0, "S"],
+    wet_mud: [1.0, "S"], wet_sand: [1.0, "S"], wood: [0.9, "W"], wood_basket: [0.9, "W"],
+    wood_box: [0.9, "W"], wood_crate: [0.9, "W"], wood_dense: [0.5, 13],
+    wood_furniture: [0.9, "W"], wood_ladder: [0.9, "X"], wood_lowdensity: [0.9, "W"],
+    wood_panel: [0.9, "W"], wood_plank: [0.85, "W"], wood_solid: [0.8, "W"],
+    wood_tree: [0.5, 13]
+};
+
+const MATERIAL_ALIASES = {
+    crate: "wood_crate", curb: "concrete", fabric: "carpet",
+    paved: "asphalt", plank: "wood_plank", plaster2: "plaster", tarp: "carpet"
+};
+
+function getMaterialPenData(matName) {
+    if (!matName) return { pen: 0.5, gm: "C" };
+    const n = String(matName).toLowerCase().trim();
+    const resolved = MATERIAL_ALIASES[n] || n;
+    const r = GAME_MATERIALS[resolved] || GAME_MATERIALS.default;
+    return { pen: r[0], gm: r[1] };
+}
+
+// Determines if a wall material is completely impenetrable
+function isImpenetrableMaterial(matName) {
+    if (!matName) return false;
+    const n = String(matName).toLowerCase().trim();
+    if (n.includes("blockbullet") || n.includes("nobullet") || n.includes("clip") || n.includes("dumpster")) return true;
+    const data = getMaterialPenData(n);
+    return data.pen < 0.1;
+}
+
+// Calculates maximum penetrable wall thickness in meters for a given weapon and material
+function getMaxPenetrationThickness(dmg, penPower, matName) {
+    if (isImpenetrableMaterial(matName)) return 0;
+    const data = getMaterialPenData(matName);
+    let d = data.pen;
+    if (d < 0.1) return 0;
+
+    let t_factor = 0.16;
+    const gm = data.gm;
+    if (gm === "W" || gm === "U") d = 3.0;
+    else if (gm === "L") d = 2.0;
+
+    const baseLoss = dmg * t_factor + (3.0 / penPower * 1.25) * (3.0 / d);
+    const remainingForThickness = dmg - baseLoss;
+    if (remainingForThickness <= 0) return 0;
+
+    const maxThicknessIn = Math.sqrt(24.0 * d * remainingForThickness);
+    return maxThicknessIn * 0.0254; // convert inches to meters
+}
+
+// Compute damage loss through a solid barrier matching game engine physics
+function computeBarrierLoss(currentDmg, penPower, thicknessM, entryMat, exitMat, isPass = false) {
+    if (isImpenetrableMaterial(entryMat) || isImpenetrableMaterial(exitMat)) {
+        return Infinity;
+    }
+
+    const Wr = 0.0254; // 1 inch = 0.0254m
+    const thicknessIn = thicknessM / Wr;
+    const entry = getMaterialPenData(entryMat);
+    const exit = getMaterialPenData(exitMat || entryMat);
+
+    let d = Math.min(entry.pen, exit.pen);
+    if (d < 0.1) return Infinity; // Engine rule: d < 0.1 stops bullet immediately
+
+    let t_factor = 0.16;
+    const r_gm = entry.gm;
+
+    if (d >= 0.1 && r_gm === exit.gm) {
+        if (r_gm === "W" || r_gm === "U") d = 3.0; // Wood, Cardboard, Paper
+        else if (r_gm === "L") d = 2.0;            // Plastic
+
+        if (thicknessIn < 6.0) {
+            if (r_gm === "G" || r_gm === "Y") {    // Glass, Grate, Chainlink
+                t_factor = 0.05;
+                d = 3.0;
+            }
+            if (isPass) {
+                d = 32.0;
+                t_factor = 1e-5;
+            }
+        } else if (isPass) {
+            d = 3.0;
+        }
+    }
+
+    const a_inv = Math.max(0, 1.0 / d);
+    const loss = currentDmg * t_factor + Math.max(0, (3.0 / penPower) * 1.25) * (a_inv * 3.0) + (thicknessIn * thicknessIn * a_inv) / 24.0;
+    return loss;
+}
+
+// Calculate dynamic predicted bullet damage through walls and armor matching game engine
+function calculatePredictedDamage(from, to, bot, weaponObj) {
+    try {
+        const wepKey = detectActiveWeaponKey(weaponObj);
+        const liveDef = game?.weapons?.def?.();
+        const wepDef = (liveDef && liveDef.dmg) ? liveDef : (DEFAULT_WEAPON_STATS[wepKey] || DEFAULT_WEAPON_STATS.AK47);
+
+        const baseDmg = wepDef.dmg || 30;
+        const penPower = wepDef.penetration || wepDef.pen || 1.0;
+        const rangeMod = wepDef.rangeMod != null ? wepDef.rangeMod : 0.98;
+        const armorPen = wepDef.armorPen != null ? wepDef.armorPen : 0.6;
+
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const dz = to.z - from.z;
+        const dist = Math.hypot(dx, dy, dz) || 0.000001;
+        const dirX = dx / dist;
+        const dirY = dy / dist;
+        const dirZ = dz / dist;
+
+        // Base bullet damage after air distance decay (12.7m = 500 inches = Zr)
+        let currentDmg = baseDmg * (rangeMod ** (dist / 12.7));
+
+        const isVis = checkLineOfSight(from, to);
+        if (!isVis) {
+            const phys = game?.physics;
+            let barriersPassed = 0;
+            let wallPenetrated = false;
+
+            // Strategy 1: Use game.physics.castIntervals for exact engine barrier intervals
+            if (phys && typeof phys.castIntervals === "function") {
+                const rawIntervals = [];
+                try {
+                    // Pass 0 (not a small epsilon) so castIntervals gathers all intervals all the way to dist
+                    phys.castIntervals(from.x, from.y, from.z, dirX, dirY, dirZ, dist, 0x2, rawIntervals, 0);
+                } catch {
+                    rawIntervals.length = 0;
+                }
+
+                if (rawIntervals.length >= 2) {
+                    // Sort intervals by distance t, then by exit boolean matching engine ei
+                    rawIntervals.sort((a, b) => a.t - b.t || (+!!a.exit - +!!b.exit));
+
+                    let inSolid = false;
+                    let solidStart = 0;
+                    let solidEntryRec = null;
+
+                    for (let i = 0; i < rawIntervals.length && barriersPassed < 4; i++) {
+                        const rec = rawIntervals[i];
+                        if (!rec.exit) {
+                            if (!inSolid) {
+                                inSolid = true;
+                                solidStart = rec.t;
+                                solidEntryRec = rec;
+                            }
+                        } else {
+                            if (inSolid) {
+                                inSolid = false;
+                                const solidEnd = Math.min(dist, rec.t);
+                                const barrierThicknessM = solidEnd - solidStart;
+
+                                if (barrierThicknessM > 0.001) {
+                                    wallPenetrated = true;
+                                    barriersPassed++;
+
+                                    // If either surface or brush is impenetrable, bullet is 100% stopped!
+                                    if (isImpenetrableMaterial(solidEntryRec.mat) || isImpenetrableMaterial(rec.mat)) {
+                                        return 0;
+                                    }
+
+                                    const loss = computeBarrierLoss(currentDmg, penPower, barrierThicknessM, solidEntryRec.mat, rec.mat, !!(solidEntryRec.pass && rec.pass));
+                                    currentDmg -= loss;
+                                    if (currentDmg < 1.0) return 0;
+                                }
+                            }
+                        }
+                    }
+
+                    // If ray ends inside an unclosed solid barrier, bullet cannot reach target
+                    if (inSolid) {
+                        return 0;
+                    }
+                }
+            }
+
+            // Strategy 2: Dynamic raycast fallback with angle of incidence, material sampling, and max thickness cutoff
+            if (!wallPenetrated && phys && typeof phys.raycast === "function") {
+                const hit = phys.raycast(from.x, from.y, from.z, dirX, dirY, dirZ, dist, 0x2) ||
+                            phys.raycast(from.x, from.y, from.z, dirX, dirY, dirZ, dist, 0x1);
+
+                if (hit && hit.t != null && hit.t < dist - 0.05) {
+                    const wallMat = hit.mat || (hit.b && hit.b.mat) || "concrete";
+
+                    // Check if initial surface is impenetrable (e.g. blockbullets, dumpster, thick metal)
+                    if (isImpenetrableMaterial(wallMat)) {
+                        return 0;
+                    }
+
+                    // Angle of incidence between 3D bullet trajectory and wall surface normal: cosTheta = |d . N|
+                    let cosTheta = 1.0;
+                    if (hit.nx != null && hit.ny != null && hit.nz != null) {
+                        cosTheta = Math.abs(dirX * hit.nx + dirY * hit.ny + dirZ * hit.nz) || 1.0;
+                    }
+                    cosTheta = Math.max(0.08, Math.min(1.0, cosTheta));
+                    const obliqueMultiplier = 1.0 / cosTheta;
+
+                    // Theoretical maximum penetration distance for this weapon and material
+                    const maxPenM = getMaxPenetrationThickness(currentDmg, penPower, wallMat);
+                    if (maxPenM <= 0.005) return 0;
+
+                    // Scan forward through barrier to find exit point
+                    const hitX = from.x + dirX * hit.t;
+                    const hitY = from.y + dirY * hit.t;
+                    const hitZ = from.z + dirZ * hit.t;
+
+                    let normalThickness = 0;
+                    let foundExit = false;
+
+                    // Step in fine increments up to the maximum penetrable distance
+                    const stepSize = 0.025; // 2.5cm steps
+                    for (let step = stepSize; step <= maxPenM; step += stepSize) {
+                        const tx = hitX + dirX * step;
+                        const ty = hitY + dirY * step;
+                        const tz = hitZ + dirZ * step;
+
+                        const solid = typeof phys.pointSolid === "function"
+                            ? (phys.pointSolid(tx, ty, tz, 0x2) || phys.pointSolid(tx, ty, tz, 0x1))
+                            : (typeof phys.solidAt === "function" ? phys.solidAt(tx, ty, tz) : false);
+
+                        if (solid && solid.mat && isImpenetrableMaterial(solid.mat)) {
+                            return 0; // Hit an impenetrable core/brush inside
+                        }
+
+                        if (!solid) {
+                            normalThickness = step;
+                            foundExit = true;
+                            break;
+                        }
+                    }
+
+                    if (!foundExit) {
+                        return 0; // Wall is thicker than weapon penetration capacity!
+                    }
+
+                    // Actual dynamic distance bullet travels through barrier at this relative angle
+                    const dynamicTravelM = normalThickness * obliqueMultiplier;
+                    const loss = computeBarrierLoss(currentDmg, penPower, dynamicTravelM, wallMat, wallMat, false);
+                    currentDmg -= loss;
+                    if (currentDmg < 1.0) return 0;
+                } else {
+                    return 0; // Blocked without identifiable hit
+                }
+            }
+        }
+
+        // Hitbox Region Multipliers matching game engine
+        const region = to.region || (to.name && to.name.includes("head") ? "head" :
+                       to.name && to.name.includes("neck") ? "neck" :
+                       to.name && to.name.includes("stomach") ? "stomach" :
+                       to.name && (to.name.includes("arm") || to.name.includes("hand")) ? "arm" :
+                       to.name && (to.name.includes("leg") || to.name.includes("foot")) ? "leg" : "chest");
+
+        let mult = 1.0;
+        if (region === "head") {
+            mult = wepDef.hs != null ? wepDef.hs : 4.0;
+        } else if (region === "stomach") {
+            mult = 1.25;
+        } else if (region === "leg") {
+            mult = 0.75;
+        } else {
+            mult = 1.0; // chest, neck, arm
+        }
+        currentDmg *= mult;
+
+        // Armor and Helmet Reduction matching game engine
+        const hasArmor = bot && bot.armor != null ? bot.armor > 0 : true;
+        const hasHelmet = bot && bot.helmet != null ? !!bot.helmet : true;
+
+        if (region !== "leg" && hasArmor) {
+            const isHead = region === "head";
+            if (!isHead || hasHelmet) {
+                const a = currentDmg * armorPen;
+                const armorLoss = (currentDmg - a) * 0.5;
+                if (bot && bot.armor > 0 && armorLoss > bot.armor) {
+                    currentDmg = currentDmg - bot.armor / 0.5;
+                } else {
+                    currentDmg = a;
+                }
+            }
+        }
+
+        return Math.max(0, Math.floor(currentDmg));
+    } catch {
+        return 0;
+    }
+}
+
 // Resolves active combat settings based on Global -> Category -> Weapon override hierarchy:
 // 1. If weapon override is toggled on: use weapon combat settings
 // 2. Else if category override is toggled on: use category combat settings
@@ -5001,7 +5367,10 @@ function getActiveCombatConfig(weaponObj) {
             silentAim: !!wepOverride.silentAim,
             noSpread: !!wepOverride.noSpread,
             wallbang: !!wepOverride.wallbang,
-            wbMax: typeof wepOverride.wbMax === "number" ? wepOverride.wbMax : (parseFloat(wepOverride.wbMax) || 1.2),
+            minDmg: typeof wepOverride.minDmg === "number" ? wepOverride.minDmg : (parseInt(wepOverride.minDmg) || (typeof wepOverride.wbMax === "number" ? 10 : 10)),
+            crosshairMinDmg: typeof wepOverride.crosshairMinDmg === "number" ? wepOverride.crosshairMinDmg : (parseInt(wepOverride.crosshairMinDmg) || (typeof wepOverride.minDmg === "number" ? wepOverride.minDmg : (state.crosshairMinDmg ?? 10))),
+            triggerbot: !!wepOverride.triggerbot,
+            triggerHitboxes: parseHitboxes(wepOverride.triggerHitboxes || state.triggerHitboxes || ["head", "neck", "torso"]),
             aimHitboxes: parseHitboxes(wepOverride.aimHitboxes || wepOverride.aimTarget || state.aimHitboxes)
         };
     }
@@ -5015,7 +5384,10 @@ function getActiveCombatConfig(weaponObj) {
             silentAim: !!catOverride.silentAim,
             noSpread: !!catOverride.noSpread,
             wallbang: !!catOverride.wallbang,
-            wbMax: typeof catOverride.wbMax === "number" ? catOverride.wbMax : (parseFloat(catOverride.wbMax) || 1.2),
+            minDmg: typeof catOverride.minDmg === "number" ? catOverride.minDmg : (parseInt(catOverride.minDmg) || (typeof catOverride.wbMax === "number" ? 10 : 10)),
+            crosshairMinDmg: typeof catOverride.crosshairMinDmg === "number" ? catOverride.crosshairMinDmg : (parseInt(catOverride.crosshairMinDmg) || (typeof catOverride.minDmg === "number" ? catOverride.minDmg : (state.crosshairMinDmg ?? 10))),
+            triggerbot: !!catOverride.triggerbot,
+            triggerHitboxes: parseHitboxes(catOverride.triggerHitboxes || state.triggerHitboxes || ["head", "neck", "torso"]),
             aimHitboxes: parseHitboxes(catOverride.aimHitboxes || catOverride.aimTarget || state.aimHitboxes)
         };
     }
@@ -5027,7 +5399,10 @@ function getActiveCombatConfig(weaponObj) {
         silentAim: !!state.silentAim,
         noSpread: !!state.noSpread,
         wallbang: !!state.wallbang,
-        wbMax: typeof state.wbMax === "number" ? state.wbMax : (parseFloat(state.wbMax) || 1.2),
+        minDmg: typeof state.minDmg === "number" ? state.minDmg : (parseInt(state.minDmg) || (typeof state.wbMax === "number" ? 10 : 10)),
+        crosshairMinDmg: typeof state.crosshairMinDmg === "number" ? state.crosshairMinDmg : (parseInt(state.crosshairMinDmg) || (typeof state.minDmg === "number" ? state.minDmg : 10)),
+        triggerbot: !!state.triggerbot,
+        triggerHitboxes: parseHitboxes(state.triggerHitboxes || ["head", "neck", "torso"]),
         aimHitboxes: parseHitboxes(state.aimHitboxes || state.aimTarget)
     };
 }
@@ -5048,7 +5423,7 @@ function scanTargetHitbox(weaponObj) {
     // If none selected, aimbot does not lock onto targets
     if (!hitboxesToScan.length) return null;
 
-    const maxWb = activeCfg.wbMax || 1.2;
+    const minDmg = activeCfg.minDmg !== undefined ? activeCfg.minDmg : 10;
 
     for (const bot of game.botMgr?.bots || []) {
         if (!bot || !bot.alive || bot.team === p.team || bot.spawnProt > 0) continue;
@@ -5084,8 +5459,8 @@ function scanTargetHitbox(weaponObj) {
                     visibleCandidate = pt;
                 }
             } else if (activeCfg.wallbang) {
-                const thick = calculateWallThickness(eye, pt);
-                if (thick <= maxWb) {
+                const predictedDmg = calculatePredictedDamage(eye, pt, bot, weaponObj);
+                if (predictedDmg >= minDmg) {
                     if (sDist < bestWbScreenDist) {
                         bestWbScreenDist = sDist;
                         wallbangCandidate = pt;
@@ -5134,6 +5509,269 @@ function targetPoint(bot, weaponObj) {
     return hbs.length ? resolveHitboxPoint(bot, hbs[0]) : null;
 }
 
+
+// Ray-sphere intersection test matching engine _r
+function raySphereIntersect(rx, ry, rz, dx, dy, dz, sx, sy, sz, radius) {
+    const ux = sx - rx;
+    const uy = sy - ry;
+    const uz = sz - rz;
+    const proj = ux * dx + uy * dy + uz * dz;
+    if (proj < 0) return -1;
+    const distSq = ux * ux + uy * uy + uz * uz - proj * proj;
+    const radSq = radius * radius;
+    if (distSq > radSq) return -1;
+    const g = Math.sqrt(radSq - distSq);
+    const d0 = proj - g;
+    return d0 >= 0 ? d0 : proj + g;
+}
+
+// Ray-capsule intersection test matching engine vr
+function rayCapsuleIntersect(rx, ry, rz, dx, dy, dz, ax, ay, az, bx, by, bz, radius) {
+    const px = bx - ax;
+    const py = by - ay;
+    const pz = bz - az;
+    const gx = rx - ax;
+    const gy = ry - ay;
+    const gz = rz - az;
+    const y = dx * px + dy * py + dz * pz;
+    const b = px * px + py * py + pz * pz;
+    const x = dx * gx + dy * gy + dz * gz;
+    const s = px * gx + py * gy + pz * gz;
+    const c = b - y * y;
+    let w;
+    if (c < 1e-8) {
+        w = b > 0 ? s / b : 0;
+    } else {
+        w = (s - y * x) / c;
+    }
+    w = Math.max(0, Math.min(1, w));
+    return raySphereIntersect(rx, ry, rz, dx, dy, dz, ax + px * w, ay + py * w, az + pz * w, radius);
+}
+
+// Calculates 3D firing vector deflected by weapon spreadX & spreadY matching engine playerShoot
+function getDeflectedDirection(pitch, yaw, spreadX = 0, spreadY = 0) {
+    const o = Math.cos(pitch);
+    let s = -Math.sin(yaw) * o; // dirX
+    let c = Math.sin(pitch);     // dirY
+    let l = -Math.cos(yaw) * o; // dirZ
+
+    if (spreadX || spreadY) {
+        const cosA = Math.cos(yaw);
+        const sinA = -Math.sin(yaw);
+        const i = -sinA * c;
+        const u = sinA * s - cosA * l;
+        const e = cosA * c;
+
+        s += spreadX * cosA + spreadY * i;
+        c += spreadY * u;
+        l += spreadX * sinA + spreadY * e;
+
+        const invLen = 1 / (Math.hypot(s, c, l) || 1);
+        s *= invLen;
+        c *= invLen;
+        l *= invLen;
+    }
+
+    return { x: s, y: c, z: l };
+}
+
+// Traces a single 3D ray against all alive enemy bots and returns closest hit & predicted damage
+function traceRayDamage(eye, dirX, dirY, dirZ, weaponObj) {
+    let closestDist = Infinity;
+    let closestBot = null;
+    let closestRegion = "chest";
+    let closestHitPoint = null;
+
+    const p = game?.player;
+    const bots = game?.botMgr?.bots || [];
+    for (const bot of bots) {
+        if (!bot || !bot.alive || (p && bot.team === p.team) || bot.spawnProt > 0) continue;
+
+        const visY = bot._visY != null ? bot._visY : bot.y;
+        const bX = bot._visX != null ? bot._visX : bot.x;
+        const bZ = bot._visZ != null ? bot._visZ : bot.z;
+        const sphereDist = raySphereIntersect(eye.x, eye.y, eye.z, dirX, dirY, dirZ, bX, visY + 0.9, bZ, 1.4);
+        if (sphereDist < 0 || sphereDist > closestDist) continue;
+
+        // Check bone capsules if available
+        const agent = bot.kx7Agent;
+        const hitboxes = agent?.bones ? (agent._hitboxes || getBotHitboxes(bot)) : null;
+
+        let hitAny = false;
+        if (hitboxes && hitboxes.length) {
+            for (const hb of hitboxes) {
+                if (!hb || !hb.bone) continue;
+                hb.bone.updateWorldMatrix(true, false);
+                const m = hb.bone.matrixWorld;
+                _p0Vec.set(hb.p0[0], hb.p0[1], hb.p0[2]).applyMatrix4(m);
+                _p1Vec.set(hb.p1[0], hb.p1[1], hb.p1[2]).applyMatrix4(m);
+
+                const t = rayCapsuleIntersect(
+                    eye.x, eye.y, eye.z,
+                    dirX, dirY, dirZ,
+                    _p0Vec.x, _p0Vec.y, _p0Vec.z,
+                    _p1Vec.x, _p1Vec.y, _p1Vec.z,
+                    hb.r || 0.12
+                );
+
+                if (t > 0 && t < closestDist) {
+                    closestDist = t;
+                    closestBot = bot;
+                    closestRegion = hb.region || (hb.group === 1 ? "head" : hb.group === 2 ? "chest" : hb.group === 3 ? "stomach" : "arm");
+                    closestHitPoint = {
+                        x: eye.x + dirX * t,
+                        y: eye.y + dirY * t,
+                        z: eye.z + dirZ * t,
+                        region: closestRegion,
+                        name: `crosshair_${closestRegion}`
+                    };
+                    hitAny = true;
+                }
+            }
+        }
+
+        // Fallback check against resolved hitbox points
+        if (!hitAny) {
+            const candidateRegions = ["head", "neck", "torso", "arms", "legs"];
+            for (const r of candidateRegions) {
+                const pts = resolveHitboxPoints(bot, r);
+                for (const pt of pts || []) {
+                    const t = raySphereIntersect(eye.x, eye.y, eye.z, dirX, dirY, dirZ, pt.x, pt.y, pt.z, 0.14);
+                    if (t > 0 && t < closestDist) {
+                        closestDist = t;
+                        closestBot = bot;
+                        closestRegion = pt.region || r;
+                        closestHitPoint = {
+                            x: eye.x + dirX * t,
+                            y: eye.y + dirY * t,
+                            z: eye.z + dirZ * t,
+                            region: closestRegion,
+                            name: `crosshair_${closestRegion}`
+                        };
+                    }
+                }
+            }
+        }
+    }
+
+    if (!closestBot || !closestHitPoint) {
+        return { hit: false, damage: 0, isWallbang: false, bot: null, hitPoint: null, dir: { x: dirX, y: dirY, z: dirZ } };
+    }
+
+    const isVis = checkLineOfSight(eye, closestHitPoint);
+    const predictedDmg = calculatePredictedDamage(eye, closestHitPoint, closestBot, weaponObj);
+
+    return {
+        hit: true,
+        bot: closestBot,
+        region: closestRegion,
+        hitPoint: closestHitPoint,
+        damage: predictedDmg,
+        isWallbang: !isVis,
+        dist: closestDist,
+        dir: { x: dirX, y: dirY, z: dirZ }
+    };
+}
+
+// Predicts damage along the player's direct crosshair view vector, fully accounting for spread and weapon inaccuracy
+function getCrosshairDamage(weaponObj, spreadX, spreadY) {
+    const p = game?.player;
+    if (!p || !p.alive) return { hit: false, damage: 0, isWallbang: false, bot: null, hitPoint: null, hitChance: 0, inacc: 0 };
+
+    const eye = eyePosition();
+
+    // Crosshair view direction including weapon punch recoil
+    const punchFactor = 0.0174533; // FF in engine
+    const punchP = (game?.weapons?.punchP || 0) * punchFactor;
+    const punchY = (game?.weapons?.punchY || 0) * punchFactor;
+    const pitch = p.pitch + punchP;
+    const yaw = p.yaw + punchY;
+
+    // Case 1: Explicit spread offset provided (e.g. deterministic shot in game.playerShoot)
+    if (typeof spreadX === "number" && typeof spreadY === "number") {
+        const dir = getDeflectedDirection(pitch, yaw, spreadX, spreadY);
+        const res = traceRayDamage(eye, dir.x, dir.y, dir.z, weaponObj);
+        return {
+            ...res,
+            hitChance: res.hit ? 100 : 0,
+            expectedDamage: res.damage,
+            inacc: Math.hypot(spreadX, spreadY)
+        };
+    }
+
+    // Case 2: Real-time prediction (evaluates dynamic weapon inaccuracy cone)
+    const combatCfg = getActiveCombatConfig(weaponObj);
+    const inacc = combatCfg.noSpread ? 0 : (game?.weapons?.crosshairSpread?.() ?? game?.weapons?.spread?.() ?? 0);
+
+    // If no spread (laser accurate)
+    if (inacc <= 1e-5) {
+        const dir = getDeflectedDirection(pitch, yaw, 0, 0);
+        const res = traceRayDamage(eye, dir.x, dir.y, dir.z, weaponObj);
+        return {
+            ...res,
+            hitChance: res.hit ? 100 : 0,
+            expectedDamage: res.damage,
+            inacc: 0
+        };
+    }
+
+    // Spread is active: sample the inaccuracy cone across 9 sample rays
+    const samples = [{ sx: 0, sy: 0 }];
+    const numRingSamples = 8;
+    const ringRadius = inacc * 0.707; // RMS radius of uniform disk distribution
+    for (let i = 0; i < numRingSamples; i++) {
+        const th = (i * Math.PI * 2) / numRingSamples;
+        samples.push({
+            sx: ringRadius * Math.cos(th),
+            sy: ringRadius * Math.sin(th)
+        });
+    }
+
+    let hits = 0;
+    let totalDamage = 0;
+    let wallbangHits = 0;
+    let primaryBot = null;
+    let primaryRegion = "chest";
+    let primaryHitPoint = null;
+    let centerRes = null;
+
+    for (let i = 0; i < samples.length; i++) {
+        const sp = samples[i];
+        const dir = getDeflectedDirection(pitch, yaw, sp.sx, sp.sy);
+        const res = traceRayDamage(eye, dir.x, dir.y, dir.z, weaponObj);
+
+        if (i === 0) centerRes = res;
+
+        if (res.hit) {
+            hits++;
+            totalDamage += res.damage;
+            if (res.isWallbang) wallbangHits++;
+            if (!primaryBot) {
+                primaryBot = res.bot;
+                primaryRegion = res.region;
+                primaryHitPoint = res.hitPoint;
+            }
+        }
+    }
+
+    const hitChance = Math.round((hits / samples.length) * 100);
+    const expectedDamage = Math.round(totalDamage / samples.length);
+    const isWb = wallbangHits > 0;
+
+    return {
+        hit: hits > 0,
+        centerHit: centerRes ? centerRes.hit : false,
+        bot: primaryBot || (centerRes ? centerRes.bot : null),
+        region: primaryRegion,
+        hitPoint: primaryHitPoint || (centerRes ? centerRes.hitPoint : null),
+        damage: centerRes && centerRes.hit ? centerRes.damage : expectedDamage,
+        expectedDamage: expectedDamage,
+        hitChance: hitChance,
+        isWallbang: isWb,
+        inacc: inacc
+    };
+}
+
 function findTarget(weaponObj) {
     return scanTargetHitbox(weaponObj);
 }
@@ -5151,8 +5789,19 @@ game.playerShoot = function (weapon, spreadX, spreadY) {
 
     const target = combatCfg.silentAim ? findTarget(weapon) : null;
 
-    if (!target)
+    if (!target) {
+        if (combatCfg.wallbang) {
+            // Evaluates exact deflected bullet trajectory using this shot's spreadX & spreadY
+            const chInfo = getCrosshairDamage(weapon, spreadX, spreadY);
+            const chMinDmg = combatCfg.crosshairMinDmg !== undefined ? combatCfg.crosshairMinDmg : (combatCfg.minDmg ?? 10);
+            if (chInfo.hit && chInfo.isWallbang) {
+                if (chInfo.damage < chMinDmg) {
+                    return; // Suppress shot: deflected by spread below Crosshair Min Damage
+                }
+            }
+        }
         return originalPlayerShoot.call(this, weapon, spreadX, spreadY);
+    }
 
     const p = game.player;
     const eye = eyePosition();
@@ -5164,6 +5813,16 @@ game.playerShoot = function (weapon, spreadX, spreadY) {
     const length = Math.hypot(dx, dy, dz) || 1;
 
     dx /= length; dy /= length; dz /= length;
+
+    // When noSpread is OFF, apply physical weapon spread deflection to silent aim bullet as well
+    if (!combatCfg.noSpread && (spreadX || spreadY)) {
+        const targetPitch = Math.asin(Math.max(-1, Math.min(1, dy)));
+        const targetYaw = Math.atan2(-dx, -dz);
+        const deflected = getDeflectedDirection(targetPitch, targetYaw, spreadX, spreadY);
+        dx = deflected.x;
+        dy = deflected.y;
+        dz = deflected.z;
+    }
 
     return game.fireBullet(
         p,
@@ -5219,6 +5878,55 @@ function surfContact(p) {
     if (angle < 35 || angle > 80) return null;
 
     return { nx, ny, nz, g0, angle };
+}
+
+
+// Autonomous Triggerbot: Automatically fires when the crosshair intersects allowed hitboxes
+function triggerbotUpdate(now) {
+    const p = game?.player;
+    if (!p?.alive || game.state !== "playing") return;
+
+    const wep = game?.weapons;
+    if (!wep || wep.reloading || !wep.def) return;
+
+    const wepDef = wep.def();
+    if (!wepDef || wepDef.class === "knife" || wepDef.class === "grenade" || wepDef.class === "c4") return;
+
+    const wepState = wep.state?.();
+    if (wepState && wepState.ammo <= 0) return;
+
+    // Check rate of fire / cooldown
+    if (game.time < (wep.nextFire || 0)) return;
+
+    const combatCfg = getActiveCombatConfig(wepDef);
+    if (!combatCfg.triggerbot) return;
+
+    const allowedHitboxes = (combatCfg.triggerHitboxes || []).map(h => h === "body" ? "torso" : h);
+    if (!allowedHitboxes.length) return;
+
+    // Evaluate what the crosshair is currently aiming at
+    const chInfo = getCrosshairDamage(wepDef);
+    if (!chInfo || !chInfo.hit || !chInfo.bot) return;
+
+    // Map hit region to selectable hitbox categories
+    const hitRegion = (chInfo.region || "chest").toLowerCase();
+    const normalizedRegion = hitRegion.includes("head") ? "head" :
+                             hitRegion.includes("neck") ? "neck" :
+                             (hitRegion.includes("arm") || hitRegion.includes("hand")) ? "arms" :
+                             (hitRegion.includes("leg") || hitRegion.includes("thigh") || hitRegion.includes("shin") || hitRegion.includes("foot")) ? "legs" : "torso";
+
+    if (!allowedHitboxes.includes(normalizedRegion)) return;
+
+    // Autowall & Min Damage check
+    if (chInfo.isWallbang) {
+        if (!combatCfg.wallbang) return; // Do not trigger through walls if Autowall is off
+        const chMinDmg = combatCfg.crosshairMinDmg !== undefined ? combatCfg.crosshairMinDmg : (combatCfg.minDmg ?? 10);
+        if (chInfo.damage < chMinDmg) return; // Do not trigger if damage is below Crosshair Min Damage
+    }
+
+    // Fire!
+    wep._pull = true;
+    wep.fire();
 }
 
 function movementUpdate(dt) {
@@ -6599,11 +7307,16 @@ const combatConfigCard = menu.querySelector("#sm-combat-config-card");
 const combatSilentInput = menu.querySelector("#sm-combat-silent");
 const combatNoSpreadInput = menu.querySelector("#sm-combat-nospread");
 const combatWallbangInput = menu.querySelector("#sm-combat-wallbang");
-const combatWbMaxInput = menu.querySelector("#sm-combat-wbmax");
+const combatMinDmgInput = menu.querySelector("#sm-combat-mindmg") || menu.querySelector("#sm-combat-wbmax");
+const combatCrosshairMinDmgInput = menu.querySelector("#sm-combat-crosshair-mindmg");
 
 // Hitbox Multi-Select Dropdown Popover
 const hitboxMenuBtn = menu.querySelector("#sm-hitbox-menu-btn");
 const hitboxBtnTxt = menu.querySelector("#sm-hitbox-btn-txt");
+
+const combatTriggerbotInput = menu.querySelector("#sm-combat-triggerbot");
+const triggerbotMenuBtn = menu.querySelector("#sm-triggerbot-menu-btn");
+const triggerbotBtnTxt = menu.querySelector("#sm-triggerbot-btn-txt");
 
 const hitboxPopover = document.createElement("div");
 hitboxPopover.id = "sm-hitbox-popover";
@@ -6651,6 +7364,7 @@ function openHitboxDropdown() {
     closeBindPopover();
     closeKeysDropdown();
     closeGlassSelect();
+    closeTriggerbotDropdown();
 
     if (!hitboxMenuBtn) return;
     syncHitboxPopoverSelection();
@@ -6740,7 +7454,148 @@ hitboxPopover.addEventListener("click", e => {
 
     updateActiveCombatFeature("aimHitboxes", current);
     syncHitboxPopoverSelection();
+        syncTriggerbotPopoverSelection();
 });
+
+// Triggerbot Multi-Select Dropdown Popover
+const triggerbotPopover = document.createElement("div");
+triggerbotPopover.id = "sm-triggerbot-popover";
+triggerbotPopover.className = "glass-select-popover";
+triggerbotPopover.style.minWidth = "170px";
+triggerbotPopover.innerHTML = `
+<div class="glass-select-option" data-hitbox="head">
+    <span>Head</span>
+    <svg viewBox="0 0 12 12" class="opt-check"><path d="M2.5 6L5 8.5L9.5 3.5"/></svg>
+</div>
+<div class="glass-select-option" data-hitbox="neck">
+    <span>Neck</span>
+    <svg viewBox="0 0 12 12" class="opt-check"><path d="M2.5 6L5 8.5L9.5 3.5"/></svg>
+</div>
+<div class="glass-select-option" data-hitbox="torso">
+    <span>Torso</span>
+    <svg viewBox="0 0 12 12" class="opt-check"><path d="M2.5 6L5 8.5L9.5 3.5"/></svg>
+</div>
+<div class="glass-select-option" data-hitbox="arms">
+    <span>Arms</span>
+    <svg viewBox="0 0 12 12" class="opt-check"><path d="M2.5 6L5 8.5L9.5 3.5"/></svg>
+</div>
+<div class="glass-select-option" data-hitbox="legs">
+    <span>Legs</span>
+    <svg viewBox="0 0 12 12" class="opt-check"><path d="M2.5 6L5 8.5L9.5 3.5"/></svg>
+</div>
+`;
+document.body.appendChild(triggerbotPopover);
+
+for (const type of ["mousedown", "pointerdown", "click", "dblclick", "contextmenu"]) {
+    triggerbotPopover.addEventListener(type, e => e.stopPropagation());
+}
+
+function closeTriggerbotDropdown() {
+    if (typeof triggerbotPopover !== "undefined" && triggerbotPopover) {
+        triggerbotPopover.classList.remove("open");
+    }
+    if (typeof triggerbotMenuBtn !== "undefined" && triggerbotMenuBtn) {
+        triggerbotMenuBtn.classList.remove("open");
+    }
+}
+
+function openTriggerbotDropdown() {
+    closeColorPicker();
+    closeBindPopover();
+    closeKeysDropdown();
+    closeGlassSelect();
+    closeHitboxDropdown();
+
+    if (!triggerbotMenuBtn) return;
+    syncTriggerbotPopoverSelection();
+
+    triggerbotPopover.classList.add("open");
+    triggerbotMenuBtn.classList.add("open");
+
+    const rect = triggerbotMenuBtn.getBoundingClientRect();
+    const popW = Math.max(rect.width, 170);
+    triggerbotPopover.style.width = popW + "px";
+
+    let left = rect.left;
+    let top = rect.bottom + 5;
+
+    if (left + popW > window.innerWidth - 10) left = window.innerWidth - popW - 10;
+    if (left < 10) left = 10;
+
+    const popH = 210;
+    if (top + popH > window.innerHeight - 10 && rect.top > popH + 10) {
+        top = rect.top - popH - 5;
+    }
+
+    triggerbotPopover.style.left = left + "px";
+    triggerbotPopover.style.top = top + "px";
+}
+
+triggerbotMenuBtn?.addEventListener("click", e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (triggerbotPopover.classList.contains("open")) closeTriggerbotDropdown();
+    else openTriggerbotDropdown();
+});
+
+document.addEventListener("mousedown", e => {
+    if (triggerbotPopover.classList.contains("open") && !e.target.closest("#sm-triggerbot-popover") && !e.target.closest("#sm-triggerbot-menu-btn")) {
+        closeTriggerbotDropdown();
+    }
+});
+
+function getActiveTriggerHitboxes() {
+    const scope = state.combatScope || "global";
+    if (scope === "category") {
+        const catKey = state.combatCat || "rifle";
+        const catData = state.combatCatOverrides?.[catKey];
+        if (catData?.override && Array.isArray(catData.triggerHitboxes)) return catData.triggerHitboxes;
+        return Array.isArray(state.triggerHitboxes) ? state.triggerHitboxes : ["head", "neck", "torso"];
+    } else if (scope === "weapon") {
+        const wepKey = state.combatWeapon || "AK47";
+        const wepData = state.combatWeaponOverrides?.[wepKey];
+        if (wepData?.override && Array.isArray(wepData.triggerHitboxes)) return wepData.triggerHitboxes;
+        const eff = getActiveCombatConfig({ name: wepKey });
+        return eff.triggerHitboxes || ["head", "neck", "torso"];
+    }
+    return Array.isArray(state.triggerHitboxes) ? state.triggerHitboxes : ["head", "neck", "torso"];
+}
+
+function syncTriggerbotPopoverSelection() {
+    const activeHitboxes = getActiveTriggerHitboxes().map(h => h === "body" ? "torso" : h);
+
+    triggerbotPopover.querySelectorAll(".glass-select-option").forEach(opt => {
+        const hb = opt.dataset.hitbox;
+        const isSelected = activeHitboxes.includes(hb);
+        opt.classList.toggle("selected", isSelected);
+    });
+
+    if (triggerbotBtnTxt) {
+        if (!activeHitboxes.length) triggerbotBtnTxt.textContent = "None";
+        else if (activeHitboxes.length >= 5) triggerbotBtnTxt.textContent = "All (5)";
+        else if (activeHitboxes.length === 1) {
+            const map = { head: "Head", neck: "Neck", torso: "Torso", body: "Torso", arms: "Arms", legs: "Legs" };
+            triggerbotBtnTxt.textContent = map[activeHitboxes[0]] || activeHitboxes[0];
+        } else {
+            triggerbotBtnTxt.textContent = `${activeHitboxes.length} Active`;
+        }
+    }
+}
+
+triggerbotPopover.addEventListener("click", e => {
+    const opt = e.target.closest(".glass-select-option");
+    if (!opt) return;
+    const hb = opt.dataset.hitbox;
+    const current = getActiveTriggerHitboxes().map(h => h === "body" ? "torso" : h);
+    const idx = current.indexOf(hb);
+
+    if (idx >= 0) current.splice(idx, 1);
+    else current.push(hb);
+
+    updateActiveCombatFeature("triggerHitboxes", current);
+    syncTriggerbotPopoverSelection();
+});
+
 
 // Populate Weapon Select dropdown with guns from PRETTY_HEADS
 function initCombatWeaponOptions() {
@@ -6769,6 +7624,29 @@ function initCombatWeaponOptions() {
 initCombatWeaponOptions();
 
 // Synchronizes the inputs to display either Global, Category override, or Weapon override settings
+function syncTriggerbotSubRow() {
+    const tbActive = combatTriggerbotInput ? combatTriggerbotInput.checked : false;
+    const row = menu.querySelector("#sm-triggerbot-hitbox-row");
+    if (row) {
+        row.classList.toggle("sub-visible", tbActive);
+        row.classList.toggle("sub-hidden", !tbActive);
+    }
+}
+
+function syncAutowallSubRow() {
+    const wbActive = combatWallbangInput ? combatWallbangInput.checked : false;
+    const row = menu.querySelector("#sm-combat-mindmg-row");
+    const chRow = menu.querySelector("#sm-combat-crosshair-mindmg-row");
+    if (row) {
+        row.classList.toggle("sub-visible", wbActive);
+        row.classList.toggle("sub-hidden", !wbActive);
+    }
+    if (chRow) {
+        chRow.classList.toggle("sub-visible", wbActive);
+        chRow.classList.toggle("sub-hidden", !wbActive);
+    }
+}
+
 function syncCombatUI() {
     if (!combatScopeBar) return;
     const scope = state.combatScope || "global";
@@ -6800,12 +7678,18 @@ function syncCombatUI() {
 
         if (combatSilentInput) combatSilentInput.checked = !!state.silentAim;
         if (combatNoSpreadInput) combatNoSpreadInput.checked = !!state.noSpread;
+        if (combatTriggerbotInput) combatTriggerbotInput.checked = !!state.triggerbot;
         if (combatWallbangInput) combatWallbangInput.checked = !!state.wallbang;
-        if (combatWbMaxInput) {
-            combatWbMaxInput.value = state.wbMax !== undefined ? state.wbMax : 1.2;
-            paintRange(combatWbMaxInput);
+        if (combatMinDmgInput) {
+            combatMinDmgInput.value = state.minDmg !== undefined ? state.minDmg : 10;
+            paintRange(combatMinDmgInput);
+        }
+        if (combatCrosshairMinDmgInput) {
+            combatCrosshairMinDmgInput.value = state.crosshairMinDmg !== undefined ? state.crosshairMinDmg : 10;
+            paintRange(combatCrosshairMinDmgInput);
         }
         syncHitboxPopoverSelection();
+        syncTriggerbotPopoverSelection();
 
         // Enable config inputs
         if (combatConfigCard) {
@@ -6826,12 +7710,18 @@ function syncCombatUI() {
         // Populate inputs with category config if overridden, or inherit from global
         if (combatSilentInput) combatSilentInput.checked = isOverridden ? !!catData.silentAim : !!state.silentAim;
         if (combatNoSpreadInput) combatNoSpreadInput.checked = isOverridden ? !!catData.noSpread : !!state.noSpread;
+        if (combatTriggerbotInput) combatTriggerbotInput.checked = isOverridden ? !!catData.triggerbot : !!state.triggerbot;
         if (combatWallbangInput) combatWallbangInput.checked = isOverridden ? !!catData.wallbang : !!state.wallbang;
-        if (combatWbMaxInput) {
-            combatWbMaxInput.value = isOverridden ? (catData.wbMax ?? state.wbMax ?? 1.2) : (state.wbMax ?? 1.2);
-            paintRange(combatWbMaxInput);
+        if (combatMinDmgInput) {
+            combatMinDmgInput.value = isOverridden ? (catData.minDmg ?? state.minDmg ?? 10) : (state.minDmg ?? 10);
+            paintRange(combatMinDmgInput);
+        }
+        if (combatCrosshairMinDmgInput) {
+            combatCrosshairMinDmgInput.value = isOverridden ? (catData.crosshairMinDmg ?? state.crosshairMinDmg ?? 10) : (state.crosshairMinDmg ?? 10);
+            paintRange(combatCrosshairMinDmgInput);
         }
         syncHitboxPopoverSelection();
+        syncTriggerbotPopoverSelection();
 
         // Enable or disable/dim options based on override state
         if (combatConfigCard) {
@@ -6853,18 +7743,26 @@ function syncCombatUI() {
         const effectiveConfig = getActiveCombatConfig({ name: wepKey });
         if (combatSilentInput) combatSilentInput.checked = isOverridden ? !!wepData.silentAim : effectiveConfig.silentAim;
         if (combatNoSpreadInput) combatNoSpreadInput.checked = isOverridden ? !!wepData.noSpread : effectiveConfig.noSpread;
+        if (combatTriggerbotInput) combatTriggerbotInput.checked = isOverridden ? !!wepData.triggerbot : effectiveConfig.triggerbot;
         if (combatWallbangInput) combatWallbangInput.checked = isOverridden ? !!wepData.wallbang : effectiveConfig.wallbang;
-        if (combatWbMaxInput) {
-            combatWbMaxInput.value = isOverridden ? (wepData.wbMax ?? effectiveConfig.wbMax ?? 1.2) : (effectiveConfig.wbMax ?? 1.2);
-            paintRange(combatWbMaxInput);
+        if (combatMinDmgInput) {
+            combatMinDmgInput.value = isOverridden ? (wepData.minDmg ?? effectiveConfig.minDmg ?? 10) : (effectiveConfig.minDmg ?? 10);
+            paintRange(combatMinDmgInput);
+        }
+        if (combatCrosshairMinDmgInput) {
+            combatCrosshairMinDmgInput.value = isOverridden ? (wepData.crosshairMinDmg ?? effectiveConfig.crosshairMinDmg ?? 10) : (effectiveConfig.crosshairMinDmg ?? 10);
+            paintRange(combatCrosshairMinDmgInput);
         }
         syncHitboxPopoverSelection();
+        syncTriggerbotPopoverSelection();
 
         if (combatConfigCard) {
             combatConfigCard.style.opacity = isOverridden ? "1" : "0.55";
             combatConfigCard.style.pointerEvents = isOverridden ? "auto" : "none";
         }
     }
+    syncAutowallSubRow();
+    syncTriggerbotSubRow();
 }
 
 // Scope Segment Click
@@ -6904,8 +7802,10 @@ combatOverrideToggle?.addEventListener("change", () => {
                 silentAim: state.silentAim,
                 noSpread: state.noSpread,
                 wallbang: state.wallbang,
-                wbMax: state.wbMax ?? 1.2,
-                aimHitboxes: [...(state.aimHitboxes || ["head"])]
+                minDmg: state.minDmg ?? 10,
+                aimHitboxes: [...(state.aimHitboxes || ["head"])],
+                triggerbot: state.triggerbot,
+                triggerHitboxes: [...(state.triggerHitboxes || ["head", "neck", "torso"])]
             };
         } else {
             state.combatCatOverrides[catKey].override = isChecked;
@@ -6920,8 +7820,10 @@ combatOverrideToggle?.addEventListener("change", () => {
                 silentAim: currentActive.silentAim,
                 noSpread: currentActive.noSpread,
                 wallbang: currentActive.wallbang,
-                wbMax: currentActive.wbMax ?? 1.2,
-                aimHitboxes: [...(currentActive.aimHitboxes || ["head"])]
+                minDmg: currentActive.minDmg ?? 10,
+                aimHitboxes: [...(currentActive.aimHitboxes || ["head"])],
+                triggerbot: currentActive.triggerbot,
+                triggerHitboxes: [...(currentActive.triggerHitboxes || ["head", "neck", "torso"])]
             };
         } else {
             state.combatWeaponOverrides[wepKey].override = isChecked;
@@ -6946,8 +7848,10 @@ function updateActiveCombatFeature(key, val) {
                 silentAim: state.silentAim,
                 noSpread: state.noSpread,
                 wallbang: state.wallbang,
-                wbMax: state.wbMax ?? 1.2,
-                aimHitboxes: [...(state.aimHitboxes || ["head"])]
+                minDmg: state.minDmg ?? 10,
+                aimHitboxes: [...(state.aimHitboxes || ["head"])],
+                triggerbot: state.triggerbot,
+                triggerHitboxes: [...(state.triggerHitboxes || ["head", "neck", "torso"])]
             };
         }
         state.combatCatOverrides[catKey][key] = val;
@@ -6961,8 +7865,10 @@ function updateActiveCombatFeature(key, val) {
                 silentAim: currentActive.silentAim,
                 noSpread: currentActive.noSpread,
                 wallbang: currentActive.wallbang,
-                wbMax: currentActive.wbMax ?? 1.2,
-                aimHitboxes: [...(currentActive.aimHitboxes || ["head"])]
+                minDmg: currentActive.minDmg ?? 10,
+                aimHitboxes: [...(currentActive.aimHitboxes || ["head"])],
+                triggerbot: currentActive.triggerbot,
+                triggerHitboxes: [...(currentActive.triggerHitboxes || ["head", "neck", "torso"])]
             };
         }
         state.combatWeaponOverrides[wepKey][key] = val;
@@ -6972,10 +7878,22 @@ function updateActiveCombatFeature(key, val) {
 
 combatSilentInput?.addEventListener("change", () => updateActiveCombatFeature("silentAim", combatSilentInput.checked));
 combatNoSpreadInput?.addEventListener("change", () => updateActiveCombatFeature("noSpread", combatNoSpreadInput.checked));
-combatWallbangInput?.addEventListener("change", () => updateActiveCombatFeature("wallbang", combatWallbangInput.checked));
-combatWbMaxInput?.addEventListener("input", () => {
-    updateActiveCombatFeature("wbMax", parseFloat(combatWbMaxInput.value) || 1.2);
-    paintRange(combatWbMaxInput);
+combatTriggerbotInput?.addEventListener("change", () => {
+    updateActiveCombatFeature("triggerbot", combatTriggerbotInput.checked);
+    syncTriggerbotSubRow();
+});
+combatWallbangInput?.addEventListener("change", () => {
+    updateActiveCombatFeature("wallbang", combatWallbangInput.checked);
+    syncAutowallSubRow();
+    syncTriggerbotSubRow();
+});
+combatMinDmgInput?.addEventListener("input", () => {
+    updateActiveCombatFeature("minDmg", parseInt(combatMinDmgInput.value) || 10);
+    paintRange(combatMinDmgInput);
+});
+combatCrosshairMinDmgInput?.addEventListener("input", () => {
+    updateActiveCombatFeature("crosshairMinDmg", parseInt(combatCrosshairMinDmgInput.value) || 10);
+    paintRange(combatCrosshairMinDmgInput);
 });
 
 /* ============================================================
@@ -7065,7 +7983,26 @@ function drawHitboxDebug() {
     const eye = eyePosition();
     const cfg = getActiveCombatConfig();
     const activeHitboxes = cfg.aimHitboxes || [];
-    const maxWb = cfg.wbMax || 1.2;
+    const minDmg = cfg.minDmg !== undefined ? cfg.minDmg : 10;
+
+    // Check individual diagnostic toggles (with graceful legacy fallback)
+    const showHitboxPoints = !!state.dbgHitboxPoints;
+    const showMultipoints = !!state.dbgMultipoints;
+    const showDamageTags = !!state.dbgDamageTags;
+    const showAngles = !!state.dbgAngles;
+    const showSkeleton = !!state.dbgSkeleton;
+    const showJoints = !!state.dbgJoints;
+    const showTracers = !!state.dbgTracers;
+
+    // If legacy master toggle hitboxDebug was true and no individual toggle was set, default them on
+    const legacy = !!state.hitboxDebug && !showHitboxPoints && !showMultipoints && !showDamageTags && !showAngles && !showSkeleton && !showJoints && !showTracers;
+    const doHitboxPoints = showHitboxPoints || legacy;
+    const doMultipoints = showMultipoints || legacy;
+    const doDamageTags = showDamageTags || legacy;
+    const doAngles = showAngles || legacy;
+    const doSkeleton = showSkeleton || legacy;
+    const doJoints = showJoints || legacy;
+    const doTracers = showTracers;
 
     ctx.save();
     for (const bot of game.botMgr?.bots || []) {
@@ -7075,81 +8012,151 @@ function drawHitboxDebug() {
         const crouch = getBotCrouchProgress(bot);
         const { yaw, pitch } = getBotAngles(bot);
         const yawDeg = Math.round(((yaw * 180 / Math.PI) % 360 + 360) % 360);
-        const crouchTag = crouch > 0.05 ? ` DUCK:${Math.round(crouch * 100)}%` : "";
-        const angleTag = ` Y:${yawDeg}°`;
+        const crouchTag = (doAngles && crouch > 0.05) ? ` DUCK:${Math.round(crouch * 100)}%` : "";
+        const angleTag = doAngles ? ` Y:${yawDeg}°` : "";
 
         // Draw resolved multi-point targets for this bot across enabled hitboxes
-        for (const hb of activeHitboxes) {
-            const pts = resolveHitboxPoints(bot, hb);
-            for (const targetPt of pts || []) {
-                const screenPt = worldToScreen(targetPt.x, targetPt.y, targetPt.z);
-                if (screenPt) {
-                    const isVis = checkLineOfSight(eye, targetPt);
-                    let color = "#30d158"; // Green for visible
-                    let label = `[${targetPt.name || hb}]`;
-
-                    if (!isVis) {
-                        const thickness = calculateWallThickness(eye, targetPt);
-                        if (thickness <= maxWb) {
-                            color = "#ffd60a"; // Yellow for wallbangable
-                            label = `[${targetPt.name || hb}: ${thickness.toFixed(1)}m WB]`;
-                        } else {
-                            color = "#ff453a"; // Red for blocked
-                            label = `[${targetPt.name || hb}: ${thickness >= 90 ? "BLOCKED" : thickness.toFixed(1) + "m"}]`;
-                        }
-                    }
-
+        if (doHitboxPoints || doMultipoints || doDamageTags || doAngles || doTracers) {
+            for (const hb of activeHitboxes) {
+                const pts = resolveHitboxPoints(bot, hb);
+                for (const targetPt of pts || []) {
                     const isCenter = (targetPt.name || "").includes("center");
-                    ctx.strokeStyle = color;
-                    ctx.lineWidth = isCenter ? 2.0 : 1.2;
-                    ctx.beginPath();
-                    ctx.arc(screenPt.x, screenPt.y, isCenter ? 5 : 2.8, 0, Math.PI * 2);
-                    ctx.stroke();
+                    if (!isCenter && !doMultipoints) continue;
+                    if (isCenter && !doHitboxPoints && !doDamageTags && !doAngles && !doTracers) continue;
 
-                    if (isCenter) {
-                        ctx.fillStyle = color;
-                        ctx.beginPath();
-                        ctx.arc(screenPt.x, screenPt.y, 2, 0, Math.PI * 2);
-                        ctx.fill();
+                    const screenPt = worldToScreen(targetPt.x, targetPt.y, targetPt.z);
+                    if (screenPt) {
+                        const isVis = checkLineOfSight(eye, targetPt);
+                        const predDmg = calculatePredictedDamage(eye, targetPt, bot);
+                        let color = "#30d158"; // Green for visible
+                        let label = `[${targetPt.name || hb}: ${predDmg} DMG]`;
 
-                        ctx.font = "600 10px monospace";
-                        ctx.fillText(`${label}${crouchTag}${angleTag}`, screenPt.x + 8, screenPt.y + 3);
+                        if (!isVis) {
+                            if (predDmg >= minDmg) {
+                                color = "#ffd60a"; // Yellow for wallbangable meeting min damage
+                                label = `[${targetPt.name || hb}: ${predDmg} DMG WB]`;
+                            } else {
+                                color = "#ff453a"; // Red for below min dmg or blocked
+                                label = `[${targetPt.name || hb}: ${predDmg > 0 ? predDmg + " DMG (<MIN)" : "BLOCKED"}]`;
+                            }
+                        }
+
+                        // Line of Sight Tracer from screen center to candidate target
+                        if (doTracers && isCenter) {
+                            const centerScreen = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+                            ctx.save();
+                            ctx.strokeStyle = color;
+                            ctx.lineWidth = 1.0;
+                            if (!isVis) ctx.setLineDash([4, 4]); // Dashed line for wall penetration/obstruction
+                            ctx.beginPath();
+                            ctx.moveTo(centerScreen.x, centerScreen.y);
+                            ctx.lineTo(screenPt.x, screenPt.y);
+                            ctx.stroke();
+                            ctx.restore();
+                        }
+
+                        // Hitbox Point Circles
+                        if ((isCenter && doHitboxPoints) || (!isCenter && doMultipoints)) {
+                            ctx.strokeStyle = color;
+                            ctx.lineWidth = isCenter ? 2.0 : 1.2;
+                            ctx.beginPath();
+                            ctx.arc(screenPt.x, screenPt.y, isCenter ? 5 : 2.8, 0, Math.PI * 2);
+                            ctx.stroke();
+
+                            if (isCenter) {
+                                ctx.fillStyle = color;
+                                ctx.beginPath();
+                                ctx.arc(screenPt.x, screenPt.y, 2, 0, Math.PI * 2);
+                                ctx.fill();
+                            }
+                        }
+
+                        // Damage & Angle text tags
+                        if (isCenter && (doDamageTags || doAngles)) {
+                            ctx.fillStyle = color;
+                            ctx.font = "600 10px monospace";
+                            const tagText = (doDamageTags ? label : "") + (doAngles ? `${crouchTag}${angleTag}` : "");
+                            if (tagText.trim()) {
+                                ctx.fillText(tagText, screenPt.x + 8, screenPt.y + 3);
+                            }
+                        }
                     }
                 }
             }
         }
 
-        // Draw all candidate skeletal bones with connections
-        const bones = getAllBotBones(bot);
-        const screenBones = new Map();
+        // Draw all candidate skeletal bones with connections & joint nodes
+        if (doSkeleton || doJoints) {
+            const bones = getAllBotBones(bot);
+            const screenBones = new Map();
 
-        for (const b of bones) {
-            const pt = worldToScreen(b.x, b.y, b.z);
-            if (pt) {
-                screenBones.set(b.bone, pt);
+            for (const b of bones) {
+                const pt = worldToScreen(b.x, b.y, b.z);
+                if (pt) {
+                    screenBones.set(b.bone, pt);
 
-                ctx.fillStyle = "#0a84ff";
+                    if (doJoints) {
+                        ctx.fillStyle = "#0a84ff";
+                        ctx.beginPath();
+                        ctx.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            if (doSkeleton) {
+                ctx.strokeStyle = "rgba(10, 132, 255, 0.55)";
+                ctx.lineWidth = 1;
                 ctx.beginPath();
-                ctx.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2);
-                ctx.fill();
+                for (const b of bones) {
+                    const parent = b.bone.parent;
+                    if (parent && screenBones.has(parent) && screenBones.has(b.bone)) {
+                        const pPt = screenBones.get(parent);
+                        const cPt = screenBones.get(b.bone);
+                        ctx.moveTo(pPt.x, pPt.y);
+                        ctx.lineTo(cPt.x, cPt.y);
+                    }
+                }
+                ctx.stroke();
             }
         }
-
-        // Connect parent/child joints
-        ctx.strokeStyle = "rgba(10, 132, 255, 0.55)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (const b of bones) {
-            const parent = b.bone.parent;
-            if (parent && screenBones.has(parent) && screenBones.has(b.bone)) {
-                const pPt = screenBones.get(parent);
-                const cPt = screenBones.get(b.bone);
-                ctx.moveTo(pPt.x, pPt.y);
-                ctx.lineTo(cPt.x, cPt.y);
-            }
-        }
-        ctx.stroke();
     }
+
+    // Crosshair Predicted Damage Tag
+    if (doDamageTags) {
+        const chInfo = getCrosshairDamage();
+        if (chInfo && chInfo.hit) {
+            const cx = window.innerWidth / 2;
+            const cy = window.innerHeight / 2 + 22;
+            const chCfg = getActiveCombatConfig();
+            const chMin = chCfg.crosshairMinDmg !== undefined ? chCfg.crosshairMinDmg : (chCfg.minDmg ?? 10);
+            let color = "#30d158";
+            const hcText = (chInfo.inacc > 0 && chInfo.hitChance !== undefined) ? ` (${chInfo.hitChance}% HC)` : "";
+            let tag = `[CH: ${chInfo.damage} DMG${hcText}]`;
+            if (chInfo.isWallbang) {
+                if (chInfo.damage >= chMin) {
+                    color = "#ffd60a";
+                    tag = `[CH-AW: ${chInfo.damage} DMG AW${hcText}]`;
+                } else {
+                    color = "#ff453a";
+                    tag = `[CH-AW: ${chInfo.damage > 0 ? chInfo.damage + " DMG (<MIN)" : "BLOCKED"}${hcText}]`;
+                }
+            }
+            ctx.save();
+            ctx.font = "bold 11px monospace";
+            ctx.textAlign = "center";
+            ctx.fillStyle = "rgba(18, 18, 26, 0.85)";
+            const tw = ctx.measureText(tag).width + 12;
+            ctx.fillRect(cx - tw / 2, cy - 11, tw, 16);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 0.8;
+            ctx.strokeRect(cx - tw / 2, cy - 11, tw, 16);
+            ctx.fillStyle = color;
+            ctx.fillText(tag, cx, cy + 2);
+            ctx.restore();
+        }
+    }
+
     ctx.restore();
 }
 
@@ -8150,10 +9157,19 @@ function drawRain(dt) {
 
 function drawOverlay(dt) {
 
+    const hasDebug = state.hitboxDebug ||
+        state.dbgHitboxPoints ||
+        state.dbgMultipoints ||
+        state.dbgDamageTags ||
+        state.dbgAngles ||
+        state.dbgSkeleton ||
+        state.dbgJoints ||
+        state.dbgTracers;
+
     const need =
         state.rain ||
         state.esp ||
-        state.hitboxDebug ||
+        hasDebug ||
         fxEvents.length > 0;
 
     if (!need) {
@@ -8181,7 +9197,7 @@ function drawOverlay(dt) {
 
     if (state.esp) drawEsp();
 
-    if (state.hitboxDebug) drawHitboxDebug();
+    if (hasDebug) drawHitboxDebug();
 
     drawFx(nowT);
 }
@@ -8608,6 +9624,7 @@ function loop(now) {
     lastTime = now;
 
     try { movementUpdate(dt); } catch {}
+    try { triggerbotUpdate(now); } catch {}
     try { whiteUpdate(now); } catch {}
     try { chamsUpdate(now); } catch {}
     try { fogUpdate(); } catch {}
@@ -8843,6 +9860,7 @@ window.__phaseMove = {
 menu.querySelector(".pages")?.addEventListener("scroll", () => {
     if (typeof closeGlassSelect === "function") closeGlassSelect();
     if (typeof closeHitboxDropdown === "function") closeHitboxDropdown();
+    if (typeof closeTriggerbotDropdown === "function") closeTriggerbotDropdown();
     if (typeof closeColorPicker === "function") closeColorPicker();
     if (typeof closeBindPopover === "function") closeBindPopover();
 }, { passive: true });
