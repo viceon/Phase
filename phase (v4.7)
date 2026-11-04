@@ -55,12 +55,17 @@ const defaults = {
 
     // silent aim / combat
     silentAim: false,
+    silentFov: 180,
+    fovCircle: false,
     noSpread: false,
     wallbang: false,
     minDmg: 10,
     crosshairMinDmg: 10,
     triggerbot: false,
+    triggerType: "on-crosshair",
     triggerHitboxes: ["head", "neck", "torso"],
+    triggerDelay: 0,
+    triggerMode: "dynamic",
     aimHitboxes: ["head"], // Multi-select array: ["head", "neck", "torso", "arms", "legs"]
     hitboxDebug: false, // Legacy / master visual debug overlay
     dbgHitboxPoints: false, // Hitbox target center points & rings
@@ -70,6 +75,16 @@ const defaults = {
     dbgSkeleton: false,     // Skeletal wireframe lines connecting joints
     dbgJoints: false,       // Circular joint nodes at bone positions
     dbgTracers: false,      // Line-of-sight tracer rays from screen center
+
+    // experimental / custom weapon mechanics
+    infiniteAmmo: false,
+    skipReload: false,
+    noFreezeTime: false,
+    wallPenetration: false,
+    multiBullet: false,
+    multiBulletCount: 3,
+    customFireRate: false,
+    customFireDelay: 100,   // ms delay between shots (10ms = 6000 RPM, 100ms = 600 RPM)
 
     // Combat Scope Hierarchies (Global, Category, Weapon)
     combatScope: "global", // "global" | "category" | "weapon"
@@ -164,7 +179,13 @@ const defaults = {
         rain: "KeyI",
         esp: "KeyP",
         chams: "KeyK",
-        fxCycle: null
+        fxCycle: null,
+        infiniteAmmo: null,
+        skipReload: null,
+        noFreezeTime: null,
+        wallPenetration: null,
+        multiBullet: null,
+        customFireRate: null
     },
 
     bindModes: {
@@ -185,7 +206,13 @@ const bindNames = {
     rain: "Rain",
     esp: "ESP",
     chams: "Wallhack (chams)",
-    fxCycle: "Cycle Effect"
+    fxCycle: "Cycle Effect",
+    infiniteAmmo: "Infinite Ammo",
+    skipReload: "Skip Reload",
+    noFreezeTime: "No Freeze-Time",
+    wallPenetration: "Wall Penetration",
+    multiBullet: "Multi-Bullet",
+    customFireRate: "Custom Fire Rate"
 };
 
 const ACTION_BINDS = new Set(["fxCycle"]);
@@ -2684,7 +2711,7 @@ menu.innerHTML = `
 <button class="tab" data-tab="misc">${ICON.misc}Misc</button>
 <button class="tab" data-tab="skins">${ICON.skins}Inventory</button>
 <button class="tab" data-tab="custom">${ICON.custom}Custom Textures</button>
-<button class="tab" data-tab="debug">${ICON.debug}Debug</button>
+<button class="tab" data-tab="debug">${ICON.debug}Debug/Experimental</button>
 </nav>
 
 <div class="pages">
@@ -2738,10 +2765,22 @@ menu.innerHTML = `
 
 <div class="card" id="sm-combat-config-card">
 <label>Silent Aim <input id="sm-combat-silent" type="checkbox"></label>
+<label id="sm-silent-fov-row" class="sub-row sub-hidden">Silent FOV <input id="sm-combat-fov" type="range" min="0" max="180" step="1" value="180"></label>
+<label id="sm-silent-fov-circle-row" class="sub-row sub-hidden">Visualize FOV <input id="sm-combat-fov-circle" type="checkbox"></label>
 <label>Remove Spread <input id="sm-combat-nospread" type="checkbox"></label>
 <label id="sm-hitbox-modules-row">Scan Hitbox <button type="button" id="sm-hitbox-menu-btn" class="glass-select-trigger" style="min-width: 130px;"><span id="sm-hitbox-btn-txt">Head</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
 <label>Triggerbot <input id="sm-combat-triggerbot" type="checkbox"></label>
+<label id="sm-triggerbot-type-row" class="sub-row sub-hidden">Triggerbot Type <select id="sm-triggerbot-type" style="width: 130px;">
+    <option value="on-crosshair">On Crosshair</option>
+    <option value="on-possibility">On Possibility</option>
+</select></label>
 <label id="sm-triggerbot-hitbox-row" class="sub-row sub-hidden">Trigger Hitbox <button type="button" id="sm-triggerbot-menu-btn" class="glass-select-trigger" style="min-width: 130px;"><span id="sm-triggerbot-btn-txt">Head + Torso</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
+<label id="sm-triggerbot-delay-row" class="sub-row sub-hidden">Trigger Delay <input id="sm-triggerbot-delay" type="range" min="0" max="1000" step="10" value="0"></label>
+<label id="sm-triggerbot-mode-row" class="sub-row sub-hidden">Firing Mode <select id="sm-triggerbot-mode" style="width: 120px;">
+    <option value="dynamic">Dynamic</option>
+    <option value="tap">Tap Fire</option>
+    <option value="spray">Spray</option>
+</select></label>
 <label>Autowall <input id="sm-combat-wallbang" type="checkbox"></label>
 <label id="sm-combat-mindmg-row" class="sub-row sub-hidden">Silent Min Damage <input id="sm-combat-mindmg" type="range" min="1" max="100" step="1"></label>
 <label id="sm-combat-crosshair-mindmg-row" class="sub-row sub-hidden">Crosshair Min Damage <input id="sm-combat-crosshair-mindmg" type="range" min="1" max="100" step="1"></label>
@@ -3010,6 +3049,18 @@ menu.innerHTML = `
 </div>
 
 <div class="page" data-page="debug">
+<div class="sec">Experimental Weapon Mechanics</div>
+<div class="card">
+<label>Infinite Ammo <input data-bool="infiniteAmmo" type="checkbox"></label>
+<label>Skip Reload <input data-bool="skipReload" type="checkbox"></label>
+<label>No Freeze-Time <input data-bool="noFreezeTime" type="checkbox"></label>
+<label>Wall Penetration <input data-bool="wallPenetration" type="checkbox"></label>
+<label>Multi-Bullet <input data-bool="multiBullet" type="checkbox"></label>
+<label class="sub-row sub-hidden">Bullet Count <input data-range="multiBulletCount" type="range" min="1" max="10" step="1" value="3"></label>
+<label>Custom Fire Rate <input data-bool="customFireRate" type="checkbox"></label>
+<label class="sub-row sub-hidden">Fire Delay <input data-range="customFireDelay" type="range" min="5" max="1000" step="5" value="100"></label>
+</div>
+
 <div class="sec">Hitbox &amp; Raycast Diagnostics</div>
 <div class="card">
 <div class="note">Renders real-time skeletal joints, active hitbox targets, line-of-sight visibility, and wallbang penetration barriers directly on screen.</div>
@@ -3325,7 +3376,23 @@ function paintRange(el) {
 
     el.style.setProperty("--p", ((+el.value - min) / (max - min) * 100) + "%");
 
-    if (el._val) el._val.textContent = fmtVal(el.value);
+    if (el._val) {
+        if (el.id === "sm-triggerbot-delay") {
+            const v = +el.value;
+            el._val.textContent = v === 0 ? "Off" : (v + "ms");
+        } else if (el.id === "sm-combat-fov") {
+            const v = +el.value;
+            el._val.textContent = v + "°";
+        } else if (el.dataset.range === "customFireDelay" || el.id === "sm-custom-fire-delay") {
+            const v = +el.value;
+            el._val.textContent = v + "ms";
+        } else if (el.dataset.range === "multiBulletCount") {
+            const v = +el.value;
+            el._val.textContent = v + (v === 1 ? " bullet" : " bullets");
+        } else {
+            el._val.textContent = fmtVal(el.value);
+        }
+    }
 }
 
 
@@ -3563,6 +3630,9 @@ function syncMenu() {
 
     const jbActive = !!state.jumpBug || !!state.binds?.jumpBug || state.bindModes?.jumpBug === "always";
     setRowVisible("[data-range=jumpBugBoost]", jbActive);
+
+    setRowVisible("[data-range=customFireDelay]", !!state.customFireRate);
+    setRowVisible("[data-range=multiBulletCount]", !!state.multiBullet);
 
     const clantagSpeedRow = document.getElementById("sm-clantag-speed-row");
     if (clantagSpeedRow) {
@@ -5592,6 +5662,9 @@ function calculatePredictedDamage(from, to, bot, weaponObj) {
 
         const isVis = checkLineOfSight(from, to);
         if (!isVis) {
+            if (state.wallPenetration) {
+                // 100% Wall Penetration: bullet passes through all barriers without slowing down or losing damage
+            } else {
             const phys = game?.physics;
             let barriersPassed = 0;
             let wallPenetrated = false;
@@ -5720,6 +5793,7 @@ function calculatePredictedDamage(from, to, bot, weaponObj) {
                     return 0; // Blocked without identifiable hit
                 }
             }
+            }
         }
 
         // Hitbox Region Multipliers matching game engine
@@ -5789,12 +5863,17 @@ function getActiveCombatConfig(weaponObj) {
             scope: "weapon",
             source: wepKey,
             silentAim: !!wepOverride.silentAim,
+            silentFov: typeof wepOverride.silentFov === "number" ? wepOverride.silentFov : (parseInt(wepOverride.silentFov) || 180),
+            fovCircle: wepOverride.fovCircle !== undefined ? !!wepOverride.fovCircle : !!state.fovCircle,
             noSpread: !!wepOverride.noSpread,
             wallbang: !!wepOverride.wallbang,
             minDmg: typeof wepOverride.minDmg === "number" ? wepOverride.minDmg : (parseInt(wepOverride.minDmg) || (typeof wepOverride.wbMax === "number" ? 10 : 10)),
             crosshairMinDmg: typeof wepOverride.crosshairMinDmg === "number" ? wepOverride.crosshairMinDmg : (parseInt(wepOverride.crosshairMinDmg) || (typeof wepOverride.minDmg === "number" ? wepOverride.minDmg : (state.crosshairMinDmg ?? 10))),
             triggerbot: !!wepOverride.triggerbot,
+            triggerType: wepOverride.triggerType || state.triggerType || "on-crosshair",
             triggerHitboxes: parseHitboxes(wepOverride.triggerHitboxes || state.triggerHitboxes || ["head", "neck", "torso"]),
+            triggerDelay: typeof wepOverride.triggerDelay === "number" ? wepOverride.triggerDelay : (parseInt(wepOverride.triggerDelay) || 0),
+            triggerMode: wepOverride.triggerMode || state.triggerMode || "dynamic",
             aimHitboxes: parseHitboxes(wepOverride.aimHitboxes || wepOverride.aimTarget || state.aimHitboxes)
         };
     }
@@ -5806,12 +5885,17 @@ function getActiveCombatConfig(weaponObj) {
             scope: "category",
             source: catKey,
             silentAim: !!catOverride.silentAim,
+            silentFov: typeof catOverride.silentFov === "number" ? catOverride.silentFov : (parseInt(catOverride.silentFov) || 180),
+            fovCircle: catOverride.fovCircle !== undefined ? !!catOverride.fovCircle : !!state.fovCircle,
             noSpread: !!catOverride.noSpread,
             wallbang: !!catOverride.wallbang,
             minDmg: typeof catOverride.minDmg === "number" ? catOverride.minDmg : (parseInt(catOverride.minDmg) || (typeof catOverride.wbMax === "number" ? 10 : 10)),
             crosshairMinDmg: typeof catOverride.crosshairMinDmg === "number" ? catOverride.crosshairMinDmg : (parseInt(catOverride.crosshairMinDmg) || (typeof catOverride.minDmg === "number" ? catOverride.minDmg : (state.crosshairMinDmg ?? 10))),
             triggerbot: !!catOverride.triggerbot,
+            triggerType: catOverride.triggerType || state.triggerType || "on-crosshair",
             triggerHitboxes: parseHitboxes(catOverride.triggerHitboxes || state.triggerHitboxes || ["head", "neck", "torso"]),
+            triggerDelay: typeof catOverride.triggerDelay === "number" ? catOverride.triggerDelay : (parseInt(catOverride.triggerDelay) || 0),
+            triggerMode: catOverride.triggerMode || state.triggerMode || "dynamic",
             aimHitboxes: parseHitboxes(catOverride.aimHitboxes || catOverride.aimTarget || state.aimHitboxes)
         };
     }
@@ -5821,12 +5905,17 @@ function getActiveCombatConfig(weaponObj) {
         scope: "global",
         source: "global",
         silentAim: !!state.silentAim,
+        silentFov: typeof state.silentFov === "number" ? state.silentFov : (parseInt(state.silentFov) || 180),
+        fovCircle: !!state.fovCircle,
         noSpread: !!state.noSpread,
         wallbang: !!state.wallbang,
         minDmg: typeof state.minDmg === "number" ? state.minDmg : (parseInt(state.minDmg) || (typeof state.wbMax === "number" ? 10 : 10)),
         crosshairMinDmg: typeof state.crosshairMinDmg === "number" ? state.crosshairMinDmg : (parseInt(state.crosshairMinDmg) || (typeof state.minDmg === "number" ? state.minDmg : 10)),
         triggerbot: !!state.triggerbot,
+        triggerType: state.triggerType || "on-crosshair",
         triggerHitboxes: parseHitboxes(state.triggerHitboxes || ["head", "neck", "torso"]),
+        triggerDelay: typeof state.triggerDelay === "number" ? state.triggerDelay : (parseInt(state.triggerDelay) || 0),
+        triggerMode: state.triggerMode || "dynamic",
         aimHitboxes: parseHitboxes(state.aimHitboxes || state.aimTarget)
     };
 }
@@ -5848,6 +5937,16 @@ function scanTargetHitbox(weaponObj) {
     if (!hitboxesToScan.length) return null;
 
     const minDmg = activeCfg.minDmg !== undefined ? activeCfg.minDmg : 10;
+    const maxFov = activeCfg.silentFov !== undefined ? activeCfg.silentFov : (state.silentFov ?? 180);
+
+    // If FOV is set to 0, Silent Aim does not acquire targets
+    if (maxFov <= 0) return null;
+
+    // View direction vector for 3D FOV cone checking
+    const cosP = Math.cos(p.pitch);
+    const viewX = -Math.sin(p.yaw) * cosP;
+    const viewY = Math.sin(p.pitch);
+    const viewZ = -Math.cos(p.yaw) * cosP;
 
     for (const bot of game.botMgr?.bots || []) {
         if (!bot || !bot.alive || bot.team === p.team || bot.spawnProt > 0) continue;
@@ -5871,6 +5970,17 @@ function scanTargetHitbox(weaponObj) {
         let bestWbScreenDist = Infinity;
 
         for (const pt of candidateHitboxes) {
+            // Check 3D FOV angle if maxFov < 180
+            if (maxFov < 180) {
+                const tdx = pt.x - eye.x;
+                const tdy = pt.y - eye.y;
+                const tdz = pt.z - eye.z;
+                const tlen = Math.hypot(tdx, tdy, tdz) || 1;
+                const dot = (viewX * tdx + viewY * tdy + viewZ * tdz) / tlen;
+                const angleDeg = Math.acos(Math.max(-1, Math.min(1, dot))) * (180 / Math.PI);
+                if (angleDeg > maxFov) continue;
+            }
+
             const isVis = checkLineOfSight(eye, pt);
             const s = worldToScreen(pt.x, pt.y, pt.z);
             let sDist = s ? Math.hypot(s.x - innerWidth / 2, s.y - innerHeight / 2) : 9999;
@@ -5882,9 +5992,9 @@ function scanTargetHitbox(weaponObj) {
                     bestVisScreenDist = sDist;
                     visibleCandidate = pt;
                 }
-            } else if (activeCfg.wallbang) {
+            } else if (activeCfg.wallbang || state.wallPenetration) {
                 const predictedDmg = calculatePredictedDamage(eye, pt, bot, weaponObj);
-                if (predictedDmg >= minDmg) {
+                if (state.wallPenetration || predictedDmg >= minDmg) {
                     if (sDist < bestWbScreenDist) {
                         bestWbScreenDist = sDist;
                         wallbangCandidate = pt;
@@ -6117,6 +6227,12 @@ function getCrosshairDamage(weaponObj, spreadX, spreadY) {
         const res = traceRayDamage(eye, dir.x, dir.y, dir.z, weaponObj);
         return {
             ...res,
+            centerHit: res.hit,
+            centerRegion: res.region,
+            centerBot: res.bot,
+            centerHitPoint: res.hitPoint,
+            centerDamage: res.damage,
+            centerIsWallbang: res.isWallbang,
             hitChance: res.hit ? 100 : 0,
             expectedDamage: res.damage,
             inacc: Math.hypot(spreadX, spreadY)
@@ -6133,6 +6249,12 @@ function getCrosshairDamage(weaponObj, spreadX, spreadY) {
         const res = traceRayDamage(eye, dir.x, dir.y, dir.z, weaponObj);
         return {
             ...res,
+            centerHit: res.hit,
+            centerRegion: res.region,
+            centerBot: res.bot,
+            centerHitPoint: res.hitPoint,
+            centerDamage: res.damage,
+            centerIsWallbang: res.isWallbang,
             hitChance: res.hit ? 100 : 0,
             expectedDamage: res.damage,
             inacc: 0
@@ -6157,7 +6279,12 @@ function getCrosshairDamage(weaponObj, spreadX, spreadY) {
     let primaryBot = null;
     let primaryRegion = "chest";
     let primaryHitPoint = null;
+    let primaryDamage = 0;
+    let primaryIsWallbang = false;
+    let primarySpreadX = 0;
+    let primarySpreadY = 0;
     let centerRes = null;
+    const sampleHits = [];
 
     for (let i = 0; i < samples.length; i++) {
         const sp = samples[i];
@@ -6170,10 +6297,20 @@ function getCrosshairDamage(weaponObj, spreadX, spreadY) {
             hits++;
             totalDamage += res.damage;
             if (res.isWallbang) wallbangHits++;
+            const hitEntry = {
+                ...res,
+                sx: sp.sx,
+                sy: sp.sy
+            };
+            sampleHits.push(hitEntry);
             if (!primaryBot) {
                 primaryBot = res.bot;
                 primaryRegion = res.region;
                 primaryHitPoint = res.hitPoint;
+                primaryDamage = res.damage;
+                primaryIsWallbang = res.isWallbang;
+                primarySpreadX = sp.sx;
+                primarySpreadY = sp.sy;
             }
         }
     }
@@ -6185,14 +6322,22 @@ function getCrosshairDamage(weaponObj, spreadX, spreadY) {
     return {
         hit: hits > 0,
         centerHit: centerRes ? centerRes.hit : false,
-        bot: primaryBot || (centerRes ? centerRes.bot : null),
-        region: primaryRegion,
-        hitPoint: primaryHitPoint || (centerRes ? centerRes.hitPoint : null),
-        damage: centerRes && centerRes.hit ? centerRes.damage : expectedDamage,
-        expectedDamage: expectedDamage,
-        hitChance: hitChance,
-        isWallbang: isWb,
-        inacc: inacc
+        centerRegion: centerRes ? centerRes.region : null,
+        centerBot: centerRes ? centerRes.bot : null,
+        centerHitPoint: centerRes ? centerRes.hitPoint : null,
+        centerDamage: centerRes ? centerRes.damage : 0,
+        centerIsWallbang: centerRes ? centerRes.isWallbang : false,
+        bot: centerRes && centerRes.hit ? centerRes.bot : primaryBot,
+        region: centerRes && centerRes.hit ? centerRes.region : primaryRegion,
+        hitPoint: centerRes && centerRes.hit ? centerRes.hitPoint : primaryHitPoint,
+        damage: centerRes && centerRes.hit ? centerRes.damage : (primaryDamage || expectedDamage),
+        isWallbang: centerRes && centerRes.hit ? centerRes.isWallbang : (primaryIsWallbang ?? isWb),
+        spreadX: centerRes && centerRes.hit ? 0 : primarySpreadX,
+        spreadY: centerRes && centerRes.hit ? 0 : primarySpreadY,
+        sampleHits,
+        hitChance,
+        expectedDamage,
+        inacc
     };
 }
 
@@ -6200,13 +6345,308 @@ function findTarget(weaponObj) {
     return scanTargetHitbox(weaponObj);
 }
 
+let weaponsProtoHooked = false;
+let origWeaponsUpdate = null;
+let origWeaponsCycle = null;
+let origWeaponsFire = null;
+let origWeaponsStartReload = null;
+let origWeaponsDef = null;
+let weaponsProtoRef = null;
+
+// Intercept game.frozen for No Freeze-Time
+let realFrozen = false;
+if (typeof game !== "undefined" && game) {
+    realFrozen = !!game.frozen;
+    try {
+        Object.defineProperty(game, "frozen", {
+            configurable: true,
+            enumerable: true,
+            get() {
+                return state.noFreezeTime ? false : realFrozen;
+            },
+            set(val) {
+                realFrozen = !!val;
+            }
+        });
+    } catch {}
+}
+
+let bulletPathHooked = false;
+let origBulletTrace = null;
+let origBulletDamage = null;
+let bulletPathProtoRef = null;
+
+function hookBulletPath(bp) {
+    if (bulletPathHooked || !bp) return;
+    const proto = Object.getPrototypeOf(bp);
+    if (!proto || proto._phasePenHooked) {
+        bulletPathHooked = true;
+        return;
+    }
+    proto._phasePenHooked = true;
+    bulletPathHooked = true;
+    bulletPathProtoRef = proto;
+
+    origBulletTrace = proto.trace;
+    if (typeof origBulletTrace === "function") {
+        proto.trace = function(e, t, n, r, i, a, o, s) {
+            if (state.wallPenetration) {
+                this.ox = e; this.oy = t; this.oz = n;
+                this.dx = r; this.dy = i; this.dz = a;
+                this._gather(o, 0);
+                this._segments(false, o);
+                this.end = o;
+                return this._damage(s), this;
+            }
+            return origBulletTrace.apply(this, arguments);
+        };
+    }
+
+    origBulletDamage = proto._damage;
+    if (typeof origBulletDamage === "function") {
+        proto._damage = function(s) {
+            if (state.wallPenetration) {
+                const fullDmg = s?.dmg || 100;
+                const segs = this.segs;
+                for (let i = 0; i < segs.length; i++) {
+                    const c = segs[i];
+                    c.stopped = false;
+                    c.dmg = fullDmg;
+                }
+                return this;
+            }
+            return origBulletDamage.apply(this, arguments);
+        };
+    }
+}
+
+// Dynamic interception of game._bulletPath as soon as instantiated
+if (typeof game !== "undefined" && game) {
+    let currentBulletPath = game._bulletPath || null;
+    if (currentBulletPath) hookBulletPath(currentBulletPath);
+    try {
+        Object.defineProperty(game, "_bulletPath", {
+            configurable: true,
+            enumerable: true,
+            get() {
+                return currentBulletPath;
+            },
+            set(val) {
+                currentBulletPath = val;
+                if (val) {
+                    hookBulletPath(val);
+                }
+            }
+        });
+    } catch {}
+}
+
+function hookWeaponsProto() {
+    if (weaponsProtoHooked) return;
+    const wep = game?.weapons;
+    if (!wep) return;
+    const proto = Object.getPrototypeOf(wep);
+    if (!proto || proto._phaseHooked) {
+        weaponsProtoHooked = true;
+        return;
+    }
+    proto._phaseHooked = true;
+    weaponsProtoHooked = true;
+    weaponsProtoRef = proto;
+
+    origWeaponsUpdate = proto.update;
+    if (typeof origWeaponsUpdate === "function") {
+        proto.update = function(dt, input) {
+            if (state.customFireRate && input?.mouse1) {
+                const def = this.def?.();
+                if (def && def.class !== "knife" && def.class !== "grenade" && def.class !== "c4") {
+                    this._pull = true;
+                }
+            }
+            if (state.skipReload && this.reloading) {
+                const def = this.def?.();
+                const st = this.state?.();
+                if (def && st) {
+                    const need = def.mag - st.ammo;
+                    const take = Math.min(need, st.reserve);
+                    st.ammo += (state.infiniteAmmo ? need : take);
+                    if (!state.infiniteAmmo) st.reserve -= take;
+                }
+                this.reloading = false;
+                this.reloadT = 0;
+                this._shell = null;
+                this._reloadFilled = true;
+                this._reloadQueued = false;
+                this._autoReload = null;
+                this._clipDrivenReload = false;
+                this.game?.hud?.updateWeapon?.();
+            }
+            if (state.infiniteAmmo) {
+                const def = this.def?.();
+                const st = this.state?.();
+                if (def && st && st.ammo < def.mag) {
+                    st.ammo = def.mag;
+                    st.reserve = 999;
+                    this.game?.hud?.updateWeapon?.();
+                }
+                if (Array.isArray(this.grenades)) {
+                    for (const n of this.grenades) {
+                        if (n && n.count < 2) n.count = 2;
+                    }
+                }
+                if (this.zeusOwned) {
+                    try {
+                        const zs = this.state?.("zeus");
+                        if (zs) zs.ammo = 1;
+                        this.zeusRecharge = 0;
+                    } catch {}
+                }
+            }
+            return origWeaponsUpdate.apply(this, arguments);
+        };
+    }
+
+    origWeaponsCycle = proto.cycleTime;
+    if (typeof origWeaponsCycle === "function") {
+        proto.cycleTime = function() {
+            if (state.customFireRate && state.customFireDelay !== undefined) {
+                return Math.max(0.005, (state.customFireDelay || 0) / 1000);
+            }
+            return origWeaponsCycle.apply(this, arguments);
+        };
+    }
+
+    origWeaponsFire = proto.fire;
+    if (typeof origWeaponsFire === "function") {
+        proto.fire = function() {
+            const res = origWeaponsFire.apply(this, arguments);
+            if (state.infiniteAmmo) {
+                const def = this.def?.();
+                const st = this.state?.();
+                if (def && st) {
+                    st.ammo = def.mag || 999;
+                    st.reserve = 999;
+                    this.game?.hud?.updateWeapon?.();
+                }
+                if (this.zeusOwned) {
+                    try {
+                        const zs = this.state?.("zeus");
+                        if (zs) zs.ammo = 1;
+                        this.zeusRecharge = 0;
+                    } catch {}
+                }
+            }
+            if (state.customFireRate && state.customFireDelay !== undefined) {
+                const delaySec = Math.max(0.005, (state.customFireDelay || 0) / 1000);
+                this.nextFire = (this.game?.time !== undefined ? this.game.time : game.time) + delaySec;
+            }
+            return res;
+        };
+    }
+
+    origWeaponsStartReload = proto.startReload;
+    if (typeof origWeaponsStartReload === "function") {
+        proto.startReload = function() {
+            if (state.skipReload) {
+                const def = this.def?.();
+                const st = this.state?.();
+                if (def && st) {
+                    const need = def.mag - st.ammo;
+                    const take = Math.min(need, st.reserve);
+                    st.ammo += (state.infiniteAmmo ? need : take);
+                    if (!state.infiniteAmmo) st.reserve -= take;
+                }
+                this.reloading = false;
+                this.reloadT = 0;
+                this._shell = null;
+                this._reloadFilled = true;
+                this._reloadQueued = false;
+                this._autoReload = null;
+                this._clipDrivenReload = false;
+                this.nextFire = Math.min(this.nextFire || 0, (this.game?.time !== undefined ? this.game.time : game.time));
+                this.game?.hud?.updateWeapon?.();
+                try {
+                    const r = this.game?.kx7;
+                    if (r && r.play) r.play("idle", { fade: 0.05 });
+                } catch {}
+                return;
+            }
+            return origWeaponsStartReload.apply(this, arguments);
+        };
+    }
+
+    origWeaponsDef = proto.def;
+    if (typeof origWeaponsDef === "function") {
+        proto.def = function() {
+            const d = origWeaponsDef.apply(this, arguments);
+            if (d && d.class !== "knife" && d.class !== "grenade" && d.class !== "c4") {
+                if (state.multiBullet) {
+                    const count = Math.max(1, Math.min(10, Math.round(state.multiBulletCount || 1)));
+                    if (d.kx7) {
+                        if (d.kx7._origBullets === undefined) {
+                            d.kx7._origBullets = d.kx7.bullets !== undefined ? d.kx7.bullets : null;
+                        }
+                        d.kx7.bullets = count;
+                    }
+                    if (d._origPellets === undefined) {
+                        d._origPellets = d.pellets !== undefined ? d.pellets : null;
+                    }
+                    d.pellets = count;
+                } else {
+                    if (d.kx7 && d.kx7._origBullets !== undefined) {
+                        if (d.kx7._origBullets === null) delete d.kx7.bullets;
+                        else d.kx7.bullets = d.kx7._origBullets;
+                    }
+                    if (d._origPellets !== undefined) {
+                        if (d._origPellets === null) delete d.pellets;
+                        else d.pellets = d._origPellets;
+                    }
+                }
+            }
+            return d;
+        };
+    }
+}
+
 const originalPlayerShoot = game.playerShoot;
 
 game.playerShoot = function (weapon, spreadX, spreadY) {
 
+    if (state.customFireRate && state.customFireDelay !== undefined) {
+        const delaySec = Math.max(0.005, (state.customFireDelay || 0) / 1000);
+        const wepMgr = this?.weapons || game?.weapons;
+        if (wepMgr) {
+            wepMgr.nextFire = (this?.time !== undefined ? this.time : game.time) + delaySec;
+        }
+    }
+
     const combatCfg = getActiveCombatConfig(weapon);
 
-    if (combatCfg.noSpread) {
+    if (isTriggerbotFiring) {
+        spreadX = triggerbotTargetSpreadX || 0;
+        spreadY = triggerbotTargetSpreadY || 0;
+        triggerbotLastFiredTime = game.time;
+        triggerbotLastFiredBot = triggerbotCurrentTargetBot;
+
+        let mode = combatCfg.triggerMode || "dynamic";
+        const wepName = (weapon?.name || weapon?.id || "").toUpperCase();
+        const isFullAuto = !!(weapon?.auto || weapon?.kx7?.fullAuto);
+        const isTapGun = wepName.includes("DEAGLE") || wepName.includes("R8") ||
+                         wepName.includes("AWP") || wepName.includes("SSG") ||
+                         wepName.includes("NOVA") || wepName.includes("MAG7") || wepName.includes("SAWED") ||
+                         (weapon?.class === "sniper" && !isFullAuto) ||
+                         ((weapon?.kx7?.recoverStand || weapon?.kx7?.recoverStandFinal || 0) > 0.6);
+
+        if (mode === "dynamic") {
+            mode = isTapGun ? "tap" : "spray";
+        }
+
+        // In tap mode or semi-automatic weapons: release keystroke right after shot fires so next shot can re-trigger
+        if (mode === "tap" || !isFullAuto) {
+            const release = typeof queueMicrotask === "function" ? queueMicrotask : (fn => setTimeout(fn, 0));
+            release(triggerbotReleaseFire);
+        }
+    } else if (combatCfg.noSpread) {
         spreadX = 0;
         spreadY = 0;
     }
@@ -6214,12 +6654,12 @@ game.playerShoot = function (weapon, spreadX, spreadY) {
     const target = combatCfg.silentAim ? findTarget(weapon) : null;
 
     if (!target) {
-        if (combatCfg.wallbang) {
+        if (combatCfg.wallbang || state.wallPenetration) {
             // Evaluates exact deflected bullet trajectory using this shot's spreadX & spreadY
             const chInfo = getCrosshairDamage(weapon, spreadX, spreadY);
             const chMinDmg = combatCfg.crosshairMinDmg !== undefined ? combatCfg.crosshairMinDmg : (combatCfg.minDmg ?? 10);
             if (chInfo.hit && chInfo.isWallbang) {
-                if (chInfo.damage < chMinDmg) {
+                if (!state.wallPenetration && chInfo.damage < chMinDmg) {
                     return; // Suppress shot: deflected by spread below Crosshair Min Damage
                 }
             }
@@ -6305,53 +6745,284 @@ function surfContact(p) {
 }
 
 
-// Autonomous Triggerbot: Automatically fires when the crosshair intersects allowed hitboxes
+let triggerbotAcquiredTime = 0;
+let triggerbotPendingTimeout = null;
+let isTriggerbotFiring = false;
+let triggerbotCurrentTargetBot = null;
+let triggerbotTargetSpreadX = 0;
+let triggerbotTargetSpreadY = 0;
+let triggerbotLastFiredBot = null;
+let triggerbotLastFiredTime = 0;
+
+function triggerbotPressFire() {
+    isTriggerbotFiring = true;
+    const inp = game?.input;
+    if (inp) {
+        inp._m1Set = true;
+        inp._m1PressSet = true;
+        try { inp.keys?.add("Mouse1"); } catch {}
+        try { inp.pressed?.add("Mouse1"); } catch {}
+        try {
+            const fireCodes = inp._codes?.("fire");
+            if (Array.isArray(fireCodes)) {
+                for (const c of fireCodes) {
+                    if (c && typeof c === "string") {
+                        inp.keys?.add(c);
+                        inp.pressed?.add(c);
+                    }
+                }
+            }
+        } catch {}
+    }
+}
+
+function triggerbotReleaseFire() {
+    isTriggerbotFiring = false;
+    const inp = game?.input;
+    if (inp) {
+        // If the human player is physically holding Mouse1, don't clear physical input
+        if (!inp._m1Game) {
+            inp._m1Set = false;
+            inp._m1PressSet = false;
+            try { inp.keys?.delete("Mouse1"); } catch {}
+            try { inp.pressed?.delete("Mouse1"); } catch {}
+            try {
+                const fireCodes = inp._codes?.("fire");
+                if (Array.isArray(fireCodes)) {
+                    for (const c of fireCodes) {
+                        if (c && typeof c === "string") {
+                            inp.keys?.delete(c);
+                            inp.pressed?.delete(c);
+                        }
+                    }
+                }
+            } catch {}
+        }
+    }
+}
+
+function triggerbotReset() {
+    triggerbotReleaseFire();
+    triggerbotAcquiredTime = 0;
+    triggerbotCurrentTargetBot = null;
+    triggerbotTargetSpreadX = 0;
+    triggerbotTargetSpreadY = 0;
+    if (triggerbotPendingTimeout) {
+        clearTimeout(triggerbotPendingTimeout);
+        triggerbotPendingTimeout = null;
+    }
+}
+
+// Autonomous Triggerbot: Automatically fires when target intersection conditions are met
 function triggerbotUpdate(now) {
     const p = game?.player;
-    if (!p?.alive || game.state !== "playing") return;
-
-    const wep = game?.weapons;
-    if (!wep || wep.reloading || !wep.def) return;
-
-    const wepDef = wep.def();
-    if (!wepDef || wepDef.class === "knife" || wepDef.class === "grenade" || wepDef.class === "c4") return;
-
-    const wepState = wep.state?.();
-    if (wepState && wepState.ammo <= 0) return;
-
-    // Check rate of fire / cooldown
-    if (game.time < (wep.nextFire || 0)) return;
-
-    const combatCfg = getActiveCombatConfig(wepDef);
-    if (!combatCfg.triggerbot) return;
-
-    const allowedHitboxes = (combatCfg.triggerHitboxes || []).map(h => h === "body" ? "torso" : h);
-    if (!allowedHitboxes.length) return;
-
-    // Evaluate what the crosshair is currently aiming at
-    const chInfo = getCrosshairDamage(wepDef);
-    if (!chInfo || !chInfo.hit || !chInfo.bot) return;
-
-    // Map hit region to selectable hitbox categories
-    const hitRegion = (chInfo.region || "chest").toLowerCase();
-    const normalizedRegion = hitRegion.includes("head") ? "head" :
-                             hitRegion.includes("neck") ? "neck" :
-                             (hitRegion.includes("arm") || hitRegion.includes("hand")) ? "arms" :
-                             (hitRegion.includes("leg") || hitRegion.includes("thigh") || hitRegion.includes("shin") || hitRegion.includes("foot")) ? "legs" : "torso";
-
-    if (!allowedHitboxes.includes(normalizedRegion)) return;
-
-    // Autowall & Min Damage check
-    if (chInfo.isWallbang) {
-        if (!combatCfg.wallbang) return; // Do not trigger through walls if Autowall is off
-        const chMinDmg = combatCfg.crosshairMinDmg !== undefined ? combatCfg.crosshairMinDmg : (combatCfg.minDmg ?? 10);
-        if (chInfo.damage < chMinDmg) return; // Do not trigger if damage is below Crosshair Min Damage
+    if (!p?.alive || game.state !== "playing") {
+        triggerbotReset();
+        return;
     }
 
-    // Fire!
-    wep._pull = true;
-    wep.fire();
+    const wep = game?.weapons;
+    if (!wep || wep.reloading || !wep.def) {
+        triggerbotReset();
+        return;
+    }
+
+    const wepDef = wep.def();
+    if (!wepDef || wepDef.class === "knife" || wepDef.class === "grenade" || wepDef.class === "c4") {
+        triggerbotReset();
+        return;
+    }
+
+    const wepState = wep.state?.();
+    if (wepState && wepState.ammo <= 0) {
+        triggerbotReset();
+        return;
+    }
+
+    const combatCfg = getActiveCombatConfig(wepDef);
+    if (!combatCfg.triggerbot) {
+        triggerbotReset();
+        return;
+    }
+
+    const allowedHitboxes = (combatCfg.triggerHitboxes || []).map(h => h === "body" ? "torso" : h);
+    if (!allowedHitboxes.length) {
+        triggerbotReset();
+        return;
+    }
+
+    // Evaluate what the crosshair & inaccuracy cone are aiming at
+    const chInfo = getCrosshairDamage(wepDef);
+    if (!chInfo) {
+        triggerbotReset();
+        return;
+    }
+
+    const normalizeHitRegion = (r) => {
+        const reg = (r || "chest").toLowerCase();
+        return reg.includes("head") ? "head" :
+               reg.includes("neck") ? "neck" :
+               (reg.includes("arm") || reg.includes("hand")) ? "arms" :
+               (reg.includes("leg") || reg.includes("thigh") || reg.includes("shin") || reg.includes("foot")) ? "legs" : "torso";
+    };
+
+    const triggerType = combatCfg.triggerType || "on-crosshair";
+    const isPossibility = triggerType === "on-possibility";
+
+    let targetHit = false;
+    let targetBot = null;
+    let targetRegion = null;
+    let targetDamage = 0;
+    let targetIsWallbang = false;
+    let targetSpreadX = 0;
+    let targetSpreadY = 0;
+
+    if (isPossibility) {
+        // on-possibility: shoots whenever the predicted bullet trajectory hits the target bone/hitbox
+        // 1. First priority: direct crosshair center hit
+        if (chInfo.centerHit && chInfo.centerBot && allowedHitboxes.includes(normalizeHitRegion(chInfo.centerRegion))) {
+            targetHit = true;
+            targetBot = chInfo.centerBot;
+            targetRegion = chInfo.centerRegion;
+            targetDamage = chInfo.centerDamage;
+            targetIsWallbang = chInfo.centerIsWallbang;
+            targetSpreadX = 0;
+            targetSpreadY = 0;
+        } else if (chInfo.sampleHits && chInfo.sampleHits.length) {
+            // 2. Sample rays in the predicted spread cone that hit allowed hitboxes
+            for (const sHit of chInfo.sampleHits) {
+                const norm = normalizeHitRegion(sHit.region);
+                if (allowedHitboxes.includes(norm)) {
+                    targetHit = true;
+                    targetBot = sHit.bot;
+                    targetRegion = sHit.region;
+                    targetDamage = sHit.damage;
+                    targetIsWallbang = sHit.isWallbang;
+                    targetSpreadX = sHit.sx || 0;
+                    targetSpreadY = sHit.sy || 0;
+                    break;
+                }
+            }
+        }
+    } else {
+        // on-crosshair: strictly shoots when the direct crosshair center is over the target
+        if (chInfo.centerHit && chInfo.centerBot) {
+            const norm = normalizeHitRegion(chInfo.centerRegion);
+            if (allowedHitboxes.includes(norm)) {
+                targetHit = true;
+                targetBot = chInfo.centerBot;
+                targetRegion = chInfo.centerRegion;
+                targetDamage = chInfo.centerDamage;
+                targetIsWallbang = chInfo.centerIsWallbang;
+                targetSpreadX = 0;
+                targetSpreadY = 0;
+            }
+        }
+    }
+
+    if (!targetHit || !targetBot) {
+        triggerbotReset();
+        return;
+    }
+
+    // Autowall & Min Damage check
+    if (targetIsWallbang) {
+        if (!combatCfg.wallbang && !state.wallPenetration) {
+            triggerbotReset();
+            return;
+        }
+        const chMinDmg = combatCfg.crosshairMinDmg !== undefined ? combatCfg.crosshairMinDmg : (combatCfg.minDmg ?? 10);
+        if (!state.wallPenetration && targetDamage < chMinDmg) {
+            triggerbotReset();
+            return;
+        }
+    }
+
+    // Configurable Triggerbot Reaction Delay (0ms / Off = instant firing)
+    const delayMs = combatCfg.triggerDelay !== undefined ? combatCfg.triggerDelay : (state.triggerDelay || 0);
+    if (delayMs > 0) {
+        const curMs = performance.now();
+        if (!triggerbotAcquiredTime) {
+            triggerbotAcquiredTime = curMs;
+            return;
+        }
+        if (curMs - triggerbotAcquiredTime < delayMs) {
+            return; // Waiting for delay interval
+        }
+    }
+
+    // Firing Mode Check: tap (taps only), spray (hold down m1/spam), dynamic (smart tap vs spray)
+    let mode = combatCfg.triggerMode || "dynamic";
+    const wepName = (wepDef?.name || wepDef?.id || "").toUpperCase();
+    const isFullAuto = !!(wepDef?.auto || wepDef?.kx7?.fullAuto);
+    const isTapGun = wepName.includes("DEAGLE") || wepName.includes("R8") ||
+                     wepName.includes("AWP") || wepName.includes("SSG") ||
+                     wepName.includes("NOVA") || wepName.includes("MAG7") || wepName.includes("SAWED") ||
+                     (wepDef?.class === "sniper" && !isFullAuto) ||
+                     ((wepDef?.kx7?.recoverStand || wepDef?.kx7?.recoverStandFinal || 0) > 0.6);
+
+    if (mode === "dynamic") {
+        mode = isTapGun ? "tap" : "spray";
+    }
+
+    // In Tap Fire mode: if still hovering over the same target, enforce accuracy reset before tapping again
+    if (mode === "tap" && triggerbotLastFiredBot === targetBot) {
+        const wepRecovery = wepDef?.kx7?.recoverStand || wepDef?.kx7?.recoverStandFinal ||
+                            (wepDef?.id === "deagle" || wepDef?.name === "DEAGLE" ? 0.81 : 0.45);
+        const timeSinceShot = game.time - (wep.lastShotT || triggerbotLastFiredTime || 0);
+        const penalty = Math.abs(wep.acc?.penalty || 0);
+        const isRecovered = timeSinceShot >= wepRecovery && penalty <= 0.005;
+
+        if (!isRecovered) {
+            triggerbotReleaseFire();
+            const waitRemaining = Math.max(0.01, wepRecovery - timeSinceShot);
+            if (!triggerbotPendingTimeout) {
+                triggerbotPendingTimeout = setTimeout(() => {
+                    triggerbotPendingTimeout = null;
+                    try { triggerbotUpdate(performance.now()); } catch {}
+                }, Math.max(1, Math.min(1000, Math.ceil(waitRemaining * 1000))));
+            }
+            return;
+        }
+    }
+
+    // Weapon Fire Rate Cooldown
+    const cooldownRemaining = (wep.nextFire || 0) - game.time;
+
+    // For semi-automatic weapons or tap mode: if weapon is still cooling down, release input and wait
+    if ((mode === "tap" || !isFullAuto) && cooldownRemaining > 0.005) {
+        triggerbotReleaseFire();
+        if (!triggerbotPendingTimeout) {
+            triggerbotPendingTimeout = setTimeout(() => {
+                triggerbotPendingTimeout = null;
+                try { triggerbotUpdate(performance.now()); } catch {}
+            }, Math.max(1, Math.min(100, Math.ceil(cooldownRemaining * 1000))));
+        }
+        return;
+    }
+
+    // Clear any pending timeout
+    if (triggerbotPendingTimeout) {
+        clearTimeout(triggerbotPendingTimeout);
+        triggerbotPendingTimeout = null;
+    }
+
+    // Reset acquisition timer for next cycle
+    triggerbotAcquiredTime = 0;
+
+    // Set predicted trajectory and active target for game.playerShoot
+    triggerbotTargetSpreadX = targetSpreadX;
+    triggerbotTargetSpreadY = targetSpreadY;
+    triggerbotCurrentTargetBot = targetBot;
+
+    // Send keystrokes / mouse input instead of calling fire directly
+    triggerbotPressFire();
 }
+
+// Zero-latency mousemove hook: triggers the instant the crosshair enters the hitbox between frames
+window.addEventListener("mousemove", () => {
+    try { triggerbotUpdate(performance.now()); } catch {}
+}, { passive: true });
 
 function movementUpdate(dt) {
 
@@ -8542,6 +9213,8 @@ const combatOverrideToggle = menu.querySelector("#sm-combat-override-toggle");
 const combatOverrideLabel = menu.querySelector("#sm-combat-override-label");
 const combatConfigCard = menu.querySelector("#sm-combat-config-card");
 const combatSilentInput = menu.querySelector("#sm-combat-silent");
+const combatFovInput = menu.querySelector("#sm-combat-fov");
+const combatFovCircleInput = menu.querySelector("#sm-combat-fov-circle");
 const combatNoSpreadInput = menu.querySelector("#sm-combat-nospread");
 const combatWallbangInput = menu.querySelector("#sm-combat-wallbang");
 const combatMinDmgInput = menu.querySelector("#sm-combat-mindmg") || menu.querySelector("#sm-combat-wbmax");
@@ -8552,6 +9225,9 @@ const hitboxMenuBtn = menu.querySelector("#sm-hitbox-menu-btn");
 const hitboxBtnTxt = menu.querySelector("#sm-hitbox-btn-txt");
 
 const combatTriggerbotInput = menu.querySelector("#sm-combat-triggerbot");
+const combatTriggerTypeSelect = menu.querySelector("#sm-triggerbot-type");
+const combatTriggerDelayInput = menu.querySelector("#sm-triggerbot-delay");
+const combatTriggerModeSelect = menu.querySelector("#sm-triggerbot-mode");
 const triggerbotMenuBtn = menu.querySelector("#sm-triggerbot-menu-btn");
 const triggerbotBtnTxt = menu.querySelector("#sm-triggerbot-btn-txt");
 
@@ -8860,13 +9536,42 @@ function initCombatWeaponOptions() {
 }
 initCombatWeaponOptions();
 
+function syncSilentAimSubRow() {
+    const silentActive = combatSilentInput ? combatSilentInput.checked : false;
+    const fovRow = menu.querySelector("#sm-silent-fov-row");
+    const circleRow = menu.querySelector("#sm-silent-fov-circle-row");
+    if (fovRow) {
+        fovRow.classList.toggle("sub-visible", silentActive);
+        fovRow.classList.toggle("sub-hidden", !silentActive);
+    }
+    if (circleRow) {
+        circleRow.classList.toggle("sub-visible", silentActive);
+        circleRow.classList.toggle("sub-hidden", !silentActive);
+    }
+}
+
 // Synchronizes the inputs to display either Global, Category override, or Weapon override settings
 function syncTriggerbotSubRow() {
     const tbActive = combatTriggerbotInput ? combatTriggerbotInput.checked : false;
-    const row = menu.querySelector("#sm-triggerbot-hitbox-row");
-    if (row) {
-        row.classList.toggle("sub-visible", tbActive);
-        row.classList.toggle("sub-hidden", !tbActive);
+    const typeRow = menu.querySelector("#sm-triggerbot-type-row");
+    const hbRow = menu.querySelector("#sm-triggerbot-hitbox-row");
+    const delayRow = menu.querySelector("#sm-triggerbot-delay-row");
+    const modeRow = menu.querySelector("#sm-triggerbot-mode-row");
+    if (typeRow) {
+        typeRow.classList.toggle("sub-visible", tbActive);
+        typeRow.classList.toggle("sub-hidden", !tbActive);
+    }
+    if (hbRow) {
+        hbRow.classList.toggle("sub-visible", tbActive);
+        hbRow.classList.toggle("sub-hidden", !tbActive);
+    }
+    if (delayRow) {
+        delayRow.classList.toggle("sub-visible", tbActive);
+        delayRow.classList.toggle("sub-hidden", !tbActive);
+    }
+    if (modeRow) {
+        modeRow.classList.toggle("sub-visible", tbActive);
+        modeRow.classList.toggle("sub-hidden", !tbActive);
     }
 }
 
@@ -8914,8 +9619,19 @@ function syncCombatUI() {
         if (combatOverrideCard) combatOverrideCard.style.display = "none";
 
         if (combatSilentInput) combatSilentInput.checked = !!state.silentAim;
+        if (combatFovInput) {
+            combatFovInput.value = state.silentFov !== undefined ? state.silentFov : 180;
+            paintRange(combatFovInput);
+        }
+        if (combatFovCircleInput) combatFovCircleInput.checked = !!state.fovCircle;
         if (combatNoSpreadInput) combatNoSpreadInput.checked = !!state.noSpread;
         if (combatTriggerbotInput) combatTriggerbotInput.checked = !!state.triggerbot;
+        if (combatTriggerTypeSelect) combatTriggerTypeSelect.value = state.triggerType || "on-crosshair";
+        if (combatTriggerDelayInput) {
+            combatTriggerDelayInput.value = state.triggerDelay !== undefined ? state.triggerDelay : 0;
+            paintRange(combatTriggerDelayInput);
+        }
+        if (combatTriggerModeSelect) combatTriggerModeSelect.value = state.triggerMode || "dynamic";
         if (combatWallbangInput) combatWallbangInput.checked = !!state.wallbang;
         if (combatMinDmgInput) {
             combatMinDmgInput.value = state.minDmg !== undefined ? state.minDmg : 10;
@@ -8946,8 +9662,19 @@ function syncCombatUI() {
 
         // Populate inputs with category config if overridden, or inherit from global
         if (combatSilentInput) combatSilentInput.checked = isOverridden ? !!catData.silentAim : !!state.silentAim;
+        if (combatFovInput) {
+            combatFovInput.value = isOverridden ? (catData.silentFov ?? state.silentFov ?? 180) : (state.silentFov ?? 180);
+            paintRange(combatFovInput);
+        }
+        if (combatFovCircleInput) combatFovCircleInput.checked = isOverridden ? !!catData.fovCircle : !!state.fovCircle;
         if (combatNoSpreadInput) combatNoSpreadInput.checked = isOverridden ? !!catData.noSpread : !!state.noSpread;
         if (combatTriggerbotInput) combatTriggerbotInput.checked = isOverridden ? !!catData.triggerbot : !!state.triggerbot;
+        if (combatTriggerTypeSelect) combatTriggerTypeSelect.value = isOverridden ? (catData.triggerType ?? state.triggerType ?? "on-crosshair") : (state.triggerType ?? "on-crosshair");
+        if (combatTriggerDelayInput) {
+            combatTriggerDelayInput.value = isOverridden ? (catData.triggerDelay ?? state.triggerDelay ?? 0) : (state.triggerDelay ?? 0);
+            paintRange(combatTriggerDelayInput);
+        }
+        if (combatTriggerModeSelect) combatTriggerModeSelect.value = isOverridden ? (catData.triggerMode ?? state.triggerMode ?? "dynamic") : (state.triggerMode ?? "dynamic");
         if (combatWallbangInput) combatWallbangInput.checked = isOverridden ? !!catData.wallbang : !!state.wallbang;
         if (combatMinDmgInput) {
             combatMinDmgInput.value = isOverridden ? (catData.minDmg ?? state.minDmg ?? 10) : (state.minDmg ?? 10);
@@ -8979,8 +9706,19 @@ function syncCombatUI() {
         // If not overridden, inherit from Category or Global
         const effectiveConfig = getActiveCombatConfig({ name: wepKey });
         if (combatSilentInput) combatSilentInput.checked = isOverridden ? !!wepData.silentAim : effectiveConfig.silentAim;
+        if (combatFovInput) {
+            combatFovInput.value = isOverridden ? (wepData.silentFov ?? effectiveConfig.silentFov ?? 180) : (effectiveConfig.silentFov ?? 180);
+            paintRange(combatFovInput);
+        }
+        if (combatFovCircleInput) combatFovCircleInput.checked = isOverridden ? !!wepData.fovCircle : !!effectiveConfig.fovCircle;
         if (combatNoSpreadInput) combatNoSpreadInput.checked = isOverridden ? !!wepData.noSpread : effectiveConfig.noSpread;
         if (combatTriggerbotInput) combatTriggerbotInput.checked = isOverridden ? !!wepData.triggerbot : effectiveConfig.triggerbot;
+        if (combatTriggerTypeSelect) combatTriggerTypeSelect.value = isOverridden ? (wepData.triggerType ?? effectiveConfig.triggerType ?? "on-crosshair") : (effectiveConfig.triggerType ?? "on-crosshair");
+        if (combatTriggerDelayInput) {
+            combatTriggerDelayInput.value = isOverridden ? (wepData.triggerDelay ?? effectiveConfig.triggerDelay ?? 0) : (effectiveConfig.triggerDelay ?? 0);
+            paintRange(combatTriggerDelayInput);
+        }
+        if (combatTriggerModeSelect) combatTriggerModeSelect.value = isOverridden ? (wepData.triggerMode ?? effectiveConfig.triggerMode ?? "dynamic") : (effectiveConfig.triggerMode ?? "dynamic");
         if (combatWallbangInput) combatWallbangInput.checked = isOverridden ? !!wepData.wallbang : effectiveConfig.wallbang;
         if (combatMinDmgInput) {
             combatMinDmgInput.value = isOverridden ? (wepData.minDmg ?? effectiveConfig.minDmg ?? 10) : (effectiveConfig.minDmg ?? 10);
@@ -8998,6 +9736,7 @@ function syncCombatUI() {
             combatConfigCard.style.pointerEvents = isOverridden ? "auto" : "none";
         }
     }
+    syncSilentAimSubRow();
     syncAutowallSubRow();
     syncTriggerbotSubRow();
 }
@@ -9042,6 +9781,9 @@ combatOverrideToggle?.addEventListener("change", () => {
                 minDmg: state.minDmg ?? 10,
                 aimHitboxes: [...(state.aimHitboxes || ["head"])],
                 triggerbot: state.triggerbot,
+                triggerType: state.triggerType || "on-crosshair",
+                triggerDelay: state.triggerDelay || 0,
+                triggerMode: state.triggerMode || "dynamic",
                 triggerHitboxes: [...(state.triggerHitboxes || ["head", "neck", "torso"])]
             };
         } else {
@@ -9060,6 +9802,9 @@ combatOverrideToggle?.addEventListener("change", () => {
                 minDmg: currentActive.minDmg ?? 10,
                 aimHitboxes: [...(currentActive.aimHitboxes || ["head"])],
                 triggerbot: currentActive.triggerbot,
+                triggerType: currentActive.triggerType || "on-crosshair",
+                triggerDelay: currentActive.triggerDelay || 0,
+                triggerMode: currentActive.triggerMode || "dynamic",
                 triggerHitboxes: [...(currentActive.triggerHitboxes || ["head", "neck", "torso"])]
             };
         } else {
@@ -9088,6 +9833,9 @@ function updateActiveCombatFeature(key, val) {
                 minDmg: state.minDmg ?? 10,
                 aimHitboxes: [...(state.aimHitboxes || ["head"])],
                 triggerbot: state.triggerbot,
+                triggerType: state.triggerType || "on-crosshair",
+                triggerDelay: state.triggerDelay || 0,
+                triggerMode: state.triggerMode || "dynamic",
                 triggerHitboxes: [...(state.triggerHitboxes || ["head", "neck", "torso"])]
             };
         }
@@ -9105,6 +9853,9 @@ function updateActiveCombatFeature(key, val) {
                 minDmg: currentActive.minDmg ?? 10,
                 aimHitboxes: [...(currentActive.aimHitboxes || ["head"])],
                 triggerbot: currentActive.triggerbot,
+                triggerType: currentActive.triggerType || "on-crosshair",
+                triggerDelay: currentActive.triggerDelay || 0,
+                triggerMode: currentActive.triggerMode || "dynamic",
                 triggerHitboxes: [...(currentActive.triggerHitboxes || ["head", "neck", "torso"])]
             };
         }
@@ -9113,11 +9864,31 @@ function updateActiveCombatFeature(key, val) {
     save();
 }
 
-combatSilentInput?.addEventListener("change", () => updateActiveCombatFeature("silentAim", combatSilentInput.checked));
+combatSilentInput?.addEventListener("change", () => {
+    updateActiveCombatFeature("silentAim", combatSilentInput.checked);
+    syncSilentAimSubRow();
+});
+combatFovInput?.addEventListener("input", () => {
+    updateActiveCombatFeature("silentFov", parseInt(combatFovInput.value) || 0);
+    paintRange(combatFovInput);
+});
+combatFovCircleInput?.addEventListener("change", () => {
+    updateActiveCombatFeature("fovCircle", combatFovCircleInput.checked);
+});
 combatNoSpreadInput?.addEventListener("change", () => updateActiveCombatFeature("noSpread", combatNoSpreadInput.checked));
 combatTriggerbotInput?.addEventListener("change", () => {
     updateActiveCombatFeature("triggerbot", combatTriggerbotInput.checked);
     syncTriggerbotSubRow();
+});
+combatTriggerTypeSelect?.addEventListener("change", () => {
+    updateActiveCombatFeature("triggerType", combatTriggerTypeSelect.value);
+});
+combatTriggerDelayInput?.addEventListener("input", () => {
+    updateActiveCombatFeature("triggerDelay", parseInt(combatTriggerDelayInput.value) || 0);
+    paintRange(combatTriggerDelayInput);
+});
+combatTriggerModeSelect?.addEventListener("change", () => {
+    updateActiveCombatFeature("triggerMode", combatTriggerModeSelect.value);
 });
 combatWallbangInput?.addEventListener("change", () => {
     updateActiveCombatFeature("wallbang", combatWallbangInput.checked);
@@ -10403,10 +11174,14 @@ function drawOverlay(dt) {
         state.dbgJoints ||
         state.dbgTracers;
 
+    const activeCombatCfg = getActiveCombatConfig?.() || {};
+    const hasFovCircle = !!activeCombatCfg.silentAim && !!activeCombatCfg.fovCircle;
+
     const need =
         state.rain ||
         state.esp ||
         hasDebug ||
+        hasFovCircle ||
         fxEvents.length > 0;
 
     if (!need) {
@@ -10434,9 +11209,43 @@ function drawOverlay(dt) {
 
     if (state.esp) drawEsp();
 
+    if (hasFovCircle) drawFovCircle(activeCombatCfg);
+
     if (hasDebug) drawHitboxDebug();
 
     drawFx(nowT);
+}
+
+function drawFovCircle(combatCfg) {
+    const p = game?.player;
+    if (!p?.alive || game.state !== "playing") return;
+
+    const fovDeg = combatCfg?.silentFov !== undefined ? combatCfg.silentFov : (state.silentFov ?? 180);
+    if (fovDeg <= 0 || fovDeg >= 89) return;
+
+    const cam = game?.camera;
+    const m11 = cam?.projectionMatrix?.elements?.[5] || (1 / Math.tan(((cam?.fov || 60) * Math.PI) / 360));
+    const focalLen = (window.innerHeight / 2) * m11;
+    const radius = focalLen * Math.tan((fovDeg * Math.PI) / 180);
+
+    if (!Number.isFinite(radius) || radius <= 0) return;
+
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(10, 132, 255, 0.55)";
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = "rgba(10, 132, 255, 0.12)";
+    ctx.stroke();
+    ctx.restore();
 }
 
 function vignetteUpdate() {
@@ -10860,6 +11669,31 @@ function loop(now) {
 
     lastTime = now;
 
+    try { hookWeaponsProto(); } catch {}
+    if (!bulletPathHooked && game?._bulletPath) {
+        try { hookBulletPath(game._bulletPath); } catch {}
+    }
+    if (state.noFreezeTime && game && game.frozen) {
+        realFrozen = false;
+    }
+    if (state.infiniteAmmo && game?.weapons) {
+        const wep = game.weapons;
+        const st = wep.state?.();
+        const def = wep.def?.();
+        if (st && def && st.ammo < def.mag) {
+            st.ammo = def.mag;
+            st.reserve = 999;
+            game.hud?.updateWeapon?.();
+        }
+    }
+    if (state.customFireRate && state.customFireDelay !== undefined) {
+        const delaySec = Math.max(0.005, (state.customFireDelay || 0) / 1000);
+        const wep = game?.weapons;
+        if (wep && wep.nextFire && (wep.nextFire - game.time > delaySec + 0.1)) {
+            wep.nextFire = Math.max(game.time, (wep.lastShotT || game.time) + delaySec);
+        }
+    }
+
     try { movementUpdate(dt); } catch {}
     try { triggerbotUpdate(now); } catch {}
     try { whiteUpdate(now); } catch {}
@@ -10956,6 +11790,27 @@ function destroy() {
 
     try { game.renderer.render = originalRender; } catch {}
     try { game.playerShoot = originalPlayerShoot; } catch {}
+    try {
+        delete game.frozen;
+        game.frozen = realFrozen;
+    } catch {}
+    if (weaponsProtoRef) {
+        try {
+            if (origWeaponsUpdate) weaponsProtoRef.update = origWeaponsUpdate;
+            if (origWeaponsCycle) weaponsProtoRef.cycleTime = origWeaponsCycle;
+            if (origWeaponsFire) weaponsProtoRef.fire = origWeaponsFire;
+            if (origWeaponsStartReload) weaponsProtoRef.startReload = origWeaponsStartReload;
+            if (origWeaponsDef) weaponsProtoRef.def = origWeaponsDef;
+            delete weaponsProtoRef._phaseHooked;
+        } catch {}
+    }
+    if (bulletPathProtoRef) {
+        try {
+            if (origBulletTrace) bulletPathProtoRef.trace = origBulletTrace;
+            if (origBulletDamage) bulletPathProtoRef._damage = origBulletDamage;
+            delete bulletPathProtoRef._phasePenHooked;
+        } catch {}
+    }
     try { restoreWhite(); } catch {}
     try { game.renderer.domElement.style.transform = ""; } catch {}
     try { restoreChams(); } catch {}
