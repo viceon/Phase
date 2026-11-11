@@ -3080,7 +3080,6 @@ menu.innerHTML = `
 </div>
 
 <div class="page" data-page="recorder">
-<div class="sec">Movement Recorder &amp; Playback</div>
 <div class="card" style="padding: 12px 14px;">
     <div class="note" style="margin-bottom: 10px;">Record exact movement runs with physics cross-checking and deterministic alignment. Playback applies smooth drift correction and jump/surf checkpoint clamping.</div>
     <div style="display: flex; gap: 8px; margin-bottom: 10px;">
@@ -3101,9 +3100,14 @@ menu.innerHTML = `
     </div>
 </div>
 
-<div class="sec" style="display: flex; justify-content: space-between; align-items: center;">
-    <span>Loaded Map Routes (<span id="sm-rec-routes-count">0</span>)</span>
-    <span style="font-size: 10.5px; color: #94a3b8;">Auto-detects closest starting point</span>
+<div class="card" style="padding: 10px 14px; max-height: 220px; overflow-y: auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 11.5px; font-weight: 600; color: var(--label-secondary);">
+        <span>Loaded Map Routes (<span id="sm-rec-routes-count">0</span>)</span>
+        <span style="font-size: 10px; font-weight: 400; color: #64748b;">Auto-detects closest starting point</span>
+    </div>
+    <div id="sm-rec-routes-list" style="display: flex; flex-direction: column; gap: 6px;">
+        <div style="font-size: 11.5px; color: #64748b; font-style: italic; text-align: center; padding: 12px 0;">No saved routes yet. Record a line and save it above!</div>
+    </div>
 </div>
 
 <!-- Embedded Route Macro Editor Card -->
@@ -3155,13 +3159,6 @@ menu.innerHTML = `
     </div>
 </div>
 
-<div class="card" style="padding: 10px 14px; max-height: 220px; overflow-y: auto;">
-    <div id="sm-rec-routes-list" style="display: flex; flex-direction: column; gap: 6px;">
-        <div style="font-size: 11.5px; color: #64748b; font-style: italic; text-align: center; padding: 12px 0;">No saved routes yet. Record a line and save it above!</div>
-    </div>
-</div>
-
-<div class="sec">Route Playback &amp; Proximity Triggers</div>
 <div class="card">
     <label>Render All Loaded Routes <input data-bool="recRenderAllRoutes" type="checkbox"></label>
     <label>Only Near Proximity <input data-bool="recProximityFade" type="checkbox"></label>
@@ -3171,16 +3168,8 @@ menu.innerHTML = `
     <label>Physics Cross-Check Snapping <input data-bool="recSmoothSnap" type="checkbox"></label>
     <label>Loop Active Playback <input data-bool="recLoop" type="checkbox"></label>
     <label>Shoot Lock During Replay <input data-bool="shootLock" type="checkbox"></label>
-</div>
-
-<div class="sec">Recording Physics &amp; Slowdown</div>
-<div class="card">
     <label>Recording Speed Multiplier <input data-range="recSlowdown" type="range" min="0.1" max="1.0" step="0.05" value="1.0"></label>
-    <div style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Slows down player movement/physics while recording for pixel-perfect precision runs. Plays back at normal speed!</div>
-</div>
-
-<div class="sec">Replay &amp; Ghost Visuals</div>
-<div class="card">
+    <div class="note">Slows down player movement/physics while recording for pixel-perfect precision runs. Plays back at normal speed!</div>
     <label>Ghost Silhouette <input data-bool="recGhost" type="checkbox"></label>
     <label>Ghost Color <input data-color="recGhostColor" type="color" value="#00f0ff"></label>
     <label>Path Breadcrumbs <input data-bool="recShowPath" type="checkbox"></label>
@@ -3214,8 +3203,7 @@ menu.innerHTML = `
     <select id="sm-combat-wep-select" style="width: 150px;"></select>
 </div>
 
-<!-- Scope Header & Override Toggle -->
-<div class="sec" id="sm-combat-sec-title">Global Settings</div>
+<!-- Scope Override Toggle Card -->
 <div class="card" id="sm-combat-override-card" style="display: none; margin-bottom: 10px;">
     <label><span id="sm-combat-override-label">Override Global Settings</span> <input id="sm-combat-override-toggle" type="checkbox"></label>
 </div>
@@ -3245,7 +3233,6 @@ menu.innerHTML = `
 </div>
 
 <div class="page" data-page="esp">
-<div class="sec">Heads-Up Overlays</div>
 <div class="card">
 <label>Enable ESP <input data-bool="esp" type="checkbox"></label>
 <label>Bounding Boxes <input data-bool="espBox" type="checkbox"></label>
@@ -3253,33 +3240,23 @@ menu.innerHTML = `
 <label>Health Indicators <input data-bool="espHealth" type="checkbox"></label>
 <label>Player Names <input data-bool="espName" type="checkbox"></label>
 <label>Overlay Tint <input data-color="espColor" type="color"></label>
-</div>
-<div class="sec">Model Occlusion</div>
-<div class="card">
-<div class="note">Renders player models through solid geometry with a custom material tint.</div>
+<div class="note" style="margin-top: 6px;">Renders player models through solid geometry with a custom material tint.</div>
 <label>Chams Through Walls <input data-bool="chams" type="checkbox"></label>
 <label>Material Tint <input data-color="chamsColor" type="color"></label>
 </div>
 </div>
 
 <div class="page" data-page="fx">
-<div class="sec">Visual Feedback</div>
 <div class="card">
 <label>Enable Effects <input data-bool="fxOn" type="checkbox"></label>
 <label>Effect Style <select id="sm-fx-style"></select></label>
 <label>Screen Shake <input data-bool="shake" type="checkbox"></label>
 <label>Accent Color <input data-color="fxColor" type="color"></label>
-</div>
-<div class="seg"><button id="sm-fx-cycle">Cycle Style</button><button id="sm-fx-test">Preview Effect</button></div>
-<div class="sec">Triggers</div>
-<div class="card">
+<div class="seg" style="margin: 6px 0;"><button id="sm-fx-cycle">Cycle Style</button><button id="sm-fx-test">Preview Effect</button></div>
 <label>On Bunny Hop <input data-bool="fxBhop" type="checkbox"></label>
 <label>On Pixel Surf <input data-bool="fxSurf" type="checkbox"></label>
 <label>On Jump Bug <input data-bool="fxJB" type="checkbox"></label>
 <label>On Edge Bug <input data-bool="fxEB" type="checkbox"></label>
-</div>
-<div class="sec">Spatial Audio</div>
-<div class="card">
 <label>Sound Effects <input data-bool="fxSound" type="checkbox"></label>
 <label>Tone Profile <span class="ctl"><select id="sm-fx-pack"></select><button class="xbtn" id="sm-fx-play">Play</button></span></label>
 <label>Output Volume <input data-range="fxVol" type="range" min=".02" max="1" step=".02"></label>
@@ -3287,25 +3264,15 @@ menu.innerHTML = `
 </div>
 
 <div class="page" data-page="visuals">
-<div class="sec">Viewmodel</div>
 <div class="card">
 <label>Pure White Viewmodel <input data-bool="whiteView" type="checkbox"></label>
-</div>
-<div class="sec">Skybox</div>
-<div class="card">
-<div class="note">Replaces the sky with a flat color and hides sky domes. Fog blend yields to this while active.</div>
+<div class="note" style="margin-top: 4px;">Replaces the sky with a flat color and hides sky domes. Fog blend yields to this while active.</div>
 <label>Sky Override <select id="sm-sky"></select></label>
 <label>Custom Sky Color <input data-color="skyColor" type="color"></label>
-</div>
-<div class="sec">Atmosphere &amp; Fog</div>
-<div class="card">
 <label>Atmospheric Fog <input data-bool="fog" type="checkbox"></label>
 <label>Blend With Skybox <input data-bool="fogSky" type="checkbox"></label>
 <label>Fog Tint <input data-color="fogColor" type="color"></label>
 <label>Fog Density <input data-range="fogDensity" type="range" min=".002" max=".08" step=".001"></label>
-</div>
-<div class="sec">Weather &amp; Camera</div>
-<div class="card">
 <label>Precipitation (Rain) <input data-bool="rain" type="checkbox"></label>
 <label>Intensity <input data-range="rainAmount" type="range" min="5" max="100" step="1"></label>
 <label>Wind Angle <input data-range="rainWind" type="range" min="-.8" max=".8" step=".05"></label>
@@ -3315,7 +3282,6 @@ menu.innerHTML = `
 </div>
 
 <div class="page" data-page="misc">
-<div class="sec">Clantag</div>
 <div class="card">
 <label>Enable Clantag <input data-bool="clantag" type="checkbox"></label>
 <label>Tag Text <input data-text="clantagText" type="text" placeholder="mrroaw :3" maxlength="32" style="width: 140px; text-align: right;"></label>
@@ -3337,18 +3303,11 @@ menu.innerHTML = `
 </select>
 </label>
 <label id="sm-clantag-speed-row">Speed (ms) <input data-range="clantagSpeed" type="range" min="100" max="1000" step="25"></label>
-</div>
-
-<div class="sec">Dynamic Island HUD</div>
-<div class="card">
 <label>Speedometer (u/s) <input data-bool="speedometer" type="checkbox"></label>
 <label>Motion Badges <input data-bool="motionHud" type="checkbox"></label>
 <label>Velocity Scale <input data-range="speedScale" type="range" min="20" max="80" step=".5"></label>
 <label>Pill Background <input data-range="hudBg" type="range" min="0" max=".8" step=".02"></label>
 <label>Text Opacity <input data-range="hudText" type="range" min=".3" max="1" step=".05"></label>
-</div>
-<div class="sec">Input Display</div>
-<div class="card">
 <label>Show Key &amp; Mouse Display <input data-bool="keysOn" type="checkbox"></label>
 <label id="sm-keys-modules-row">Display Elements <button type="button" id="sm-keys-menu-btn"><span id="sm-keys-btn-txt">6 Active</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
 <label>Overall Opacity <input data-range="keysOpacity" type="range" min=".1" max="1" step=".05"></label>
@@ -3357,12 +3316,8 @@ menu.innerHTML = `
 <label>Pressed Color <input data-color="keysColor" type="color"></label>
 <label>Distance From Left <input data-range="keysX" type="range" min="0" max="700" step="2"></label>
 <label>Distance From Bottom <input data-range="keysY" type="range" min="0" max="700" step="2"></label>
-</div>
-
-<div class="sec">System</div>
-<div class="card" style="padding: 10px 14px;">
 <label>Glass Blur (uses more GPU) <input data-bool="glassBlur" type="checkbox"></label>
-<button class="danger warning-btn" id="sm-reset-game" style="width: 100%;">Reset Skins &amp; Game Progress…</button>
+<button class="danger warning-btn" id="sm-reset-game" style="width: 100%; margin-top: 6px;">Reset Skins &amp; Game Progress…</button>
 <button class="danger" id="sm-destroy" style="width: 100%;">Unload Phase…</button>
 </div>
 </div>
@@ -3547,7 +3502,6 @@ menu.innerHTML = `
 </div>
 
 <div class="page" data-page="debug">
-<div class="sec">Experimental Weapon Mechanics</div>
 <div class="card">
 <label>Infinite Ammo <input data-bool="infiniteAmmo" type="checkbox"></label>
 <label>Skip Reload <input data-bool="skipReload" type="checkbox"></label>
@@ -3557,11 +3511,7 @@ menu.innerHTML = `
 <label class="sub-row sub-hidden">Bullet Count <input data-range="multiBulletCount" type="range" min="1" max="10" step="1" value="3"></label>
 <label>Custom Fire Rate <input data-bool="customFireRate" type="checkbox"></label>
 <label class="sub-row sub-hidden">Fire Delay <input data-range="customFireDelay" type="range" min="5" max="1000" step="5" value="100"></label>
-</div>
-
-<div class="sec">Hitbox &amp; Raycast Diagnostics</div>
-<div class="card">
-<div class="note">Renders real-time skeletal joints, active hitbox targets, line-of-sight visibility, and wallbang penetration barriers directly on screen.</div>
+<div class="note" style="margin-top: 6px;">Renders real-time skeletal joints, active hitbox targets, line-of-sight visibility, and wallbang penetration barriers directly on screen.</div>
 <label>Hitbox Target Points <input data-bool="dbgHitboxPoints" type="checkbox"></label>
 <label>Multipoint Scan Dots <input data-bool="dbgMultipoints" type="checkbox"></label>
 <label>Predicted Damage Tags <input data-bool="dbgDamageTags" type="checkbox"></label>
@@ -3569,12 +3519,9 @@ menu.innerHTML = `
 <label>Skeletal Wireframe (Bones) <input data-bool="dbgSkeleton" type="checkbox"></label>
 <label>Joint Nodes (Bone Dots) <input data-bool="dbgJoints" type="checkbox"></label>
 <label>Line of Sight Tracers <input data-bool="dbgTracers" type="checkbox"></label>
-</div>
-
-<div class="sec">Engine &amp; State Dumps</div>
-<div class="card" style="padding: 12px 14px;">
-<div class="note" style="margin-bottom: 10px;">Outputs detailed inspection trees and live object snapshots to the developer console (Press F12).</div>
+<div class="note" style="margin-top: 6px;">Outputs detailed inspection trees and live object snapshots to the developer console (Press F12).</div>
 <button id="sm-dbg-preload" style="width: 100%; margin-bottom: 8px; background: rgba(10, 132, 255, 0.2); border-color: rgba(10, 132, 255, 0.4); color: #64D2FF;">Preload Assets &amp; Compile Shaders Now</button>
+<button id="sm-dbg-game" style="width: 100%; margin-bottom: 8px;">Dump Game Engine &amp; Loop Internals</button>
 <button id="sm-dbg-hitboxes" style="width: 100%; margin-bottom: 8px;">Dump Hitbox &amp; Bone Hierarchy</button>
 <button id="sm-dbg-bots" style="width: 100%; margin-bottom: 8px;">Dump Active Bots &amp; BotMgr</button>
 <button id="sm-dbg-vm" style="width: 100%; margin-bottom: 8px;">Dump Viewmodel &amp; Weapon Info</button>
@@ -4157,7 +4104,7 @@ try { initConfigTabEvents(); } catch (e) { console.warn("[PHASE CONFIG] init err
     const clantagSpeedRow = document.getElementById("sm-clantag-speed-row");
     if (clantagSpeedRow) {
         clantagSpeedRow.classList.add("sub-row");
-        const showSpeed = state.clantagMode !== "static";
+        const showSpeed = state.clantag && state.clantagMode !== "static";
         if (showSpeed) {
             clantagSpeedRow.classList.remove("sub-hidden");
             clantagSpeedRow.classList.add("sub-visible");
@@ -7293,6 +7240,8 @@ function triggerbotPressFire() {
     isTriggerbotFiring = true;
     const inp = game?.input;
     if (inp) {
+        inp.mouse1 = true;
+        inp.mouse1Pressed = true;
         inp._m1Set = true;
         inp._m1PressSet = true;
         try { inp.keys?.add("Mouse1"); } catch {}
@@ -7317,6 +7266,8 @@ function triggerbotReleaseFire() {
     if (inp) {
         // If the human player is physically holding Mouse1, don't clear physical input
         if (!inp._m1Game) {
+            inp.mouse1 = false;
+            inp.mouse1Pressed = false;
             inp._m1Set = false;
             inp._m1PressSet = false;
             try { inp.keys?.delete("Mouse1"); } catch {}
@@ -10760,7 +10711,7 @@ function renderConfigList() {
     if (countEl) countEl.textContent = String(allConfigs.length);
 
     const query = cfgSearchQuery.trim().toLowerCase();
-    const list = query 
+    const list = query
         ? allConfigs.filter(cfg => (cfg.name || "").toLowerCase().includes(query))
         : allConfigs;
 
@@ -10783,7 +10734,7 @@ function renderConfigList() {
         const item = document.createElement("div");
         const isCurrent = (cfg.name === activeConfigProfileName);
         item.className = "cfg-list-item" + (isCurrent ? " active" : "");
-        
+
         item.innerHTML = `
             <div style="display:flex; align-items:center; gap:8px;">
                 <span style="font-weight:600; font-size:13.5px; color:#fff; letter-spacing:-0.01em;">${escapeHtml(cfg.name)}</span>
@@ -11794,6 +11745,45 @@ function drawEsp() {
         if (state.espName) {
             ctx.fillStyle = state.espColor;
             ctx.fillText(e.name, top.x, top.y - 4);
+        }
+    }
+
+    // Render Clantag Overhead Badge (All-combined backend clantag)
+    if (state.clantag) {
+        const currentTag = clantagFrames[clantagFrameIdx] || "";
+        if (currentTag) {
+            const headPos = worldToScreen(p.x, p.y + 2.1, p.z);
+            if (headPos) {
+                ctx.textAlign = "center";
+                ctx.font = "700 11px Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif";
+                
+                const tagTxt = `${currentTag} ${clantagOriginalName || "Player"}`;
+                const tagMetrics = ctx.measureText(tagTxt);
+                const padX = 7;
+                const bgW = tagMetrics.width + (padX * 2);
+                const bgH = 18;
+                const bgX = headPos.x - (bgW / 2);
+                const bgY = headPos.y - 12;
+
+                // Pill backdrop
+                ctx.fillStyle = "rgba(10, 10, 15, 0.75)";
+                ctx.beginPath();
+                if (ctx.roundRect) {
+                    ctx.roundRect(bgX, bgY, bgW, bgH, 5);
+                } else {
+                    ctx.rect(bgX, bgY, bgW, bgH);
+                }
+                ctx.fill();
+
+                // Pill border
+                ctx.strokeStyle = "rgba(168, 85, 247, 0.65)";
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // Text fill
+                ctx.fillStyle = "#ffffff";
+                ctx.fillText(tagTxt, headPos.x, headPos.y + 1);
+            }
         }
     }
 
@@ -13332,10 +13322,28 @@ let clantagFrameIdx = 0;
 let clantagLastTime = 0;
 let clantagOriginalRestored = true;
 let clantagOriginalName = null;
+let clantagNativePlayerNameHooked = false;
+let clantagNativePlayerNameOrig = null;
 
 const _strSlice = String.prototype.slice;
 const _strSubstring = String.prototype.substring;
 const _strSubstr = String.prototype.substr;
+
+function getActiveAccountMode() {
+    try {
+        const hud = window.game?.hud;
+        // In clutcher, V is the Supabase auth manager
+        if (typeof V !== "undefined" && V?.state) {
+            return V.state === "in" ? "logged_in" : "guest";
+        }
+        if (hud?.menuEl?.querySelector("#opt-name")) {
+            // Check if profile/sign-in elements show guest state
+            const signinBtn = hud.menuEl.querySelector(".qrow-auth, .ac-signin, #ac-signin");
+            if (signinBtn && !signinBtn.hidden) return "guest";
+        }
+    } catch {}
+    return "guest";
+}
 
 function setWithBypass(input, fullName) {
     String.prototype.slice = function(s, e) {
@@ -13445,50 +13453,77 @@ function getBasePlayerName(input) {
 }
 
 function clantagUpdate(now) {
-    const input = document.getElementById("opt-name");
-    if (!input) return;
+    const hud = window.game?.hud;
+    const acctMode = getActiveAccountMode(); // "logged_in" | "guest"
 
-    if (input.maxLength !== 9999) {
+    // 1. Hook hud.playerName() for live in-game scoreboard, killfeed and avatar names
+    if (hud && !clantagNativePlayerNameHooked && typeof hud.playerName === "function") {
+        clantagNativePlayerNameOrig = hud.playerName.bind(hud);
+        hud.playerName = function() {
+            const orig = clantagNativePlayerNameOrig();
+            if (!state.clantag) return orig;
+            const tag = clantagFrames[clantagFrameIdx] || "";
+            return tag ? `${tag} ${orig}` : orig;
+        };
+        clantagNativePlayerNameHooked = true;
+    }
+
+    const input = document.getElementById("opt-name");
+
+    if (input && input.maxLength !== 9999) {
         input.removeAttribute("maxlength");
         input.maxLength = 9999;
     }
 
     if (!state.clantag) {
-        if (!clantagOriginalRestored) {
+        if (!clantagOriginalRestored && input) {
             const baseName = clantagOriginalName ?? getBasePlayerName(input);
             setWithBypass(input, baseName);
             clantagOriginalRestored = true;
-        } else if (input.value !== undefined) {
+        } else if (input && input.value !== undefined) {
             clantagOriginalName = input.value;
         }
         return;
     }
 
     // Capture base name before we first apply clantag
-    if (clantagOriginalRestored || clantagOriginalName === null) {
+    if (input && (clantagOriginalRestored || clantagOriginalName === null)) {
         clantagOriginalName = getBasePlayerName(input);
     }
 
     clantagOriginalRestored = false;
 
-    const mode = state.clantagMode || "scroll";
-    if (mode !== "static") {
+    const animMode = state.clantagMode || "scroll";
+    if (animMode !== "static") {
         const speed = Math.max(50, state.clantagSpeed || 350);
-        if (now - clantagLastTime < speed) return;
-        clantagLastTime = now;
+        if (now - clantagLastTime >= speed) {
+            clantagLastTime = now;
+            rebuildClantagFrames();
+            clantagFrameIdx = (clantagFrameIdx + 1) % clantagFrames.length;
+        }
+    } else {
+        rebuildClantagFrames();
     }
 
-    rebuildClantagFrames();
     const currentTag = clantagFrames[clantagFrameIdx] || "";
-    const baseName = clantagOriginalName ?? "";
+    const baseName = clantagOriginalName ?? (input?.value || "Player");
     const fullDisplayName = currentTag ? (currentTag + " " + baseName) : baseName;
 
-    if (input.value !== fullDisplayName) {
-        setWithBypass(input, fullDisplayName);
-    }
-
-    if (mode !== "static") {
-        clantagFrameIdx = (clantagFrameIdx + 1) % clantagFrames.length;
+    // 2. LocalStorage & Input updating (applied safely when in guest/offline mode without triggering 30-day account locks)
+    if (acctMode === "guest") {
+        if (input && input.value !== fullDisplayName) {
+            setWithBypass(input, fullDisplayName);
+        }
+        try {
+            if (localStorage.getItem("clutcher_name") !== fullDisplayName) {
+                localStorage.setItem("clutcher_name", fullDisplayName);
+            }
+        } catch {}
+    } else {
+        // Logged-in: keep clean display name in #opt-name input so the account settings never trigger a 30-day lock
+        if (input && clantagOriginalName && input.value !== clantagOriginalName) {
+            setWithBypass(input, clantagOriginalName);
+        }
     }
 }
 
@@ -13614,6 +13649,59 @@ function loop(now) {
    DEBUG
    ============================================================ */
 
+function debugGame() {
+    const g = window.game;
+    console.group("[PHASE ENGINE INSPECTOR]");
+    console.log("window.game:", g);
+    const s = g?.tick ? g.tick.toString() : "no tick";
+    for (let i = 0; i < s.length; i += 2000) {
+        console.log("TICK PART " + Math.floor(i / 2000 + 1) + "/" + Math.ceil(s.length / 2000) + ":\n" + s.slice(i, i + 2000));
+    }
+    console.log("game.time:", g?.time);
+    console.log("game.state:", g?.state);
+    console.log("game.botMgr:", g?.botMgr);
+    if (g?.botMgr) {
+        console.log("botMgr prototype:", Object.getOwnPropertyNames(Object.getPrototypeOf(g.botMgr)));
+        console.log("botMgr keys:", Object.keys(g.botMgr));
+        console.log("botMgr.update fn:", g.botMgr.update ? g.botMgr.update.toString() : "no update");
+        if (g.botMgr.bots?.[0]) {
+            console.log("bot[0] prototype:", Object.getOwnPropertyNames(Object.getPrototypeOf(g.botMgr.bots[0])));
+            console.log("bot[0] keys:", Object.keys(g.botMgr.bots[0]));
+        }
+    }
+    if (g?.physics) {
+        console.log("game.physics prototype:", Object.getOwnPropertyNames(Object.getPrototypeOf(g.physics)));
+        console.log("game.physics keys:", Object.keys(g.physics));
+    }
+    if (g?.hud) {
+        console.log("game.hud prototype:", Object.getOwnPropertyNames(Object.getPrototypeOf(g.hud)));
+        console.log("game.hud keys:", Object.keys(g.hud));
+    }
+    if (g?.input) {
+        console.log("game.input prototype:", Object.getOwnPropertyNames(Object.getPrototypeOf(g.input)));
+        console.log("game.input keys:", Object.keys(g.input));
+        console.log("game.input state:", {
+            mouse1: g.input.mouse1,
+            _m1Set: g.input._m1Set,
+            _m1Game: g.input._m1Game,
+            mouse1Pressed: g.input.mouse1Pressed,
+            keys: g.input.keys ? Array.from(g.input.keys) : [],
+            pressed: g.input.pressed ? Array.from(g.input.pressed) : []
+        });
+    }
+    if (g?.weapons) {
+        console.log("game.weapons prototype:", Object.getOwnPropertyNames(Object.getPrototypeOf(g.weapons)));
+        console.log("game.weapons keys:", Object.keys(g.weapons));
+        console.log("game.weapons state:", {
+            current: g.weapons.current,
+            reloading: g.weapons.reloading,
+            nextFire: g.weapons.nextFire,
+            fireFn: g.weapons.fire?.toString().slice(0, 300)
+        });
+    }
+    console.groupEnd();
+}
+
 function debugBots() {
 
     const m = game.botMgr;
@@ -13662,6 +13750,9 @@ function debugHitboxes() {
 
 menu.querySelector("#sm-dbg-preload")?.addEventListener("click", () => {
     preloadAllGameAssets();
+});
+menu.querySelector("#sm-dbg-game")?.addEventListener("click", () => {
+    debugGame();
 });
 menu.querySelector("#sm-dbg-hitboxes")?.addEventListener("click", () => {
     debugHitboxes();
@@ -14068,6 +14159,7 @@ window.__phaseMove = {
     debugSky,
     debugSkins,
     debugBots,
+    debugGame,
     debugHitboxes,
     getBoneWorldPosition,
     resolveHitboxPoint,
