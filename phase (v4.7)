@@ -42,10 +42,106 @@ RegExp.prototype.test = function (str) {
     return _origRegExpTest.call(this, str);
 };
 
+function purgeNativeCustomInv() {
+    try {
+        const raw = localStorage.getItem("clutcher_inv_v1");
+        if (!raw) return;
+        let parsed;
+        try {
+            parsed = JSON.parse(raw);
+        } catch {
+            localStorage.removeItem("clutcher_inv_v1");
+            return;
+        }
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            localStorage.removeItem("clutcher_inv_v1");
+            return;
+        }
+        let dirty = false;
+        if (!Array.isArray(parsed.items)) {
+            parsed.items = [];
+            dirty = true;
+        }
+        const cleaned = parsed.items.filter(it => {
+            if (!it || typeof it !== "object") return false;
+            const uid = String(it.uid || "");
+            return !uid.startsWith("custom_") && !uid.startsWith("phase_base_");
+        });
+        if (cleaned.length !== parsed.items.length) {
+            parsed.items = cleaned;
+            dirty = true;
+        }
+        const validUids = new Set(parsed.items.map(i => i.uid));
+        if (!parsed.equipped || typeof parsed.equipped !== "object") {
+            parsed.equipped = {};
+            dirty = true;
+        }
+        if (!parsed.equippedT || typeof parsed.equippedT !== "object") {
+            parsed.equippedT = { ...parsed.equipped };
+            dirty = true;
+        }
+        for (const eqMap of [parsed.equipped, parsed.equippedT]) {
+            for (const k of Object.keys(eqMap)) {
+                if (!validUids.has(eqMap[k])) {
+                    delete eqMap[k];
+                    dirty = true;
+                }
+            }
+        }
+        if (typeof parsed.coins !== "number" || !Number.isFinite(parsed.coins)) {
+            parsed.coins = 600;
+            dirty = true;
+        }
+        if (!parsed.stats || typeof parsed.stats !== "object") {
+            parsed.stats = { games: 0, kills: 0, wins: 0 };
+            dirty = true;
+        }
+        if (dirty) {
+            localStorage.setItem("clutcher_inv_v1", JSON.stringify(parsed));
+        }
+    } catch {}
+}
+// Repair any broken clutcher_inv_v1 at document-start BEFORE main.js reads H.load().stats
+purgeNativeCustomInv();
+
+const SUPPORTED_KNIVES = new Set([
+    "knife_karambit", "knife_butterfly", "knife_m9", "knife_gut", "knife_flip", "knife_huntsman"
+]);
+
+const OFFICIAL_OUR_SKINS = [
+    { id: "ak47_aurora_sky", fullName: "AK-47 | Aurora Sky", slot: "ak47", kind: "weapon", rarity: "covert", wmin: 0, wmax: 0.7, colors: ["#103050", "#107070", "#305090"], isOur: true },
+    { id: "ak47_dark_ice", fullName: "AK-47 | Dark Ice", slot: "ak47", kind: "weapon", rarity: "classified", wmin: 0, wmax: 1, colors: ["#0d0b0a", "#4fa39d", "#e2ffff"], isOur: true },
+    { id: "awp_crimson_ripple", fullName: "AWP | Crimson Ripple", slot: "awp", kind: "weapon", rarity: "restricted", wmin: 0, wmax: 1, colors: ["#e8063e", "#141212", "#1d1d1e"], isOur: true },
+    { id: "awp_sahara", fullName: "AWP | Sahara", slot: "awp", kind: "weapon", rarity: "milspec", wmin: 0, wmax: 0.8, colors: ["#9b8b75", "#1c1c1d", "#6b5d4b"], isOur: true },
+    { id: "awp_serpentine", fullName: "AWP | Serpentine", slot: "awp", kind: "weapon", rarity: "covert", wmin: 0, wmax: 0.7, colors: ["#0b1a10", "#1f5c2a", "#9a0a12"], isOur: true },
+    { id: "awp_soak_shot", fullName: "AWP | Soak Splasher", slot: "awp", kind: "weapon", rarity: "classified", wmin: 0, wmax: 0.8, colors: ["#a69a07", "#93301a", "#0f820d"], isOur: true },
+    { id: "glock_bluebonnet", fullName: "Glock-18 | Bluebonnet", slot: "glock", kind: "weapon", rarity: "milspec", wmin: 0, wmax: 0.8, colors: ["#5042dc", "#222225", "#6a6a6b"], isOur: true },
+    { id: "glock_cherry_glaze", fullName: "Glock-18 | Cherry Glaze", slot: "glock", kind: "weapon", rarity: "milspec", wmin: 0, wmax: 0.8, colors: ["#911610", "#292929", "#6a6a6b"], isOur: true },
+    { id: "glock_gradient", fullName: "Glock-18 | Gradient", slot: "glock", kind: "weapon", rarity: "covert", wmin: 0, wmax: 0.08, colors: ["#f2c846", "#e02e1c", "#141416"], isOur: true },
+    { id: "knife_butterfly_amethyst", fullName: "Butterfly Knife | Amethyst", slot: "knife_butterfly", kind: "knife", rarity: "gold", wmin: 0, wmax: 0.08, colors: ["#7a2fd6", "#c04fe0", "#1d1c24"], isOur: true },
+    { id: "knife_butterfly_gradient", fullName: "Butterfly Knife | Gradient", slot: "knife_butterfly", kind: "knife", rarity: "gold", wmin: 0, wmax: 0.08, colors: ["#e08a24", "#c81e3a", "#1a1819"], isOur: true },
+    { id: "knife_karambit_dark_ice", fullName: "Karambit | Dark Ice", slot: "knife_karambit", kind: "knife", rarity: "gold", wmin: 0, wmax: 1, colors: ["#0d0b0a", "#4fa39d", "#e2ffff"], isOur: true },
+    { id: "knife_karambit_prism", fullName: "Karambit | Prism", slot: "knife_karambit", kind: "knife", rarity: "gold", wmin: 0, wmax: 0.08, colors: ["#4a5ff0", "#b04fd8", "#36d0e8"], isOur: true },
+    { id: "knife_m9_dark_ice", fullName: "M9 Bayonet | Dark Ice", slot: "knife_m9", kind: "knife", rarity: "gold", wmin: 0, wmax: 1, colors: ["#0d0b0a", "#4fa39d", "#e2ffff"], isOur: true },
+    { id: "m4a1s_gradient", fullName: "M4A1-S | Gradient", slot: "m4a1s", kind: "weapon", rarity: "covert", wmin: 0, wmax: 0.08, colors: ["#f2c846", "#e02e1c", "#7117a1"], isOur: true },
+    { id: "m4a4_power_on", fullName: "M4A4 | Power On", slot: "m4a4", kind: "weapon", rarity: "restricted", wmin: 0, wmax: 0.8, colors: ["#93e72c", "#0d2a12", "#e6ff94"], isOur: true },
+    { id: "mac10_cherry_glaze", fullName: "MAC-10 | Cherry Glaze", slot: "mac10", kind: "weapon", rarity: "milspec", wmin: 0, wmax: 0.8, colors: ["#b61e1c", "#4a4a4b", "#a8a8aa"], isOur: true },
+    { id: "mac10_golden_block", fullName: "MAC-10 | Golden Block", slot: "mac10", kind: "weapon", rarity: "classified", wmin: 0, wmax: 0.8, colors: ["#eeb646", "#b07a1c", "#fff0b0"], isOur: true },
+    { id: "mac10_smolder", fullName: "MAC-10 | Smolder", slot: "mac10", kind: "weapon", rarity: "restricted", wmin: 0, wmax: 1, colors: ["#3a3736", "#c4300e", "#ffc434"], isOur: true },
+    { id: "p250_golden_hour", fullName: "P250 | Sunset Hour", slot: "p250", kind: "weapon", rarity: "milspec", wmin: 0, wmax: 0.8, colors: ["#ff7a00", "#ffc81a", "#0b0b0c"], isOur: true },
+    { id: "ssg08_blocky_turf", fullName: "SSG 08 | Blocky Turf", slot: "ssg08", kind: "weapon", rarity: "restricted", wmin: 0, wmax: 1, colors: ["#101010", "#b07030", "#905030"], isOur: true },
+    { id: "ssg08_neon_palms", fullName: "SSG 08 | Vice Miami", slot: "ssg08", kind: "weapon", rarity: "restricted", wmin: 0, wmax: 0.8, colors: ["#e2408c", "#2fdbe6", "#1c0c36"], isOur: true },
+    { id: "ump45_graphite_fiber", fullName: "UMP-45 | Graphite Fiber", slot: "ump45", kind: "weapon", rarity: "milspec", wmin: 0, wmax: 0.8, colors: ["#42454b", "#1e1f23", "#3e4146"], isOur: true },
+    { id: "usps_emerald_shard", fullName: "USP-S | Emerald Shard", slot: "usps", kind: "weapon", rarity: "milspec", wmin: 0, wmax: 0.8, colors: ["#188c58", "#5ad75f", "#0f4a3f"], isOur: true },
+    { id: "usps_hydro_blast", fullName: "USP-S | Hydro Blast", slot: "usps", kind: "weapon", rarity: "classified", wmin: 0, wmax: 0.8, colors: ["#1030b0", "#f07010", "#d05010"], isOur: true }
+];
+
 const RAW_ITEMS = [
-    "knife_karambit_vanilla",
-    "knife_butterfly_vanilla",
-    "knife_m9_vanilla"
+    // Supported 3D Vanilla Knives
+    "knife_karambit_vanilla", "knife_butterfly_vanilla", "knife_m9_vanilla",
+    "knife_gut_vanilla", "knife_flip_vanilla", "knife_huntsman_vanilla",
+    // Official Clutcher OurSkins (exact skins present in Clutcher)
+    ...OFFICIAL_OUR_SKINS.map(s => s.id)
 ];
 
 function boot() {
@@ -157,6 +253,7 @@ const defaults = {
     skyColor: "#000000",
 
     skinReload: false,
+    skinInv: { items: [], equipped: {} },
     glassBlur: false,
 
     // esp / wallhack
@@ -1378,6 +1475,7 @@ button.danger:hover, .xbtn.danger:hover {
     flex: 1;
     min-height: 0;
     height: 100%;
+    overflow: hidden;
 }
 @keyframes applePageFade {
     from { opacity: 0; transform: translateY(4px); }
@@ -2323,23 +2421,254 @@ button.danger:hover, .xbtn.danger:hover {
     color: #30D158;
 }
 
-/* ---------- Reworked Hero Skin Showcase & Loadout Studio ---------- */
-#sm-showcase {
-    position: relative;
-    border-radius: 16px;
-    overflow: hidden;
-    margin-bottom: 10px;
-    background:
-        radial-gradient(70% 90% at 50% 38%, rgba(94, 92, 230, 0.26) 0%, rgba(24, 24, 36, 0.72) 58%, rgba(12, 12, 18, 0.94) 100%);
-    border: 0.5px solid rgba(255, 255, 255, 0.18);
-    box-shadow:
-        0 14px 32px rgba(0, 0, 0, 0.38),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+/* ---------- Neverlose-Style Skinchanger: All Weapons Grid & Picker ---------- */
+#sm-sk-loadout, #sm-sk-picker {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    padding: 12px 15px;
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+}
+#sm-sk-loadout.hidden, #sm-sk-picker.hidden, #sm-showcase.hidden {
+    display: none !important;
+}
+
+.sk-topbar {
+    flex: none;
+    display: flex;
+    align-items: center;
     gap: 8px;
+    margin-bottom: 10px;
+}
+.sk-team-tabs {
+    display: inline-flex;
+    padding: 2.5px;
+    border-radius: 9px;
+    background: rgba(118, 118, 128, 0.24);
+    border: 0.5px solid rgba(255, 255, 255, 0.08);
+    flex: none;
+}
+.sk-team-tabs button {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 4px 10px !important;
+    border-radius: 7px !important;
+    font: 700 11px var(--mono) !important;
+    color: var(--label-secondary) !important;
+    letter-spacing: 0.03em;
+}
+.sk-team-tabs button.on.ct {
+    background: rgba(10, 132, 255, 0.28) !important;
+    color: #5AC8FA !important;
+    box-shadow: inset 0 0 0 0.5px rgba(90, 200, 250, 0.45) !important;
+}
+.sk-team-tabs button.on.t {
+    background: rgba(255, 159, 10, 0.26) !important;
+    color: #FFB340 !important;
+    box-shadow: inset 0 0 0 0.5px rgba(255, 179, 64, 0.45) !important;
+}
+.sk-topbar input[type=text] {
+    flex: 1;
+    min-width: 140px;
+    margin: 0 !important;
+    height: 31px;
+}
+.sk-topbar .sk-pill-btn {
+    flex: none;
+    height: 31px;
+    padding: 0 10px !important;
+    font: 600 11px var(--sans) !important;
+    border-radius: 8px !important;
+    white-space: nowrap;
+}
+#sm-skin-reload, #sm-sk-reload-2 {
+    width: 30px;
+    height: 30px;
+    padding: 0 !important;
+    display: grid;
+    place-items: center;
+    font-size: 13px !important;
+    flex: none;
+}
+
+#sm-weapon-columns {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    align-items: start;
+    padding: 2px 3px 10px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+#sm-weapon-columns::-webkit-scrollbar {
+    width: 5px;
+}
+#sm-weapon-columns::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 999px;
+}
+.wpn-col {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+.wpn-col-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding: 2px 2px 4px;
+    text-align: center;
+    font: 600 11px var(--sans);
+    letter-spacing: 0.02em;
+    color: var(--label-secondary);
+    background: rgba(22, 22, 28, 0.96);
+}
+.wpn-tile {
+    position: relative;
+    height: 74px;
+    border-radius: 10px;
+    padding: 6px 8px;
+    background: linear-gradient(180deg, rgba(44, 44, 56, 0.45) 0%, rgba(22, 22, 30, 0.85) 100%);
+    border: 0.5px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.13s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+.wpn-tile:hover {
+    transform: translateY(-1px);
+    border-color: rgba(255, 255, 255, 0.28);
+    background: linear-gradient(180deg, rgba(58, 58, 76, 0.56) 0%, rgba(26, 26, 36, 0.92) 100%);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.34);
+}
+.wpn-tile.has-skin {
+    border-color: rgba(255, 255, 255, 0.22);
+    border-bottom: 2px solid var(--card-rarity, #0A84FF);
+    background:
+        radial-gradient(85% 90% at 50% 40%, color-mix(in srgb, var(--card-rarity, #0A84FF) 18%, transparent), rgba(18, 18, 26, 0.94));
+}
+.wpn-tile.muted {
+    opacity: 0.62;
+}
+.wpn-tile.muted:hover {
+    opacity: 0.95;
+}
+.wpn-tile img {
+    max-width: 96%;
+    max-height: 44px;
+    object-fit: contain;
+    margin-top: 2px;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.58));
+    pointer-events: none;
+}
+.wpn-tile .wt-foot {
+    width: 100%;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+    min-width: 0;
+}
+.wpn-tile .wt-name {
+    font: 600 9.5px var(--sans);
+    color: rgba(255, 255, 255, 0.92);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.wpn-tile .wt-sub {
+    font: 600 8.5px var(--sans);
+    color: var(--card-rarity, var(--label-tertiary));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 56%;
+    text-align: right;
+}
+.wpn-tile .wt-clr {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    padding: 0 !important;
+    display: grid;
+    place-items: center;
+    font-size: 8.5px !important;
+    line-height: 1;
+    opacity: 0;
+    background: rgba(0, 0, 0, 0.55) !important;
+    color: rgba(255, 255, 255, 0.85) !important;
+    border: 0.5px solid rgba(255, 255, 255, 0.2) !important;
+    transition: opacity 0.12s ease, background 0.12s ease;
+}
+.wpn-tile:hover .wt-clr {
+    opacity: 1;
+}
+.wpn-tile .wt-clr:hover {
+    background: var(--apple-red) !important;
+    color: #fff !important;
+}
+
+/* Sub-view: Weapon Skin Picker Header & Inspector */
+.sk-backbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 9px;
+}
+.sk-back-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+#sm-sk-back {
+    padding: 5px 10px !important;
+    font: 600 11.5px var(--sans) !important;
+    border-radius: 8px !important;
+}
+#sm-sk-picker-title {
+    font: 700 14.5px var(--sans);
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.sk-back-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+}
+
+#sm-showcase {
+    position: relative;
+    flex: none;
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 9px;
+    background:
+        radial-gradient(60% 100% at 16% 50%, rgba(94, 92, 230, 0.22) 0%, rgba(22, 22, 34, 0.78) 62%, rgba(12, 12, 18, 0.94) 100%);
+    border: 0.5px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+        0 10px 24px rgba(0, 0, 0, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    display: flex;
+    align-items: center;
+    padding: 10px 13px;
+    gap: 13px;
 }
 
 #sm-showcase::before {
@@ -2347,39 +2676,80 @@ button.danger:hover, .xbtn.danger:hover {
     position: absolute;
     top: 0;
     left: 0;
-    right: 0;
-    height: 3.5px;
+    bottom: 0;
+    width: 3px;
     background: var(--rarity-color, #FFD60A);
-    box-shadow: 0 2px 14px var(--rarity-glow, rgba(255, 214, 10, 0.55));
+    box-shadow: 2px 0 12px var(--rarity-glow, rgba(255, 214, 10, 0.45));
     z-index: 3;
+}
+
+.sc-stage {
+    position: relative;
+    width: 124px;
+    height: 70px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    z-index: 2;
+    pointer-events: none;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.24);
+    border: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+.sc-stage::after {
+    content: "";
+    position: absolute;
+    width: 72%;
+    height: 14px;
+    bottom: 4px;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--rarity-glow, rgba(255, 214, 10, 0.26)), transparent);
+    filter: blur(5px);
+}
+#sm-sc-img {
+    max-width: 112px;
+    max-height: 62px;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.65));
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#sm-showcase:hover #sm-sc-img {
+    transform: scale(1.06) translateY(-1px);
+}
+
+.sc-body {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 4;
 }
 
 .sc-top {
     position: relative;
-    z-index: 4;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
 }
 .sc-title-wrap {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
     min-width: 0;
 }
 #sm-sc-title {
-    font: 700 15.5px var(--sans);
+    font: 700 14px var(--sans);
     color: #fff;
     letter-spacing: -0.015em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
 }
 #sm-sc-sub {
-    font: 700 10px var(--mono);
-    letter-spacing: 0.05em;
+    font: 700 9.5px var(--mono);
+    letter-spacing: 0.04em;
     color: var(--rarity-color, #FFD60A);
     text-transform: uppercase;
 }
@@ -2387,69 +2757,42 @@ button.danger:hover, .xbtn.danger:hover {
 .sc-actions-top {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     flex: none;
 }
-
-/* Center Skin Preview Stage */
-.sc-stage {
-    position: relative;
-    height: 112px;
-    display: grid;
-    place-items: center;
-    z-index: 2;
-    pointer-events: none;
-}
-.sc-stage::after {
-    content: "";
-    position: absolute;
-    width: 62%;
-    height: 18px;
-    bottom: 2px;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, var(--rarity-glow, rgba(255, 214, 10, 0.26)), transparent);
-    filter: blur(5px);
-}
-#sm-sc-img {
-    max-width: 240px;
-    max-height: 106px;
-    object-fit: contain;
-    filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.68));
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-}
-#sm-showcase:hover #sm-sc-img {
-    transform: scale(1.05) translateY(-2px);
+.sc-actions-top button {
+    padding: 5px 11px !important;
+    font: 600 11px var(--sans) !important;
+    border-radius: 7px !important;
+    white-space: nowrap;
 }
 
-/* Inline Customization Strip inside Preview */
 .sc-controls {
     position: relative;
-    z-index: 4;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding-top: 8px;
-    border-top: 0.5px solid rgba(255, 255, 255, 0.1);
-    flex-wrap: wrap;
+    padding-top: 7px;
+    border-top: 0.5px solid rgba(255, 255, 255, 0.09);
 }
 .sc-wear-group {
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 7px;
     flex: 1;
-    min-width: 250px;
+    min-width: 0;
+    flex-wrap: wrap;
 }
 .sc-wear-pills {
     display: inline-flex;
     background: rgba(0, 0, 0, 0.35);
     padding: 2px;
     border-radius: 7px;
-    border: 0.5px solid rgba(255, 255, 255, 0.12);
+    border: 0.5px solid rgba(255, 255, 255, 0.1);
+    flex: none;
 }
 .sc-wear-pills button {
-    padding: 3px 6.5px !important;
-    font: 600 10px var(--mono) !important;
+    padding: 2.5px 6px !important;
+    font: 600 9.5px var(--mono) !important;
     border: none !important;
     background: transparent !important;
     box-shadow: none !important;
@@ -2463,24 +2806,34 @@ button.danger:hover, .xbtn.danger:hover {
 .sc-slider-mini {
     display: flex;
     align-items: center;
-    gap: 6px;
-    font: 500 11px var(--mono);
+    gap: 5px;
+    font: 500 10.5px var(--mono);
     color: var(--label-secondary);
+    flex: none;
+}
+.sc-slider-mini.sc-slider-grow {
+    flex: 1;
+    min-width: 110px;
 }
 .sc-slider-mini input[type=range] {
-    width: 72px !important;
-    height: 6px !important;
+    flex: 1;
+    min-width: 56px;
+    width: auto !important;
+    height: 5px !important;
 }
 .sc-slider-mini input[type=number] {
-    width: 58px;
-    background: rgba(0, 0, 0, 0.45);
-    border: 0.5px solid rgba(255, 255, 255, 0.18);
+    width: 48px;
+    background: rgba(0, 0, 0, 0.42);
+    border: 0.5px solid rgba(255, 255, 255, 0.16);
     border-radius: 6px;
     color: #fff;
-    font: 600 11.5px var(--mono);
-    padding: 3px 4px 3px 7px;
+    font: 600 11px var(--mono);
+    padding: 3px 5px;
+    text-align: center;
     outline: none;
     color-scheme: dark;
+    appearance: textfield;
+    -moz-appearance: textfield;
     transition: border-color 0.15s ease, background 0.15s ease;
 }
 .sc-slider-mini input[type=number]:focus {
@@ -2490,191 +2843,37 @@ button.danger:hover, .xbtn.danger:hover {
 }
 .sc-slider-mini input[type=number]::-webkit-inner-spin-button,
 .sc-slider-mini input[type=number]::-webkit-outer-spin-button {
-    opacity: 0.75;
-    filter: invert(1) hue-rotate(180deg);
-    cursor: pointer;
-    margin-left: 2px;
-}
-.sc-slider-mini input[type=number]:hover::-webkit-inner-spin-button,
-.sc-slider-mini input[type=number]:hover::-webkit-outer-spin-button {
-    opacity: 1;
-}
-.sc-st-btn {
-    padding: 5px 9px !important;
-    font: 600 11px var(--sans) !important;
-    border-radius: 8px !important;
-}
-.sc-st-btn.on {
-    background: rgba(255, 159, 10, 0.25) !important;
-    border-color: #FF9F0A !important;
-    color: #FFB340 !important;
+    -webkit-appearance: none;
+    margin: 0;
 }
 #sm-skin-apply {
     background: linear-gradient(180deg, #32ADE6 0%, #0A84FF 100%) !important;
     border: 0.5px solid rgba(255, 255, 255, 0.35) !important;
     color: #fff !important;
-    font: 600 12px var(--sans) !important;
-    padding: 6px 14px !important;
-    border-radius: 9px !important;
-    box-shadow: 0 4px 14px rgba(10, 132, 255, 0.4) !important;
+    box-shadow: 0 3px 10px rgba(10, 132, 255, 0.35) !important;
 }
 #sm-skin-apply.equipped {
-    background: rgba(48, 209, 88, 0.22) !important;
-    border-color: rgba(48, 209, 88, 0.6) !important;
+    background: rgba(48, 209, 88, 0.2) !important;
+    border-color: rgba(48, 209, 88, 0.55) !important;
     color: #30D158 !important;
     box-shadow: none !important;
 }
 
-/* ---------- 4-Slot Active Loadout Bar ---------- */
-.inv-loadout-bar {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 7px;
-    margin-bottom: 10px;
-}
-.loadout-slot {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 6px 8px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 0.5px solid rgba(255, 255, 255, 0.12);
-    cursor: pointer;
-    transition: all 0.15s ease;
-    min-width: 0;
-}
-.loadout-slot:hover {
-    background: rgba(255, 255, 255, 0.09);
-    border-color: rgba(255, 255, 255, 0.24);
-}
-.loadout-slot.active-slot {
-    border-color: var(--apple-blue);
-    background: rgba(10, 132, 255, 0.12);
-}
-.loadout-slot img {
-    width: 34px;
-    height: 24px;
-    object-fit: contain;
-    flex: none;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
-}
-.loadout-slot .ls-info {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    flex: 1;
-}
-.loadout-slot .ls-type {
-    font: 700 9px var(--mono);
-    color: var(--label-tertiary);
-    text-transform: uppercase;
-}
-.loadout-slot .ls-name {
-    font: 600 11px var(--sans);
-    color: var(--label-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.loadout-slot .ls-clear {
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    font-size: 9px;
-    color: var(--label-secondary);
-    background: rgba(255, 255, 255, 0.08);
-    flex: none;
-}
-.loadout-slot .ls-clear:hover {
-    background: var(--apple-red);
-    color: #fff;
-}
-
-/* ---------- Category Tabs, Weapon Chips & Search ---------- */
-.inv-filter-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-}
-.inv-cat-tabs {
-    display: inline-flex;
-    padding: 3px;
-    border-radius: 10px;
-    background: rgba(118, 118, 128, 0.24);
-    border: 0.5px solid rgba(255, 255, 255, 0.08);
-    flex: none;
-}
-.inv-cat-tabs button {
-    border: none !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    padding: 5px 11px !important;
-    border-radius: 7px !important;
-    font: 600 11.5px var(--sans) !important;
-    color: var(--label-secondary) !important;
-}
-.inv-cat-tabs button.on {
-    background: rgba(255, 255, 255, 0.2) !important;
-    color: #fff !important;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
-}
-.inv-filter-row input[type=text] {
-    flex: 1;
-    margin: 0 !important;
-    height: 32px;
-}
-
-.inv-weapon-chips {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    overflow-x: auto;
-    padding-bottom: 6px;
-    margin-bottom: 8px;
-    scrollbar-width: none;
-}
-.inv-weapon-chips::-webkit-scrollbar {
-    display: none;
-}
-.inv-weapon-chips button {
-    flex: none;
-    padding: 4px 10px !important;
-    border-radius: 999px !important;
-    font: 600 11px var(--sans) !important;
-    background: rgba(255, 255, 255, 0.06) !important;
-    border: 0.5px solid rgba(255, 255, 255, 0.12) !important;
-    color: var(--label-secondary) !important;
-    box-shadow: none !important;
-}
-.inv-weapon-chips button:hover {
-    background: rgba(255, 255, 255, 0.12) !important;
-    color: #fff !important;
-}
-.inv-weapon-chips button.on {
-    background: var(--apple-blue) !important;
-    border-color: rgba(255, 255, 255, 0.3) !important;
-    color: #fff !important;
-}
-
-/* ---------- Responsive Visual Skin Card Grid ---------- */
+/* ---------- Weapon Skin Picker Card Grid ---------- */
 #sm-skin-list {
     flex: 1;
-    min-height: 220px;
+    min-height: 0;
     overflow-y: auto;
-    padding: 2px 4px 6px;
+    padding: 4px 3px 10px;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-    gap: 9px;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 8px;
+    align-content: start;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
 }
 #sm-skin-list::-webkit-scrollbar {
-    width: 6px;
+    width: 5px;
 }
 #sm-skin-list::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.2);
@@ -2682,13 +2881,13 @@ button.danger:hover, .xbtn.danger:hover {
 }
 #sm-skin-list .skin-card {
     position: relative;
-    height: 112px;
-    border-radius: 12px;
-    padding: 7px 9px;
+    height: 94px;
+    border-radius: 11px;
+    padding: 6px 8px;
     background: linear-gradient(180deg, rgba(40, 40, 58, 0.62) 0%, rgba(20, 20, 32, 0.86) 100%);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    border-bottom: 2.5px solid var(--card-rarity, #FFD60A);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    border-bottom: 2px solid var(--card-rarity, #FFD60A);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.1);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -2700,18 +2899,18 @@ button.danger:hover, .xbtn.danger:hover {
 #sm-skin-list .skin-card:hover {
     transform: translateY(-2px);
     border-color: rgba(255, 255, 255, 0.3);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.36);
 }
 #sm-skin-list .skin-card.sel {
     border-color: var(--apple-blue);
-    box-shadow: 0 0 0 1.5px rgba(10, 132, 255, 0.65), 0 8px 20px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 0 1.5px rgba(10, 132, 255, 0.65), 0 8px 18px rgba(0, 0, 0, 0.42);
 }
 #sm-skin-list .skin-card img {
-    max-width: 116px;
-    max-height: 64px;
+    max-width: 100px;
+    max-height: 52px;
     object-fit: contain;
-    margin-top: 6px;
-    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.58));
+    margin-top: 4px;
+    filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.58));
     pointer-events: none;
 }
 #sm-skin-list .skin-card .sc-foot {
@@ -2723,7 +2922,7 @@ button.danger:hover, .xbtn.danger:hover {
 }
 #sm-skin-list .skin-card .sc-name {
     flex: 1;
-    font: 600 10.5px var(--sans);
+    font: 600 10px var(--sans);
     color: rgba(255, 255, 255, 0.94);
     white-space: nowrap;
     overflow: hidden;
@@ -2732,7 +2931,7 @@ button.danger:hover, .xbtn.danger:hover {
 #sm-skin-list .skin-card .quick-eq {
     opacity: 0;
     padding: 2px 6px !important;
-    font: 700 9px var(--sans) !important;
+    font: 700 8.5px var(--sans) !important;
     border-radius: 5px !important;
     background: var(--apple-blue) !important;
     color: #fff !important;
@@ -2746,8 +2945,8 @@ button.danger:hover, .xbtn.danger:hover {
     position: absolute;
     top: 5px;
     right: 5px;
-    font: 700 8px var(--sans);
-    padding: 2px 5px;
+    font: 700 7.5px var(--sans);
+    padding: 1.5px 5px;
     border-radius: 4px;
     background: rgba(48, 209, 88, 0.25);
     color: #30D158;
@@ -3221,6 +3420,163 @@ button.danger:hover, .xbtn.danger:hover {
 #sm-motion.vertical {
     flex-direction: column;
 }
+/* ---------- Botox-Inspired Startup Preloader Overlay ---------- */
+#sm-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    display: grid;
+    place-items: center;
+    background: rgba(8, 9, 13, 0.72);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    opacity: 1;
+    transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    font-family: var(--sans);
+}
+#sm-loader.done {
+    opacity: 0;
+    transform: scale(1.025);
+    pointer-events: none;
+}
+#sm-loader-card {
+    width: 372px;
+    max-width: calc(100vw - 32px);
+    padding: 20px 22px 16px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(28, 30, 38, 0.94) 0%, rgba(16, 17, 22, 0.97) 100%);
+    border: 0.5px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    color: #fff;
+}
+.ld-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.ld-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.ld-logo {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font: 800 14px var(--sans);
+    color: #fff;
+    background: linear-gradient(180deg, #32ADE6 0%, #0A84FF 100%);
+    box-shadow: 0 4px 14px rgba(10, 132, 255, 0.45);
+}
+.ld-title-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+.ld-title {
+    font: 700 14px var(--sans);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.ld-sub {
+    font: 600 10px var(--mono);
+    color: var(--label-secondary);
+}
+.ld-ver {
+    font: 600 10px var(--mono);
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 0.5px solid rgba(255, 255, 255, 0.12);
+    color: var(--label-secondary);
+}
+.ld-bar-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.ld-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font: 500 11px var(--mono);
+}
+#sm-loader-status {
+    color: rgba(255, 255, 255, 0.88);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#sm-loader-pct {
+    color: #5AC8FA;
+    font-weight: 700;
+    flex: none;
+}
+.ld-track {
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+}
+#sm-loader-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #0A84FF 0%, #5AC8FA 55%, #30D158 100%);
+    box-shadow: 0 0 12px rgba(90, 200, 250, 0.55);
+    transition: width 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ld-stages {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+}
+.ld-stage {
+    padding: 4px 2px;
+    border-radius: 7px;
+    text-align: center;
+    font: 600 9.5px var(--mono);
+    color: var(--label-tertiary);
+    background: rgba(255, 255, 255, 0.04);
+    border: 0.5px solid rgba(255, 255, 255, 0.08);
+    transition: all 0.15s ease;
+}
+.ld-stage.active {
+    color: #5AC8FA;
+    border-color: rgba(10, 132, 255, 0.5);
+    background: rgba(10, 132, 255, 0.14);
+}
+.ld-stage.done {
+    color: #30D158;
+    border-color: rgba(48, 209, 88, 0.45);
+    background: rgba(48, 209, 88, 0.12);
+}
+.ld-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font: 500 10px var(--sans);
+    color: var(--label-tertiary);
+}
+#sm-loader-skip {
+    padding: 2px 9px !important;
+    font: 600 10px var(--sans) !important;
+    border-radius: 6px !important;
+    color: var(--label-secondary) !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 0.5px solid rgba(255, 255, 255, 0.12) !important;
+    cursor: pointer;
+}
+#sm-loader-skip:hover {
+    color: #fff !important;
+    background: rgba(255, 255, 255, 0.14) !important;
+}
 #sm-motion .mb {
     padding: 2px 7px;
     border-radius: 999px;
@@ -3247,12 +3603,15 @@ function perfUpdate() {
     lastGlass = state.glassBlur;
 
     perfStyle.textContent = state.glassBlur ? "" : `
-#sm-menu, #sm-mini, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover {
+#sm-menu, #sm-mini, #sm-loader, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover, .glass-select-popover, .wpn-col-head {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }
 #sm-menu, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover {
     --sys-glass: rgba(24, 24, 28, 0.94) !important;
+}
+#sm-loader {
+    background: rgba(8, 9, 13, 0.78) !important;
 }`;
 }
 
@@ -3300,7 +3659,7 @@ menu.innerHTML = `
 <button class="tab" data-tab="fx">${ICON.fx}Audio &amp; FX</button>
 <button class="tab" data-tab="visuals">${ICON.visuals}World</button>
 <button class="tab" data-tab="misc">${ICON.misc}Misc</button>
-<button class="tab" data-tab="skins">${ICON.skins}Inventory</button>
+<button class="tab" data-tab="skins">${ICON.skins}Skinchanger</button>
 <button class="tab" data-tab="custom">${ICON.custom}Custom Textures</button>
 <button class="tab" data-tab="config">${ICON.config}Config</button>
 <button class="tab" data-tab="debug">${ICON.debug}Debug/Experimental</button>
@@ -3737,60 +4096,70 @@ menu.innerHTML = `
 </div>
 
 <div class="page" data-page="skins">
-    <div id="sm-showcase">
-        <div class="sc-top">
-            <div class="sc-title-wrap">
-                <div id="sm-sc-title">Bowie Knife | Doppler</div>
-                <div id="sm-sc-sub">GOLD · KNIFE_BOWIE</div>
+    <div id="sm-sk-loadout">
+        <div class="sk-topbar">
+            <div class="sk-team-tabs" id="sm-sk-team-tabs" title="Switch CT / T Loadout">
+                <button data-side="CT" class="on ct">CT</button>
+                <button data-side="T" class="t">T</button>
             </div>
-            <div class="sc-actions-top">
-                <button id="sm-skin-addall" class="xbtn" title="Unlock all skins in this category">Unlock All</button>
-                <button id="sm-skin-reload" class="xbtn" title="Reload game to apply 3D viewmodel textures">Refresh ↻</button>
-            </div>
+            <input id="sm-skin-search" type="text" placeholder="Search weapons or skins..." autocomplete="off" spellcheck="false">
+            <button id="sm-skin-reset" class="xbtn sk-pill-btn" title="Reset equipped skins for this team">Reset CT</button>
+            <button id="sm-skin-reload" class="xbtn" title="Re-apply skins to current weapon (Shift+Click to reload page)">↻</button>
         </div>
-
-        <div class="sc-stage">
-            <img id="sm-sc-img" alt="Skin Preview" draggable="false">
-        </div>
-
-        <div class="sc-controls">
-            <div class="sc-wear-group">
-                <div class="sc-wear-pills" id="sm-wear-presets">
-                    <button data-wear="0.001" class="on" title="Factory New">FN</button>
-                    <button data-wear="0.08" title="Minimal Wear">MW</button>
-                    <button data-wear="0.18" title="Field-Tested">FT</button>
-                    <button data-wear="0.40" title="Well-Worn">WW</button>
-                    <button data-wear="0.65" title="Battle-Scarred">BS</button>
-                </div>
-                <div class="sc-slider-mini" title="Float / Wear Value">
-                    <input id="sm-skin-wear" type="range" min="0.0001" max="1" step="0.0001" value="0.001">
-                    <input id="sm-skin-wear-num" type="number" min="0.0001" max="1" step="0.001" value="0.001">
-                </div>
-                <div class="sc-slider-mini" title="Pattern Seed (#1 - #1000)">
-                    <span>#</span>
-                    <input id="sm-skin-seed-num" type="number" min="1" max="1000" step="1" value="1">
-                </div>
-            </div>
-            <div style="display:flex; align-items:center; gap:6px;">
-                <button id="sm-skin-st" class="sc-st-btn" title="Toggle StatTrak™ Counter">StatTrak™</button>
-                <button id="sm-skin-apply">Equip Skin</button>
-            </div>
-        </div>
+        <div id="sm-weapon-columns"></div>
     </div>
 
-    <div class="inv-filter-row">
-        <div class="inv-cat-tabs" id="sm-cat-tabs">
-            <button data-cat="knife" class="on">Knives</button>
-            <button data-cat="gun">Guns</button>
-            <button data-cat="glove">Gloves</button>
-            <button data-cat="owned">Owned</button>
+    <div id="sm-sk-picker" class="hidden">
+        <div class="sk-backbar">
+            <div class="sk-back-left">
+                <button id="sm-sk-back" class="xbtn">← Weapons</button>
+                <div id="sm-sk-picker-title">AK-47</div>
+            </div>
+            <div class="sk-back-right">
+                <button id="sm-sk-sync-both" class="xbtn sk-pill-btn" title="Copy this slot's equipped skin to both CT and T loadouts">Apply Both</button>
+                <button id="sm-sk-clear-wpn" class="xbtn sk-pill-btn" title="Reset this weapon to stock">Default</button>
+                <button id="sm-sk-reload-2" class="xbtn" title="Re-apply skins to current weapon">↻</button>
+            </div>
         </div>
-        <input id="sm-skin-search" type="text" placeholder="Search skin or weapon (e.g. Doppler, AWP, Vice)..." autocomplete="off" spellcheck="false">
+
+        <div id="sm-showcase">
+            <div class="sc-stage">
+                <img id="sm-sc-img" alt="Skin Preview" draggable="false">
+            </div>
+            <div class="sc-body">
+                <div class="sc-top">
+                    <div class="sc-title-wrap">
+                        <div id="sm-sc-title">AK-47 | Dark Ice</div>
+                        <div id="sm-sc-sub">CLASSIFIED · AK47</div>
+                    </div>
+                    <div class="sc-actions-top">
+                        <button id="sm-skin-apply">Apply</button>
+                    </div>
+                </div>
+                <div class="sc-controls">
+                    <div class="sc-wear-group">
+                        <div class="sc-wear-pills" id="sm-wear-presets">
+                            <button data-wear="0.001" class="on" title="Factory New">FN</button>
+                            <button data-wear="0.08" title="Minimal Wear">MW</button>
+                            <button data-wear="0.18" title="Field-Tested">FT</button>
+                            <button data-wear="0.40" title="Well-Worn">WW</button>
+                            <button data-wear="0.65" title="Battle-Scarred">BS</button>
+                        </div>
+                        <div class="sc-slider-mini sc-slider-grow" title="Float / Wear Value">
+                            <input id="sm-skin-wear" type="range" min="0.0001" max="1" step="0.0001" value="0.001">
+                            <input id="sm-skin-wear-num" type="number" min="0.0001" max="1" step="0.001" value="0.001">
+                        </div>
+                        <div class="sc-slider-mini" title="Pattern Seed (#1 - #1000)">
+                            <span>#</span>
+                            <input id="sm-skin-seed-num" type="number" min="1" max="1000" step="1" value="1">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="sm-skin-list"></div>
     </div>
-
-    <div class="inv-weapon-chips" id="sm-weapon-chips"></div>
-
-    <div id="sm-skin-list"></div>
 </div>
 
 <div class="page" data-page="custom">
@@ -4407,10 +4776,17 @@ menu.addEventListener("click", e => {
     }
 });
 
+let skinUiRendered = false;
+let customUiRendered = false;
+
 function setMenuOpen(open) {
 
     state.menu = open;
 
+    if (open) {
+        if (state.tab === "skins" && !skinUiRendered && typeof renderSkinChanger === "function") renderSkinChanger();
+        if (state.tab === "custom" && !customUiRendered && typeof renderCustomTabSkinList === "function") renderCustomTabSkinList();
+    }
     menu.style.display = open ? "" : "none";
     mini.style.display = open ? "none" : "";
     if (!open) {
@@ -4449,6 +4825,9 @@ function showTab(name) {
     menu.querySelectorAll(".page").forEach(el => {
         el.classList.toggle("on", el.dataset.page === name);
     });
+
+    if (name === "skins" && !skinUiRendered && typeof renderSkinChanger === "function") renderSkinChanger();
+    if (name === "custom" && !customUiRendered && typeof renderCustomTabSkinList === "function") renderCustomTabSkinList();
 
 }
 
@@ -11163,7 +11542,7 @@ function customSkinUpdate() {
 }
 
 /* ============================================================
-   SKIN INJECTOR + LIVE PREVIEW STUDIO (POWERED BY /src/data-BJSkEd4S.js)
+   SKIN INJECTOR + LIVE VIEWMODEL STUDIO (Clutcher OurSkins + Procedural)
    ============================================================ */
 
 const INV_KEY = "clutcher_inv_v1";
@@ -11175,52 +11554,97 @@ const CODES = new Set([
 
 const PISTOL_RE = /^(glock_|usps_|p2000_|p250_|fiveseven_|deagle_|cz75_|tec9_|dualies_|r8_)/;
 
-function invSlot(id) {
-    if (id.startsWith("knife_")) return "knife";
-    if (id.startsWith("glove_")) return "glove";
-    return PISTOL_RE.test(id) ? "secondary" : "primary";
+function itemWeaponKey(id) {
+    if (!id) return "";
+    const parts = String(id).split("_");
+    if (parts[0] === "knife" || parts[0] === "glove") {
+        return parts.slice(0, 2).join("_");
+    }
+    return parts[0];
 }
 
-/* Map of skin id -> official object from /src/data-Di7axq0o.js */
+function invSlot(id) {
+    if (!id) return "other";
+    if (id.startsWith("knife_")) return "knife";
+    if (id.startsWith("glove_")) return "gloves";
+    return itemWeaponKey(id);
+}
+
+/* Map of skin id -> official object from Clutcher bundle / Md ourskins */
 const DATA_SKINS = new Map();
-let resolvedImgTemplate = "/ui/skins/{img}.webp";
+const VANILLA_KNIFE_NAMES = {
+    knife_karambit: "Karambit",
+    knife_butterfly: "Butterfly Knife",
+    knife_m9: "M9 Bayonet",
+    knife_gut: "Gut Knife",
+    knife_flip: "Flip Knife",
+    knife_huntsman: "Huntsman Knife"
+};
+for (const kn of SUPPORTED_KNIVES) {
+    DATA_SKINS.set(kn + "_vanilla", {
+        id: kn + "_vanilla",
+        fullName: (VANILLA_KNIFE_NAMES[kn] || kn) + " | Vanilla",
+        slot: kn,
+        kind: "knife",
+        kit: "",
+        rarity: "gold",
+        wmin: 0,
+        wmax: 0,
+        phase: "",
+        img: kn,
+        colors: ["#304848", "#606060", "#c0d8d8"],
+        isOur: false
+    });
+}
+for (const s of OFFICIAL_OUR_SKINS) {
+    DATA_SKINS.set(s.id, {
+        id: s.id,
+        fullName: s.fullName,
+        slot: s.slot,
+        kind: s.kind,
+        kit: "our:" + s.id,
+        rarity: s.rarity,
+        wmin: s.wmin,
+        wmax: s.wmax,
+        phase: "",
+        img: s.id,
+        colors: s.colors,
+        isOur: true
+    });
+}
 
-/* Hook Image.src so if the game ever loads a skin icon, we immediately learn its exact URL folder */
-(function hookImageSrc() {
-    try {
-        const desc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
-        if (desc && desc.set) {
-            Object.defineProperty(HTMLImageElement.prototype, "src", {
-                get: desc.get,
-                set(val) {
-                    if (!resolvedImgTemplate && typeof val === "string" && val.includes("__") && !val.startsWith("data:")) {
-                        const m = val.match(/^(.*\/)(weapon_[a-z0-9_]+|leather_handwraps|motorcycle_gloves|slick_gloves|specialist_gloves|sporty_gloves|studded_[a-z0-9_]+)__([a-z0-9_-]+)(\.[a-z0-9]+)(\?.*)?$/i);
-                        if (m) {
-                            resolvedImgTemplate = `${m[1]}{img}${m[4]}${m[5] || ""}`;
-                            console.log("[PHASE] Captured live skin image URL template:", resolvedImgTemplate);
-                            renderSkinPreview();
-                            renderLoadoutBar();
-                            renderSkinList();
-                        }
-                    }
-                    return desc.set.call(this, val);
-                },
-                configurable: true
-            });
-        }
-    } catch {}
-})();
+let resolvedImgTemplate = "/ui/ourskins/{img}.webp";
 
-/* Load /src/data-BJSkEd4S.js (and scan main bundle for the image URL format) */
+/* Load live data-*.js URL from loaded scripts (no blind 404 requests) */
 async function loadOfficialSkinData() {
-    const dataUrls = ["/src/data-BJSkEd4S.js", "/assets/data-BJSkEd4S.js", "/src/data-Di7axq0o.js", "/assets/data-Di7axq0o.js"];
+    const dataUrls = [];
 
-    // Also check performance entries for any data-*.js or main-*.js script URLs
     try {
         for (const entry of performance.getEntriesByType("resource")) {
             if (/data-[A-Za-z0-9_-]+\.js/.test(entry.name) && !dataUrls.includes(entry.name)) {
-                dataUrls.unshift(entry.name);
+                dataUrls.push(entry.name);
             }
+        }
+    } catch {}
+
+    // Inspect loaded script tags / resource .js bundles for "./data-*.js"
+    try {
+        const scriptUrls = [...new Set([
+            ...Array.from(document.querySelectorAll("script[src]"), s => s.src),
+            ...performance.getEntriesByType("resource")
+                .filter(e => /\.js(\?|$)/.test(e.name) && !/data-[A-Za-z0-9_-]+\.js/.test(e.name))
+                .map(e => e.name)
+        ])];
+
+        for (const sUrl of scriptUrls) {
+            try {
+                const code = await fetch(sUrl).then(r => r.ok ? r.text() : "");
+                if (!code) continue;
+                for (const m of code.matchAll(/["'`](\.?\.?\/[^"'`\s]*?data-[A-Za-z0-9_-]+\.js)["'`]/g)) {
+                    const resolved = new URL(m[1], sUrl).href;
+                    if (!dataUrls.includes(resolved)) dataUrls.unshift(resolved);
+                }
+            } catch {}
         }
     } catch {}
 
@@ -11231,13 +11655,13 @@ async function loadOfficialSkinData() {
             const text = await res.text();
 
             let count = 0;
-            // Rock-solid matcher for each entry in `n=[...]`
-            const entryRegex = /\{id:[`"']([^`"']+)[`"'],name:[`"']([^`"']+)[`"'],slot:[`"']([^`"']+)[`"'],kind:[`"']([^`"']+)[`"'],kit:[`"']([^`"']+)[`"'],rarity:[`"']([^`"']+)[`"'],wmin:([0-9.]+),wmax:([0-9.]+),phase:[`"']([^`"']*)[`"'],img:[`"']([^`"']+)[`"'],colors:\[([^\]]+)\]\}/g;
+            const entryRegex = /\{id:[`"']([^`"']+)[`"'],name:[`"']([^`"']+)[`"'],slot:[`"']([^`"']+)[`"'],kind:[`"']([^`"']+)[`"'],kit:[`"']([^`"']*)[`"'],rarity:[`"']([^`"']+)[`"'],wmin:([0-9.]+),wmax:([0-9.]+),phase:[`"']([^`"']*)[`"'],img:[`"']([^`"']+)[`"'],colors:\[([^\]]+)\]\}/g;
             let match;
 
             while ((match = entryRegex.exec(text)) !== null) {
                 const [, id, fullName, slot, kind, kit, rarity, wmin, wmax, phase, img, rawColors] = match;
                 const colors = rawColors.replace(/[`"'\s]/g, "").split(",").filter(Boolean);
+                const existing = DATA_SKINS.get(id);
                 DATA_SKINS.set(id, {
                     id,
                     fullName,
@@ -11249,7 +11673,8 @@ async function loadOfficialSkinData() {
                     wmax: parseFloat(wmax),
                     phase,
                     img,
-                    colors
+                    colors,
+                    isOur: existing?.isOur || String(kit || "").startsWith("our:")
                 });
                 count++;
             }
@@ -11265,37 +11690,6 @@ async function loadOfficialSkinData() {
             }
         } catch {}
     }
-
-    // Also scan loaded scripts to see if there is an image URL prefix for `.img`
-    try {
-        const scriptUrls = [...new Set([
-            ...Array.from(document.querySelectorAll("script[src]"), s => s.src),
-            ...performance.getEntriesByType("resource")
-                .filter(e => e.name.endsWith(".js") && !e.name.includes("data-"))
-                .map(e => e.name)
-        ])];
-
-        for (const sUrl of scriptUrls) {
-            const code = await fetch(sUrl).then(r => r.text());
-            const tplMatch =
-                code.match(/[`"']([a-zA-Z0-9_.:/-]+\/)\$\{[^}]*\.img\}(\.(?:webp|png|jpg|avif))[`"']/i) ||
-                code.match(/[`"']([a-zA-Z0-9_.:/-]+\/)[`"']\s*\+\s*[a-zA-Z0-9_\$.]+\.img\s*\+\s*[`"'](\.(?:webp|png|jpg|avif))[`"']/i);
-
-            if (tplMatch) {
-                const candidateTpl = `${tplMatch[1]}{img}${tplMatch[2]}`;
-                const testUrl = candidateTpl.replace("{img}", "weapon_bayonet__aa_fade");
-                const check = await fetch(testUrl, { method: "HEAD" });
-                if (check.ok && (check.headers.get("content-type") || "").startsWith("image/")) {
-                    resolvedImgTemplate = candidateTpl;
-                    console.log("[PHASE] Verified skin image server path:", resolvedImgTemplate);
-                    renderSkinPreview();
-                    renderLoadoutBar();
-                    renderSkinList();
-                    break;
-                }
-            }
-        }
-    } catch {}
 }
 
 function skinPalette(id) {
@@ -11314,8 +11708,12 @@ function skinPalette(id) {
     if (s.includes("blackpearl") || s.includes("doppler_phase1") || s.includes("doppler_phase3") || s.includes("ultraviolet") || s.includes("purple") || s.includes("neon") || s.includes("hyper_beast")) return ["#BF5AF2", "#5E5CE6", "#FF375F"];
     if (s.includes("doppler_phase2")) return ["#FF2D55", "#BF5AF2", "#3A1045"];
     if (s.includes("doppler_phase4")) return ["#0A84FF", "#5E5CE6", "#082052"];
-    if (s.includes("lore") || s.includes("tiger") || s.includes("gold") || s.includes("brass") || s.includes("yellow") || s.includes("caution") || s.includes("case_hardened")) return ["#FFD60A", "#FF9F0A", "#5AC8FA"];
+    if (s.includes("case_hardened") || s.includes("golden_block")) return ["#FFD60A", "#FF9F0A", "#5AC8FA"];
     if (s.includes("asimov") || s.includes("asiimov") || s.includes("orange") || s.includes("blaze")) return ["#FF9500", "#FFFFFF", "#1C1C1E"];
+    if (s.includes("vice") || s.includes("neon_palms") || s.includes("slingshot")) return ["#FF2D55", "#5AC8FA", "#1C0C36"];
+    if (s.includes("pandora")) return ["#8944AB", "#36C5F0", "#1E1633"];
+    if (s.includes("spearmint") || s.includes("hedge_maze") || s.includes("emerald")) return ["#00C781", "#30D158", "#0A4D34"];
+    if (s.includes("king_snake")) return ["#F4F4F6", "#D2D2D7", "#6E6E73"];
     if (s.includes("forest") || s.includes("ddpat") || s.includes("boreal") || s.includes("green") || s.includes("camo")) return ["#30D158", "#245C36", "#3A4034"];
     if (s.includes("white") || s.includes("printstream") || s.includes("arctic") || s.includes("stainless") || s.includes("damascus")) return ["#F2F2F7", "#AEAEB2", "#48484A"];
     let hash = 0;
@@ -11421,9 +11819,10 @@ const CATALOG = ITEMS.map(id => {
 
     const headKey = head.toUpperCase();
     const prettyHead = PRETTY_HEADS[headKey] || headKey;
-    const name = rest
-        .map(t => t.charAt(0).toUpperCase() + t.slice(1))
-        .join(" ") || id;
+    const isVanilla = id.endsWith("_vanilla");
+    const name = isVanilla
+        ? "Vanilla"
+        : (rest.map(t => t.charAt(0).toUpperCase() + t.slice(1)).join(" ") || id);
 
     const imgKey = deriveInternalImgKey(id);
 
@@ -11432,6 +11831,7 @@ const CATALOG = ITEMS.map(id => {
         imgKey,
         cat,
         slot: invSlot(id),
+        weaponKey: itemWeaponKey(id),
         head: headKey,
         prettyHead,
         name,
@@ -11441,7 +11841,7 @@ const CATALOG = ITEMS.map(id => {
     };
 });
 
-/* Updates CATALOG with exact names, rarities, colors, and `img` keys from official data script */
+/* Updates CATALOG with exact names, rarities, colors, and `img` keys from official data */
 function enrichCatalogFromData() {
     const existingIds = new Set(CATALOG.map(i => i.id));
 
@@ -11480,6 +11880,7 @@ function enrichCatalogFromData() {
             imgKey: d.img,
             cat,
             slot: invSlot(id),
+            weaponKey: itemWeaponKey(id),
             head: headKey,
             prettyHead,
             name,
@@ -11489,61 +11890,91 @@ function enrichCatalogFromData() {
         });
     }
 }
+enrichCatalogFromData();
 
-/* Detailed CS2 Weapon, Knife & Glove Vector Silhouettes */
+/* Detailed CS2 / Clutcher Weapon & Knife Vector Silhouettes */
 const WEAPON_SHAPES = {
     KARAMBIT: `<path d="M32 58 C24 58 20 50 26 44 C31 39 38 42 40 47 L58 40 L74 35 C95 18 122 14 142 22 C122 25 102 35 84 50 L62 52 L42 56 C39 59 35 59 32 58 Z M31 48 A4 4 0 1 0 31 54 A4 4 0 1 0 31 48 Z"/>`,
     BUTTERFLY: `<path d="M24 56 L68 42 L74 36 L136 20 C138 26 128 36 106 43 L76 47 L30 64 Z M28 46 L68 38 L66 44 L26 52 Z"/>`,
     M9: `<path d="M18 50 L54 44 L56 36 L60 36 L60 43 L132 28 L144 33 L130 43 L62 52 L62 58 L57 58 L55 51 L20 58 Z"/>`,
-    BAYONET: `<path d="M20 50 L56 44 L58 37 L61 37 L61 43 L136 29 L144 33 L128 42 L62 51 L62 57 L58 57 L56 51 L22 57 Z"/>`,
-    BOWIE: `<path d="M18 52 L54 45 L56 36 L61 36 L61 42 L134 24 C142 22 144 30 134 38 L112 46 L62 52 L62 59 L57 59 L55 52 L20 59 Z"/>`,
-    TALON: `<path d="M30 58 C22 58 19 49 26 44 L56 38 C82 18 116 14 140 24 C118 27 98 37 82 51 L58 51 L38 57 Z"/>`,
-    SKELETON: `<path d="M24 54 L62 43 L74 36 L138 24 L118 42 L78 49 L62 50 L28 60 Z M70 43 A5 5 0 1 0 70 49 A5 5 0 1 0 70 43 Z"/>`,
-    PUSH: `<path d="M42 36 L58 36 L60 44 L126 34 L138 40 L124 48 L60 49 L58 58 L42 58 L46 47 Z"/>`,
+    GUT: `<path d="M22 52 L56 44 L58 37 L126 24 C138 23 142 32 130 40 L118 39 L106 46 L60 52 L24 59 Z"/>`,
+    FLIP: `<path d="M22 54 L60 44 L62 39 L140 24 C136 33 120 42 98 46 L62 50 L26 60 Z"/>`,
+    HUNTSMAN: `<path d="M20 52 L55 44 L58 36 L130 22 L142 28 L126 44 L60 52 L22 59 Z"/>`,
     DEFAULT_KNIFE: `<path d="M20 52 L58 44 L60 38 L138 25 C142 29 134 38 118 43 L62 52 L22 59 Z"/>`,
     AWP: `<path d="M10 48 L42 44 L46 37 L96 35 L98 28 L124 27 L124 32 L104 33 L103 36 L152 35 L152 39 L102 41 L94 49 L82 49 L84 43 L62 45 L56 58 L48 58 L50 47 L12 56 Z"/>`,
     AK47: `<path d="M14 50 L44 44 L50 36 L104 34 L138 35 L138 40 L106 41 L92 43 L88 58 L78 58 L80 44 L62 45 L54 58 L46 58 L50 47 L16 58 Z"/>`,
     M4A4: `<path d="M14 46 L44 43 L48 35 L106 35 L142 37 L142 40 L106 41 L92 44 L88 58 L78 58 L81 44 L60 45 L54 57 L46 57 L50 46 L16 54 Z"/>`,
+    BULLPUP: `<path d="M20 47 L46 38 L78 36 L82 28 L108 28 L110 35 L138 36 L138 40 L114 42 L110 56 L98 56 L100 44 L56 47 L48 58 L38 58 L40 48 L22 52 Z"/>`,
+    SMG: `<path d="M26 44 L52 39 L56 32 L114 32 L134 35 L134 39 L112 40 L102 42 L96 62 L86 62 L90 43 L64 44 L56 57 L48 57 L52 45 L28 50 Z"/>`,
+    MAC10: `<path d="M52 33 L104 33 L106 43 L118 43 L118 46 L86 46 L84 64 L72 64 L74 45 L58 45 L54 58 L44 58 L48 44 Z"/>`,
+    SHOTGUN: `<path d="M14 49 L44 44 L50 37 L144 35 L144 41 L100 43 L88 45 L56 48 L48 59 L40 59 L44 48 L16 56 Z"/>`,
+    LMG: `<path d="M14 48 L46 43 L52 33 L114 33 L146 36 L146 41 L118 42 L114 58 L84 58 L82 44 L62 45 L54 58 L46 58 L48 47 L16 54 Z"/>`,
+    SILENCED_PISTOL: `<path d="M36 35 L100 34 L128 35 L128 40 L100 41 L74 43 L66 61 L50 61 L55 44 L38 43 Z"/>`,
+    DUALIES: `<path d="M38 33 L94 31 L95 40 L68 42 L60 58 L48 58 L52 42 L38 41 Z M66 39 L122 37 L123 46 L96 48 L88 64 L76 64 L80 48 L66 47 Z"/>`,
+    REVOLVER: `<path d="M38 37 L74 33 L120 34 L120 39 L88 40 L84 48 L68 48 L56 62 L44 62 L52 45 L38 42 Z"/>`,
     DEAGLE: `<path d="M40 34 L116 32 L118 43 L78 45 L68 62 L52 62 L58 45 L42 44 Z"/>`,
-    GLOVE: `<path d="M46 26 C46 20 54 18 58 24 L62 18 C66 15 74 16 74 22 L78 18 C83 16 90 19 88 26 L94 24 C99 24 102 30 98 36 L92 56 C88 62 60 62 54 56 L44 42 C40 36 43 30 48 32 Z"/>`,
     DEFAULT_GUN: `<path d="M20 46 L52 42 L58 34 L126 34 L138 37 L138 41 L98 43 L90 58 L78 58 L82 44 L60 45 L52 58 L42 58 L48 46 L22 54 Z"/>`
 };
 
-function generateSkinSvgFallback(item) {
-    if (!item) return "";
-    const d = DATA_SKINS.get(item.id);
-    const [c1, c2, c3] = d?.colors || item.palette || ["#5E5CE6", "#0A84FF", "#1C1C1E"];
-    const idSafe = (item.id || "skin").replace(/[^a-zA-Z0-9]/g, "_");
-
-    let shape = WEAPON_SHAPES.DEFAULT_GUN;
-    if (item.cat === "glove") {
-        shape = WEAPON_SHAPES.GLOVE;
-    } else if (item.cat === "knife") {
-        shape = WEAPON_SHAPES[item.head] || WEAPON_SHAPES.DEFAULT_KNIFE;
-    } else if (item.head === "AWP" || item.head === "SSG08" || item.head === "SCAR20" || item.head === "G3SG1") {
-        shape = WEAPON_SHAPES.AWP;
-    } else if (item.head === "AK47" || item.head === "GALIL") {
-        shape = WEAPON_SHAPES.AK47;
-    } else if (item.head === "M4A4" || item.head === "M4A1S") {
-        shape = WEAPON_SHAPES.M4A4;
-    } else if (PISTOL_RE.test(item.id)) {
-        shape = WEAPON_SHAPES.DEAGLE;
+function shapeForWeaponKey(wKey) {
+    const k = String(wKey || "").toLowerCase();
+    if (k === "knife") return WEAPON_SHAPES.DEFAULT_KNIFE;
+    if (k.startsWith("knife_")) {
+        return WEAPON_SHAPES[k.slice(6).toUpperCase()] || WEAPON_SHAPES.DEFAULT_KNIFE;
     }
+    if (k === "awp" || k === "ssg08" || k === "scar20" || k === "g3sg1") return WEAPON_SHAPES.AWP;
+    if (k === "ak47" || k === "galil") return WEAPON_SHAPES.AK47;
+    if (k === "m4a4" || k === "m4a1s") return WEAPON_SHAPES.M4A4;
+    if (k === "aug" || k === "sg553" || k === "famas" || k === "p90") return WEAPON_SHAPES.BULLPUP;
+    if (k === "mac10") return WEAPON_SHAPES.MAC10;
+    if (k === "mp9" || k === "mp7" || k === "mp5sd" || k === "ump45" || k === "bizon") return WEAPON_SHAPES.SMG;
+    if (k === "nova" || k === "xm1014" || k === "sawedoff" || k === "mag7") return WEAPON_SHAPES.SHOTGUN;
+    if (k === "m249" || k === "negev") return WEAPON_SHAPES.LMG;
+    if (k === "usps") return WEAPON_SHAPES.SILENCED_PISTOL;
+    if (k === "dualies") return WEAPON_SHAPES.DUALIES;
+    if (k === "r8") return WEAPON_SHAPES.REVOLVER;
+    if (/^(glock|p2000|p250|fiveseven|tec9|cz75|deagle)$/.test(k)) return WEAPON_SHAPES.DEAGLE;
+    return WEAPON_SHAPES.DEFAULT_GUN;
+}
 
+const SVG_SILHOUETTE_CACHE = new Map();
+
+function generateWeaponSilhouetteSvg(wKey, colors, idTag = "wpn", strokeColor = "rgba(255,255,255,0.68)") {
+    const [c1, c2, c3] = colors || ["#b8bec9", "#78808d", "#454a54"];
+    const cacheKey = `${String(wKey || "").toLowerCase()}|${c1}|${c2}|${c3 || c1}|${strokeColor}`;
+    const cached = SVG_SILHOUETTE_CACHE.get(cacheKey);
+    if (cached) return cached;
+    const shape = shapeForWeaponKey(wKey);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="110" viewBox="0 0 160 80">` +
         `<defs>` +
-        `<linearGradient id="g_${idSafe}" x1="0%" y1="0%" x2="100%" y2="100%">` +
+        `<linearGradient id="g_s" x1="0%" y1="0%" x2="100%" y2="100%">` +
         `<stop offset="0%" stop-color="${c1}"/>` +
         `<stop offset="52%" stop-color="${c2}"/>` +
         `<stop offset="100%" stop-color="${c3 || c1}"/>` +
         `</linearGradient>` +
-        `<filter id="sh_${idSafe}" x="-10%" y="-10%" width="120%" height="130%">` +
-        `<feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#000" flood-opacity="0.55"/>` +
-        `</filter>` +
         `</defs>` +
-        `<g fill="url(#g_${idSafe})" stroke="rgba(255,255,255,0.78)" stroke-width="1.25" stroke-linejoin="round" filter="url(#sh_${idSafe})">${shape}</g>` +
+        `<g fill="url(#g_s)" stroke="${strokeColor}" stroke-width="1.15" stroke-linejoin="round">${shape}</g>` +
         `</svg>`;
-    return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    const uri = "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    SVG_SILHOUETTE_CACHE.set(cacheKey, uri);
+    return uri;
+}
+
+function generateSkinSvgFallback(item) {
+    if (!item) return "";
+    const d = DATA_SKINS.get(item.id);
+    const cols = d?.colors || item.palette || ["#5E5CE6", "#0A84FF", "#1C1C1E"];
+    return generateWeaponSilhouetteSvg(item.weaponKey || itemWeaponKey(item.id), cols, item.id || "skin");
+}
+
+function getSkinImgUrl(item) {
+    if (!item) return "";
+    if (item.isCustom && item.customDef?.url) return item.customDef.url;
+    const d = DATA_SKINS.get(item.id);
+    if (d && resolvedImgTemplate) {
+        return resolvedImgTemplate.replace("{img}", d.img || item.imgKey || item.id);
+    }
+    return "";
 }
 
 function attachSkinImage(imgEl, item) {
@@ -11558,16 +11989,9 @@ function attachSkinImage(imgEl, item) {
         return;
     }
 
-    // 1. Check if the game has a live texture/icon cached globally
-    const gameTextureCache = game?.renderer?.textures || window.TEXTURE_CACHE || window.skinIcons;
-    if (gameTextureCache && gameTextureCache[item.imgKey]) {
-        imgEl.src = gameTextureCache[item.imgKey];
-        return;
-    }
-
-    if (resolvedImgTemplate) {
-        const d = DATA_SKINS.get(item.id);
-        const imgKey = d?.img || item.imgKey || item.id;
+    const d = DATA_SKINS.get(item.id);
+    if (d && resolvedImgTemplate) {
+        const imgKey = d.img || item.imgKey || item.id;
         imgEl.onerror = () => {
             imgEl.onerror = null;
             imgEl.src = generateSkinSvgFallback(item);
@@ -11576,7 +12000,6 @@ function attachSkinImage(imgEl, item) {
         return;
     }
 
-    // 2. Fall back to the clean vector silhouette using the exact colors from data-Di7axq0o.js
     imgEl.src = generateSkinSvgFallback(item);
 }
 
@@ -11599,11 +12022,77 @@ function getSkinRarity(it) {
     return RARITY_STYLES.milspec;
 }
 
+const WEAPON_ROSTER = [
+    {
+        col: "Knife",
+        items: [
+            { key: "knife", slot: "knife", name: "Knife", cat: "knife", sides: "both" }
+        ]
+    },
+    {
+        col: "Pistols",
+        items: [
+            { key: "usps", slot: "usps", name: "USP-S", cat: "gun", sides: "CT" },
+            { key: "p2000", slot: "p2000", name: "P2000", cat: "gun", sides: "CT" },
+            { key: "glock", slot: "glock", name: "Glock-18", cat: "gun", sides: "T" },
+            { key: "dualies", slot: "dualies", name: "Dual Berettas", cat: "gun", sides: "both" },
+            { key: "p250", slot: "p250", name: "P250", cat: "gun", sides: "both" },
+            { key: "fiveseven", slot: "fiveseven", name: "Five-SeveN", cat: "gun", sides: "CT" },
+            { key: "tec9", slot: "tec9", name: "Tec-9", cat: "gun", sides: "T" },
+            { key: "cz75", slot: "cz75", name: "CZ75-Auto", cat: "gun", sides: "both" },
+            { key: "deagle", slot: "deagle", name: "Desert Eagle", cat: "gun", sides: "both" },
+            { key: "r8", slot: "r8", name: "R8 Revolver", cat: "gun", sides: "both" }
+        ]
+    },
+    {
+        col: "Mid-Tier",
+        items: [
+            { key: "mp9", slot: "mp9", name: "MP9", cat: "gun", sides: "CT" },
+            { key: "mac10", slot: "mac10", name: "MAC-10", cat: "gun", sides: "T" },
+            { key: "mp7", slot: "mp7", name: "MP7", cat: "gun", sides: "both" },
+            { key: "mp5sd", slot: "mp5sd", name: "MP5-SD", cat: "gun", sides: "both" },
+            { key: "ump45", slot: "ump45", name: "UMP-45", cat: "gun", sides: "both" },
+            { key: "p90", slot: "p90", name: "P90", cat: "gun", sides: "both" },
+            { key: "bizon", slot: "bizon", name: "PP-Bizon", cat: "gun", sides: "both" },
+            { key: "nova", slot: "nova", name: "Nova", cat: "gun", sides: "both" },
+            { key: "xm1014", slot: "xm1014", name: "XM1014", cat: "gun", sides: "both" },
+            { key: "mag7", slot: "mag7", name: "MAG-7", cat: "gun", sides: "CT" },
+            { key: "sawedoff", slot: "sawedoff", name: "Sawed-Off", cat: "gun", sides: "T" },
+            { key: "m249", slot: "m249", name: "M249", cat: "gun", sides: "both" },
+            { key: "negev", slot: "negev", name: "Negev", cat: "gun", sides: "both" }
+        ]
+    },
+    {
+        col: "Rifles",
+        items: [
+            { key: "famas", slot: "famas", name: "FAMAS", cat: "gun", sides: "CT" },
+            { key: "galil", slot: "galil", name: "Galil AR", cat: "gun", sides: "T" },
+            { key: "m4a4", slot: "m4a4", name: "M4A4", cat: "gun", sides: "CT" },
+            { key: "m4a1s", slot: "m4a1s", name: "M4A1-S", cat: "gun", sides: "CT" },
+            { key: "ak47", slot: "ak47", name: "AK-47", cat: "gun", sides: "T" },
+            { key: "aug", slot: "aug", name: "AUG", cat: "gun", sides: "CT" },
+            { key: "sg553", slot: "sg553", name: "SG 553", cat: "gun", sides: "T" },
+            { key: "ssg08", slot: "ssg08", name: "SSG 08", cat: "gun", sides: "both" },
+            { key: "awp", slot: "awp", name: "AWP", cat: "gun", sides: "both" },
+            { key: "scar20", slot: "scar20", name: "SCAR-20", cat: "gun", sides: "CT" },
+            { key: "g3sg1", slot: "g3sg1", name: "G3SG1", cat: "gun", sides: "T" }
+        ]
+    }
+];
+const WEAPON_META = new Map(WEAPON_ROSTER.flatMap(c => c.items.map(it => [it.key, it])));
+
+const skLoadoutEl = menu.querySelector("#sm-sk-loadout");
+const skPickerEl = menu.querySelector("#sm-sk-picker");
+const skTeamTabsEl = menu.querySelector("#sm-sk-team-tabs");
+const weaponColumnsEl = menu.querySelector("#sm-weapon-columns");
+const skBackBtn = menu.querySelector("#sm-sk-back");
+const skPickerTitleEl = menu.querySelector("#sm-sk-picker-title");
+const skSyncBothBtn = menu.querySelector("#sm-sk-sync-both");
+const skClearWpnBtn = menu.querySelector("#sm-sk-clear-wpn");
+const skResetAllBtn = menu.querySelector("#sm-skin-reset");
+
 const skinListEl = menu.querySelector("#sm-skin-list");
 const skinSearchEl = menu.querySelector("#sm-skin-search");
-const catTabsEl = menu.querySelector("#sm-cat-tabs");
-const weaponChipsEl = menu.querySelector("#sm-weapon-chips");
-const loadoutBarEl = menu.querySelector("#sm-loadout-bar");
 const wearPresetsEl = menu.querySelector("#sm-wear-presets");
 
 const showcaseEl = menu.querySelector("#sm-showcase");
@@ -11614,17 +12103,23 @@ const scImgEl = menu.querySelector("#sm-sc-img");
 const skinWearEl = menu.querySelector("#sm-skin-wear");
 const skinWearNumEl = menu.querySelector("#sm-skin-wear-num");
 const skinSeedNumEl = menu.querySelector("#sm-skin-seed-num");
-const skinStBtn = menu.querySelector("#sm-skin-st");
 const skinApplyBtn = menu.querySelector("#sm-skin-apply");
 
-let skinCat = "knife";
-let selectedWeaponHead = "ALL";
+let activeLoadoutSide = "CT"; // "CT" | "T"
+let activeWeaponKey = null; // null = 4-column All Weapons view; string = weapon picker view
 let skinDirty = false;
 let liveInv = null;
-let selectedSkinId = CATALOG.find(i => i.cat === "knife")?.id || CATALOG[0]?.id || null;
+let selectedSkinId = CATALOG[0]?.id || null;
 let previewFloat = 0.001;
 let previewSeed = 1;
 let previewSt = false;
+
+function syncTeamTabs() {
+    if (!skTeamTabsEl) return;
+    skTeamTabsEl.querySelectorAll("button[data-side]").forEach(btn => {
+        btn.classList.toggle("on", btn.dataset.side === activeLoadoutSide);
+    });
+}
 
 function syncWearPresetButtons() {
     if (!wearPresetsEl) return;
@@ -11640,178 +12135,380 @@ function syncWearPresetButtons() {
     });
 }
 
-function renderLoadoutBar() {
-    if (!loadoutBarEl) return;
-    const eqMap = equippedSkins();
-    loadoutBarEl.textContent = "";
+function getWeaponFinishes(wKey) {
+    if (wKey === "knife") return CATALOG.filter(i => i.cat === "knife");
+    return CATALOG.filter(i => i.weaponKey === wKey);
+}
 
-    const slots = [
-        { key: "knife", label: "Knife", defaultCat: "knife" },
-        { key: "glove", label: "Gloves", defaultCat: "glove" },
-        { key: "primary", label: "Primary", defaultCat: "gun" },
-        { key: "secondary", label: "Secondary", defaultCat: "gun" }
-    ];
-
-    for (const s of slots) {
-        const eqId = eqMap[s.key];
-        const item = eqId ? CATALOG.find(c => c.id === eqId) : null;
-
-        const el = document.createElement("div");
-        el.className = "loadout-slot" + (item && item.id === selectedSkinId ? " active-slot" : "");
-
-        if (item) {
-            const img = document.createElement("img");
-            img.alt = item.name;
-            img.draggable = false;
-            attachSkinImage(img, item);
-            el.appendChild(img);
-        }
-
-        const info = document.createElement("div");
-        info.className = "ls-info";
-
-        const typeEl = document.createElement("div");
-        typeEl.className = "ls-type";
-        typeEl.textContent = s.label;
-
-        const nameEl = document.createElement("div");
-        nameEl.className = "ls-name";
-        nameEl.textContent = item ? `${item.prettyHead} | ${item.name}` : "None Equipped";
-        if (!item) nameEl.style.color = "var(--label-tertiary)";
-
-        info.append(typeEl, nameEl);
-        el.appendChild(info);
-
-        if (item) {
-            const clr = document.createElement("span");
-            clr.className = "ls-clear";
-            clr.textContent = "✕";
-            clr.title = `Unequip ${s.label}`;
-            clr.addEventListener("click", e => {
-                e.stopPropagation();
-                unequipSlot(s.key);
-                renderSkinPreview();
-                renderLoadoutBar();
-                renderSkinList();
-            });
-            el.appendChild(clr);
-        }
-
-        el.addEventListener("click", () => {
-            if (item) {
-                skinCat = item.cat;
-                selectedWeaponHead = item.head;
-                syncCatTabs();
-                renderWeaponChips();
-                selectSkinForInspect(item.id);
-            } else {
-                skinCat = s.defaultCat;
-                selectedWeaponHead = "ALL";
-                syncCatTabs();
-                renderWeaponChips();
-                renderSkinList();
-            }
-        });
-
-        loadoutBarEl.appendChild(el);
-    }
+function getEquippedSkinForWeapon(wKey, eqMap = equippedSkins(activeLoadoutSide)) {
+    const meta = WEAPON_META.get(wKey);
+    if (!meta) return null;
+    const eqId = eqMap[meta.slot];
+    if (!eqId) return null;
+    const item = CATALOG.find(c => c.id === eqId);
+    if (!item) return null;
+    if (wKey === "knife") return item.cat === "knife" ? item : null;
+    return item.weaponKey === wKey ? item : null;
 }
 
 function renderSkinPreview() {
-    const it = CATALOG.find(c => c.id === selectedSkinId) || CATALOG.find(c => c.cat === skinCat) || CATALOG[0];
-    if (!it) return;
+    const finishes = activeWeaponKey ? getWeaponFinishes(activeWeaponKey) : CATALOG;
+    const it = finishes.find(c => c.id === selectedSkinId) || finishes[0] || CATALOG[0];
+    if (!it || !showcaseEl) return;
 
     const rarity = getSkinRarity(it);
 
     if (scTitleEl) {
-        scTitleEl.textContent = (previewSt ? "StatTrak™ " : "") + `${it.prettyHead} | ${it.name}`;
+        scTitleEl.textContent = `${it.prettyHead} | ${it.name}`;
     }
     if (scSubEl) {
-        scSubEl.textContent = `${rarity.name} · ${it.slot.toUpperCase()} · FLOAT ${previewFloat.toFixed(4)}`;
+        scSubEl.textContent = `${activeLoadoutSide} · ${rarity.name} · FLOAT ${previewFloat.toFixed(4)}`;
     }
-    if (showcaseEl) {
-        showcaseEl.style.setProperty("--rarity-color", rarity.color);
-        showcaseEl.style.setProperty("--rarity-glow", rarity.glow);
-    }
+    showcaseEl.style.setProperty("--rarity-color", rarity.color);
+    showcaseEl.style.setProperty("--rarity-glow", rarity.glow);
     if (scImgEl) {
         setSkinImgWithFallback(scImgEl, it);
     }
 
     if (skinWearEl) paintRange(skinWearEl);
-    if (skinStBtn) skinStBtn.classList.toggle("on", previewSt);
     syncWearPresetButtons();
 
-    const eqMap = equippedSkins();
+    const eqMap = equippedSkins(activeLoadoutSide);
     const isEq = eqMap[it.slot] === it.id;
     if (skinApplyBtn) {
-        skinApplyBtn.textContent = isEq ? "✓ Equipped (Update)" : "Equip Skin";
+        skinApplyBtn.textContent = isEq ? "✓ Active" : "Apply";
         skinApplyBtn.classList.toggle("equipped", isEq);
     }
 }
 
-function selectSkinForInspect(id) {
+function selectSkinForInspect(id, side = activeLoadoutSide) {
+    if (!id) return;
     selectedSkinId = id;
     const inv = readInv();
-    const existing = inv.items.find(i => i.skin === id && String(i.uid).startsWith("custom_"));
+    const eqUid = eqMapFor(inv, side)[invSlot(id)];
+    const existing = (eqUid && inv.items.find(i => i.uid === eqUid)) || inv.items.find(i => i.skin === id && String(i.uid).startsWith("custom_"));
     if (existing) {
         previewFloat = Number.isFinite(+existing.wear) ? +existing.wear : 0.001;
         previewSeed = Number.isFinite(+existing.seed) ? +existing.seed : 1;
-        previewSt = !!existing.st;
     }
     if (skinWearEl) skinWearEl.value = previewFloat;
     if (skinWearNumEl) skinWearNumEl.value = previewFloat;
     if (skinSeedNumEl) skinSeedNumEl.value = previewSeed;
     renderSkinPreview();
-    renderLoadoutBar();
-    renderSkinList();
+    if (activeWeaponKey) renderWeaponPicker();
 }
 
-function syncCatTabs() {
-    if (!catTabsEl) return;
-    catTabsEl.querySelectorAll("button").forEach(btn => {
-        btn.classList.toggle("on", btn.dataset.cat === skinCat);
-    });
-}
-
-function renderWeaponChips() {
-    if (!weaponChipsEl) return;
-    weaponChipsEl.textContent = "";
-
-    let pool = CATALOG;
-    if (skinCat === "owned") {
+function openWeaponSkinPicker(wKey) {
+    const meta = WEAPON_META.get(wKey);
+    if (meta && meta.sides !== "both" && meta.sides !== activeLoadoutSide) {
+        activeLoadoutSide = meta.sides;
+        syncTeamTabs();
+    }
+    activeWeaponKey = wKey;
+    const finishes = getWeaponFinishes(wKey);
+    const eqItem = getEquippedSkinForWeapon(wKey, equippedSkins(activeLoadoutSide));
+    if (eqItem) {
+        selectedSkinId = eqItem.id;
         const inv = readInv();
-        const ownedSet = new Set(inv.items.map(i => i.skin));
-        pool = CATALOG.filter(i => ownedSet.has(i.id));
-    } else {
-        pool = CATALOG.filter(i => i.cat === skinCat);
+        const eqUid = eqMapFor(inv, activeLoadoutSide)[meta.slot];
+        const existing = (eqUid && inv.items.find(i => i.uid === eqUid)) || inv.items.find(i => i.skin === eqItem.id);
+        if (existing) {
+            previewFloat = Number.isFinite(+existing.wear) ? +existing.wear : 0.001;
+            previewSeed = Number.isFinite(+existing.seed) ? +existing.seed : 1;
+        }
+    } else if (finishes.length) {
+        selectedSkinId = finishes[0].id;
     }
+    if (skinWearEl) skinWearEl.value = previewFloat;
+    if (skinWearNumEl) skinWearNumEl.value = previewFloat;
+    if (skinSeedNumEl) skinSeedNumEl.value = previewSeed;
+    renderSkinChanger();
+}
 
-    const heads = [...new Set(pool.map(i => i.head))];
-    if (!heads.includes(selectedWeaponHead)) selectedWeaponHead = "ALL";
+function closeWeaponSkinPicker() {
+    activeWeaponKey = null;
+    renderSkinChanger();
+}
 
-    const allBtn = document.createElement("button");
-    allBtn.textContent = `All (${pool.length})`;
-    allBtn.className = selectedWeaponHead === "ALL" ? "on" : "";
-    allBtn.addEventListener("click", () => {
-        selectedWeaponHead = "ALL";
-        renderWeaponChips();
-        renderSkinList();
-    });
-    weaponChipsEl.appendChild(allBtn);
+function renderWeaponColumns() {
+    if (!weaponColumnsEl) return;
+    const q = skinSearchEl ? skinSearchEl.value.trim().toLowerCase() : "";
+    const words = q ? q.split(/\s+/).filter(Boolean) : [];
+    const eqCT = equippedSkins("CT");
+    const eqT = equippedSkins("T");
 
-    for (const h of heads) {
-        const btn = document.createElement("button");
-        btn.textContent = PRETTY_HEADS[h] || h;
-        btn.className = selectedWeaponHead === h ? "on" : "";
-        btn.addEventListener("click", () => {
-            selectedWeaponHead = h;
-            renderWeaponChips();
-            const firstMatch = pool.find(i => i.head === h);
-            if (firstMatch) selectSkinForInspect(firstMatch.id);
-            else renderSkinList();
+    weaponColumnsEl.textContent = "";
+
+    let totalShown = 0;
+    for (const group of WEAPON_ROSTER) {
+        const matched = group.items.filter(w => {
+            const onSide = w.sides === "both" || w.sides === activeLoadoutSide;
+            if (!words.length) return onSide;
+            const finishes = getWeaponFinishes(w.key);
+            const hay = (w.name + " " + w.key + " " + w.sides + " " + group.col + " " + finishes.map(f => f.name + " " + f.id).join(" ")).toLowerCase();
+            return words.every(wd => hay.includes(wd));
         });
-        weaponChipsEl.appendChild(btn);
+        if (!matched.length) continue;
+
+        const colEl = document.createElement("div");
+        colEl.className = "wpn-col";
+
+        const headEl = document.createElement("div");
+        headEl.className = "wpn-col-head";
+        headEl.textContent = group.col;
+        colEl.appendChild(headEl);
+
+        for (const w of matched) {
+            totalShown++;
+            const viewSide = w.sides === "both" ? activeLoadoutSide : w.sides;
+            const eqMap = viewSide === "T" ? eqT : eqCT;
+            const eqItem = getEquippedSkinForWeapon(w.key, eqMap);
+            const finishes = getWeaponFinishes(w.key);
+            const rarity = eqItem ? getSkinRarity(eqItem) : null;
+
+            const tile = document.createElement("div");
+            tile.className = "wpn-tile" + (eqItem ? " has-skin" : (finishes.length ? "" : " muted"));
+            tile.dataset.wpn = w.key;
+            if (rarity) {
+                tile.style.setProperty("--card-rarity", rarity.color);
+            }
+
+            const img = document.createElement("img");
+            img.alt = w.name;
+            img.loading = "lazy";
+            img.draggable = false;
+            if (eqItem) {
+                setSkinImgWithFallback(img, eqItem);
+            } else {
+                img.src = generateWeaponSilhouetteSvg(w.key, null, "stock_" + w.key, "rgba(255,255,255,0.42)");
+            }
+            tile.appendChild(img);
+
+            const foot = document.createElement("div");
+            foot.className = "wt-foot";
+
+            const nameEl = document.createElement("div");
+            nameEl.className = "wt-name";
+            nameEl.textContent = (eqItem && w.key === "knife") ? eqItem.prettyHead : w.name;
+
+            const subEl = document.createElement("div");
+            subEl.className = "wt-sub";
+            if (eqItem) {
+                subEl.textContent = eqItem.name;
+            } else if (finishes.length) {
+                subEl.textContent = `${finishes.length} skin${finishes.length === 1 ? "" : "s"}`;
+                subEl.style.color = "var(--label-tertiary)";
+            } else {
+                subEl.textContent = "Stock";
+                subEl.style.color = "var(--label-tertiary)";
+            }
+
+            foot.append(nameEl, subEl);
+            tile.appendChild(foot);
+
+            if (eqItem) {
+                const clr = document.createElement("button");
+                clr.className = "wt-clr";
+                clr.textContent = "✕";
+                clr.title = `Reset ${w.name} (${viewSide}) to default`;
+                clr.addEventListener("click", e => {
+                    e.stopPropagation();
+                    unequipSlot(w.slot, viewSide);
+                    renderSkinChanger();
+                });
+                tile.appendChild(clr);
+            }
+
+            tile.addEventListener("click", () => openWeaponSkinPicker(w.key));
+            colEl.appendChild(tile);
+        }
+
+        weaponColumnsEl.appendChild(colEl);
     }
+
+    if (!totalShown) {
+        const empty = document.createElement("div");
+        empty.style.gridColumn = "1 / -1";
+        empty.style.textAlign = "center";
+        empty.style.padding = "36px 12px";
+        empty.style.color = "var(--label-secondary)";
+        empty.style.fontSize = "13px";
+        empty.textContent = "No matching weapons or skins found";
+        weaponColumnsEl.appendChild(empty);
+    }
+}
+
+function renderWeaponPicker() {
+    if (!skinListEl || !activeWeaponKey) return;
+    const meta = WEAPON_META.get(activeWeaponKey);
+    if (!meta) return;
+    const side = meta.sides === "both" ? activeLoadoutSide : meta.sides;
+
+    const eqMap = equippedSkins(side);
+    const eqItem = getEquippedSkinForWeapon(activeWeaponKey, eqMap);
+    const finishes = getWeaponFinishes(activeWeaponKey);
+
+    if (skPickerTitleEl) {
+        const eqLabel = eqItem ? (activeWeaponKey === "knife" ? `${eqItem.prettyHead} | ${eqItem.name}` : eqItem.name) : "";
+        skPickerTitleEl.textContent = eqLabel ? `${meta.name} (${side}) — ${eqLabel}` : `${meta.name} (${side})`;
+    }
+    if (skClearWpnBtn) {
+        skClearWpnBtn.style.display = eqItem ? "" : "none";
+    }
+    if (skSyncBothBtn) {
+        skSyncBothBtn.style.display = (meta.sides === "both" && finishes.length && eqItem) ? "" : "none";
+    }
+
+    if (finishes.length) {
+        showcaseEl?.classList.remove("hidden");
+        renderSkinPreview();
+    } else {
+        showcaseEl?.classList.add("hidden");
+    }
+
+    skinListEl.textContent = "";
+
+    const defCard = document.createElement("div");
+    defCard.className = "skin-card" + (!eqItem ? " sel" : "");
+    defCard.style.setProperty("--card-rarity", "rgba(255,255,255,0.28)");
+    if (!eqItem) {
+        const badge = document.createElement("span");
+        badge.className = "eq-badge";
+        badge.textContent = "ACTIVE";
+        defCard.appendChild(badge);
+    }
+    const defImg = document.createElement("img");
+    defImg.alt = meta.name + " Default";
+    defImg.draggable = false;
+    defImg.src = generateWeaponSilhouetteSvg(meta.key, null, "def_" + meta.key, "rgba(255,255,255,0.5)");
+    defCard.appendChild(defImg);
+
+    const defFoot = document.createElement("div");
+    defFoot.className = "sc-foot";
+    const defName = document.createElement("div");
+    defName.className = "sc-name";
+    defName.textContent = "Default (Stock)";
+    defFoot.appendChild(defName);
+    defCard.appendChild(defFoot);
+
+    defCard.addEventListener("click", () => {
+        unequipSlot(meta.slot, side);
+        renderWeaponPicker();
+    });
+    skinListEl.appendChild(defCard);
+
+    if (!finishes.length) {
+        const infoCard = document.createElement("div");
+        infoCard.style.gridColumn = "1 / -1";
+        infoCard.style.padding = "22px 16px";
+        infoCard.style.borderRadius = "12px";
+        infoCard.style.background = "rgba(255,255,255,0.04)";
+        infoCard.style.border = "0.5px solid rgba(255,255,255,0.1)";
+        infoCard.style.textAlign = "center";
+
+        const msg = document.createElement("div");
+        msg.style.fontSize = "12.5px";
+        msg.style.color = "var(--label-secondary)";
+        msg.style.marginBottom = "10px";
+        msg.textContent = `No built-in Clutcher finishes exist for ${meta.name} yet. You can apply an image finish on Custom Textures.`;
+
+        const jumpBtn = document.createElement("button");
+        jumpBtn.textContent = "Open Custom Textures →";
+        jumpBtn.className = "xbtn";
+        jumpBtn.addEventListener("click", () => showTab("custom"));
+
+        infoCard.append(msg, jumpBtn);
+        skinListEl.appendChild(infoCard);
+        return;
+    }
+
+    for (const it of finishes) {
+        const isEq = eqItem?.id === it.id;
+        const isSel = it.id === selectedSkinId;
+        const rarity = getSkinRarity(it);
+
+        const card = document.createElement("div");
+        card.className = "skin-card" + (isSel ? " sel" : "");
+        card.dataset.id = it.id;
+        card.style.setProperty("--card-rarity", rarity.color);
+
+        if (isEq) {
+            const badge = document.createElement("span");
+            badge.className = "eq-badge";
+            badge.textContent = "ACTIVE";
+            card.appendChild(badge);
+        }
+
+        const img = document.createElement("img");
+        img.alt = it.name;
+        img.loading = "lazy";
+        img.draggable = false;
+        setSkinImgWithFallback(img, it);
+        card.appendChild(img);
+
+        const foot = document.createElement("div");
+        foot.className = "sc-foot";
+
+        const nameEl = document.createElement("div");
+        nameEl.className = "sc-name";
+        nameEl.textContent = activeWeaponKey === "knife" ? `${it.prettyHead} | ${it.name}` : it.name;
+        nameEl.title = `${it.prettyHead} | ${it.name}`;
+
+        const quickBtn = document.createElement("button");
+        quickBtn.className = "quick-eq";
+        quickBtn.textContent = isEq ? "✓" : "Apply";
+        quickBtn.title = isEq ? "Reset to default" : `Apply to ${side}`;
+        quickBtn.addEventListener("click", e => {
+            e.stopPropagation();
+            selectedSkinId = it.id;
+            if (isEq) unequipSlot(it.slot, side);
+            else equipSkin(it.id, previewFloat, previewSeed, false, side);
+            renderWeaponPicker();
+        });
+
+        foot.append(nameEl, quickBtn);
+        card.appendChild(foot);
+
+        card.addEventListener("click", () => {
+            selectedSkinId = it.id;
+            equipSkin(it.id, previewFloat, previewSeed, false, side);
+            selectSkinForInspect(it.id, side);
+        });
+
+        skinListEl.appendChild(card);
+    }
+}
+
+function renderSkinChanger() {
+    skinUiRendered = true;
+    if (skLoadoutEl) skLoadoutEl.classList.toggle("hidden", !!activeWeaponKey);
+    if (skPickerEl) skPickerEl.classList.toggle("hidden", !activeWeaponKey);
+    syncTeamTabs();
+
+    if (skResetAllBtn) {
+        const eqCount = Object.keys(equippedSkins(activeLoadoutSide)).length;
+        skResetAllBtn.textContent = eqCount ? `Reset ${activeLoadoutSide} (${eqCount})` : `Reset ${activeLoadoutSide}`;
+        skResetAllBtn.disabled = eqCount === 0;
+    }
+
+    if (activeWeaponKey) renderWeaponPicker();
+    else renderWeaponColumns();
+}
+
+const renderWeaponChips = renderSkinChanger;
+const renderLoadoutBar = () => {};
+const renderSkinList = renderSkinChanger;
+
+if (skTeamTabsEl) {
+    skTeamTabsEl.addEventListener("click", e => {
+        const btn = e.target.closest?.("button[data-side]");
+        if (!btn) return;
+        const side = btn.dataset.side === "T" ? "T" : "CT";
+        if (side === activeLoadoutSide) return;
+        activeLoadoutSide = side;
+        activeWeaponKey = null;
+        renderSkinChanger();
+    });
 }
 
 for (const el of [skinWearNumEl, skinSeedNumEl])
@@ -11856,147 +12553,137 @@ if (skinSeedNumEl) {
     });
 }
 
-if (skinStBtn) {
-    skinStBtn.addEventListener("click", () => {
-        previewSt = !previewSt;
-        renderSkinPreview();
-    });
-}
-
 if (skinApplyBtn) {
     skinApplyBtn.addEventListener("click", () => {
         if (!selectedSkinId) return;
-        equipSkin(selectedSkinId, previewFloat, previewSeed, previewSt);
-        renderSkinPreview();
-        renderLoadoutBar();
-        renderSkinList();
+        const meta = activeWeaponKey && WEAPON_META.get(activeWeaponKey);
+        const side = meta && meta.sides !== "both" ? meta.sides : activeLoadoutSide;
+        equipSkin(selectedSkinId, previewFloat, previewSeed, false, side);
+        renderSkinChanger();
     });
 }
 
-if (catTabsEl) {
-    catTabsEl.addEventListener("click", e => {
-        const btn = e.target.closest?.("button[data-cat]");
-        if (!btn) return;
-        skinCat = btn.dataset.cat;
-        selectedWeaponHead = "ALL";
-        syncCatTabs();
-        renderWeaponChips();
-        const firstInCat = CATALOG.find(i => skinCat === "owned" ? true : i.cat === skinCat);
-        if (firstInCat) selectSkinForInspect(firstInCat.id);
-        else renderSkinList();
+if (skBackBtn) {
+    skBackBtn.addEventListener("click", closeWeaponSkinPicker);
+}
+
+if (skSyncBothBtn) {
+    skSyncBothBtn.addEventListener("click", () => {
+        const meta = activeWeaponKey && WEAPON_META.get(activeWeaponKey);
+        if (!meta) return;
+        const eqItem = getEquippedSkinForWeapon(activeWeaponKey, equippedSkins(activeLoadoutSide));
+        if (!eqItem) return;
+        equipSkin(eqItem.id, previewFloat, previewSeed, false, "both");
+        const btn = skSyncBothBtn;
+        btn.textContent = "Synced ✓";
+        setTimeout(() => { btn.textContent = "Apply Both"; }, 1100);
+        renderWeaponPicker();
     });
 }
 
-function getBaseKnifeSkinId(head) {
-    const h = String(head || "").toUpperCase();
-    if (h.includes("BUTTERFLY")) return "knife_butterfly_vanilla";
-    if (h.includes("M9")) return "knife_m9_vanilla";
-    return "knife_karambit_vanilla";
+if (skClearWpnBtn) {
+    skClearWpnBtn.addEventListener("click", () => {
+        const meta = activeWeaponKey && WEAPON_META.get(activeWeaponKey);
+        if (!meta) return;
+        const side = meta.sides === "both" ? activeLoadoutSide : meta.sides;
+        unequipSlot(meta.slot, side);
+        renderWeaponPicker();
+    });
+}
+
+if (skResetAllBtn) {
+    skResetAllBtn.addEventListener("click", () => {
+        const inv = readInv();
+        if (activeLoadoutSide === "T") inv.equippedT = {};
+        else inv.equipped = {};
+        skinApplyRev++;
+        writeInv(inv);
+        skinDirty = true;
+        applySkinsNow(true);
+        renderSkinChanger();
+    });
 }
 
 function sanitizeInvForNativeGame(inv) {
-    if (!inv || typeof inv !== "object") return inv;
-    const clean = JSON.parse(JSON.stringify(inv));
-    if (!clean.equipped || typeof clean.equipped !== "object") clean.equipped = {};
-    if (!Array.isArray(clean.items)) clean.items = [];
-
-    // Ensure equipped items in native game storage always point to valid native skins
-    // so the game engine viewmodel warmup (Ku / Lp / Np) never crashes at 88%
-    for (const [slot, uid] of Object.entries(clean.equipped)) {
-        if (!uid) continue;
-        const it = clean.items.find(i => i.uid === uid);
-        if (it && (String(it.skin).startsWith("custom_") || !DATA_SKINS.has(it.skin) || DATA_SKINS.get(it.skin)?.isCustom)) {
-            // Find base weapon head
-            const customList = loadCustomSkins();
-            const cDef = customList.find(c => c.id === it.skin);
-            const baseSkin = getBaseKnifeSkinId(cDef?.head || it.skin);
-
-            // Ensure base skin exists in items
-            let baseIt = clean.items.find(i => i.skin === baseSkin);
-            if (!baseIt) {
-                baseIt = {
-                    uid: "phase_base_" + baseSkin + "_" + Date.now(),
-                    skin: baseSkin,
-                    wear: 0.001,
-                    seed: 1,
-                    st: false,
-                    kills: 0,
-                    t: Date.now()
-                };
-                clean.items.push(baseIt);
+    if (!inv || typeof inv !== "object") return { items: [], equipped: {}, equippedT: {} };
+    const validIds = new Set(CATALOG.map(c => c.id));
+    const items = Array.isArray(inv.items)
+        ? inv.items.filter(i => i && typeof i === "object" && validIds.has(i.skin)).map(i => ({ ...i }))
+        : [];
+    const uidToSkin = new Map(items.map(i => [i.uid, i.skin]));
+    const cleanSide = map => {
+        const out = {};
+        if (map && typeof map === "object") {
+            for (const [k, uid] of Object.entries(map)) {
+                const skin = uidToSkin.get(uid);
+                if (!skin) continue;
+                out[k === "primary" || k === "secondary" || k === "glove" ? invSlot(skin) : k] = uid;
             }
-            clean.equipped[slot] = baseIt.uid;
         }
-    }
-    return clean;
+        return out;
+    };
+    const equipped = cleanSide(inv.equipped);
+    const equippedT = inv.equippedT ? cleanSide(inv.equippedT) : { ...equipped };
+    return { items, equipped, equippedT };
+}
+
+function eqMapFor(inv, side = "CT") {
+    return side === "T" ? inv.equippedT : inv.equipped;
 }
 
 function readInv() {
-    let inv = {};
-    try { inv = JSON.parse(localStorage.getItem(INV_KEY)) || {}; } catch {}
+    if (!state.skinInv || typeof state.skinInv !== "object") {
+        state.skinInv = { items: [], equipped: {}, equippedT: {} };
+    }
+    const inv = state.skinInv;
     if (!Array.isArray(inv.items)) inv.items = [];
     if (!inv.equipped || typeof inv.equipped !== "object") inv.equipped = {};
+
+    const validIds = new Set(CATALOG.map(c => c.id));
+    let dirty = false;
+
+    if (!inv.equippedT || typeof inv.equippedT !== "object") {
+        inv.equippedT = { ...inv.equipped };
+        dirty = true;
+    }
+
+    const filteredItems = inv.items.filter(i => i && typeof i === "object" && validIds.has(i.skin));
+    if (filteredItems.length !== inv.items.length) {
+        inv.items = filteredItems;
+        dirty = true;
+    }
+
+    const validUids = new Set(inv.items.map(i => i.uid));
+    for (const eqObj of [inv.equipped, inv.equippedT]) {
+        for (const [k, uid] of Object.entries(eqObj)) {
+            if (!validUids.has(uid)) {
+                delete eqObj[k];
+                dirty = true;
+                continue;
+            }
+            if (k === "primary" || k === "secondary" || k === "glove") {
+                const it = inv.items.find(x => x.uid === uid);
+                delete eqObj[k];
+                if (it) eqObj[invSlot(it.skin)] = uid;
+                dirty = true;
+            }
+        }
+    }
+
+    if (dirty) save();
     return inv;
 }
 
 function writeInv(inv) {
-    try {
-        const cleanInv = sanitizeInvForNativeGame(inv);
-        localStorage.setItem(INV_KEY, JSON.stringify(cleanInv));
-    } catch {}
-}
-
-function looksLikeInv(o) {
-    return (
-        o &&
-        typeof o === "object" &&
-        Array.isArray(o.items) &&
-        o.equipped &&
-        typeof o.equipped === "object" &&
-        !Array.isArray(o.equipped) &&
-        (!o.items.length || (o.items[0] && typeof o.items[0] === "object" && "skin" in o.items[0]))
-    );
+    state.skinInv = inv;
+    save();
 }
 
 function findLiveInv() {
-    if (liveInv && looksLikeInv(liveInv)) return liveInv;
-    liveInv = null;
-    const seen = new Set();
-    let budget = 6000;
-
-    const visit = (o, depth) => {
-        if (liveInv || depth > 3 || budget-- < 0) return;
-        if (!o || typeof o !== "object" || seen.has(o)) return;
-        if (o.isObject3D || o === window || o === menu) return;
-        if (typeof Node !== "undefined" && o instanceof Node) return;
-
-        seen.add(o);
-        if (looksLikeInv(o)) {
-            liveInv = o;
-            return;
-        }
-        let keys;
-        try { keys = Object.keys(o); } catch { return; }
-        for (const k of keys) {
-            let v;
-            try { v = o[k]; } catch { continue; }
-            if (v && typeof v === "object") visit(v, depth + 1);
-            if (liveInv) return;
-        }
-    };
-
-    visit(game, 0);
-    if (!liveInv) {
-        for (const k of Object.keys(window)) {
-            if (k === "game" || k.startsWith("__phase")) continue;
-            let v;
-            try { v = window[k]; } catch { continue; }
-            if (v && typeof v === "object") visit(v, 1);
-            if (liveInv) break;
-        }
-    }
-    return liveInv;
+    return null;
 }
+
+let skinApplyRev = 1;
 
 function newItem(id, wear = .001, seed = 1, st = false) {
     const now = Date.now();
@@ -12011,60 +12698,111 @@ function newItem(id, wear = .001, seed = 1, st = false) {
     };
 }
 
-function mirrorLive(item, slot) {
-    const live = findLiveInv();
-    if (!live) return;
-    try {
-        if (item) {
-            const existing = live.items.find(i => i.uid === item.uid);
-            if (existing) Object.assign(existing, item);
-            else live.items.push(Object.assign({}, item));
-        }
-        if (slot) {
-            if (item) live.equipped[slot] = item.uid;
-            else delete live.equipped[slot];
-        }
-    } catch {}
+function mirrorLive() {
+    // Skins are injected cleanly via runtime hooks (_povLoadout / _carriedFinish / viewmodel.setWeapon)
+    // without mutating native game inventory or localStorage clutcher_inv_v1.
 }
 
-function equippedSkins() {
+function equippedSkins(side = activeLoadoutSide) {
     const inv = readInv();
+    const eqMap = eqMapFor(inv, side);
     const out = {};
-    for (const [slot, uid] of Object.entries(inv.equipped)) {
+    for (const [slot, uid] of Object.entries(eqMap)) {
         const it = inv.items.find(i => i.uid === uid);
         if (it) out[slot] = it.skin;
     }
     return out;
 }
 
-function equipSkin(id, wear = previewFloat, seed = previewSeed, st = previewSt) {
+function buildEngineSkinDef(item) {
+    if (!item) return null;
+    const wKey = item.weaponKey || itemWeaponKey(item.id);
+    const d = DATA_SKINS.get(item.id);
+    const isVanilla = item.id.endsWith("_vanilla");
+    const isOur = !!d?.isOur || String(d?.kit || "").startsWith("our:");
+    const rawColors = (d?.colors && d.colors.length ? d.colors : item.palette) || [];
+    const hexColors = rawColors.filter(c => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c));
+    return {
+        id: item.id,
+        name: `${item.prettyHead} | ${item.name}`,
+        weapon: wKey,
+        slot: wKey,
+        kind: item.cat === "knife" ? "knife" : (item.cat === "glove" ? "gloves" : "weapon"),
+        kit: isVanilla ? "" : (isOur ? ("our:" + item.id) : ("__phase:" + item.id)),
+        vanilla: isVanilla,
+        ours: isOur,
+        phaseProcedural: !isVanilla && !isOur,
+        rarity: item.rarityKey || "covert",
+        phase: d?.phase || "",
+        wmin: d?.wmin ?? 0,
+        wmax: d?.wmax ?? 1,
+        colors: hexColors.length ? hexColors : ["#6e7681", "#484f58", "#2d333b"],
+        pattern: d?.pattern || "splotch",
+        seed: Number.isFinite(+d?.seed) ? (d.seed | 0) : 1,
+        img: getSkinImgUrl(item)
+    };
+}
+
+function getEquippedEngineEntry(slotKey, team = null) {
+    const inv = readInv();
+    const resolvedSide = (team === "T" || team === "CT") ? team : (game?.player?.team === "T" ? "T" : "CT");
+    const eqMap = eqMapFor(inv, resolvedSide);
+    const uid = eqMap?.[slotKey];
+    if (!uid) return null;
+    const rec = inv.items.find(i => i.uid === uid);
+    if (!rec) return null;
+    const catItem = CATALOG.find(c => c.id === rec.skin);
+    if (!catItem) return null;
+    const def = buildEngineSkinDef(catItem);
+    if (!def) return null;
+    return {
+        item: {
+            uid: rec.uid + "_r" + skinApplyRev,
+            skin: rec.skin,
+            wear: Number.isFinite(+rec.wear) ? +rec.wear : 0.001,
+            seed: Number.isFinite(+rec.seed) ? (rec.seed | 0) : 1,
+            st: !!rec.st,
+            kills: rec.kills || 0
+        },
+        skin: def
+    };
+}
+
+function equipSkin(id, wear = previewFloat, seed = previewSeed, st = previewSt, side = activeLoadoutSide) {
     const slot = invSlot(id);
     const inv = readInv();
 
-    let item = inv.items.find(i => i.skin === id && String(i.uid).startsWith("custom_"));
-    if (!item) {
-        item = newItem(id, wear, seed, st);
+    const sides = side === "both" ? ["CT", "T"] : [side === "T" ? "T" : "CT"];
+    for (const s of sides) {
+        // Unique item record per side so CT and T floats/seeds are independent
+        const item = newItem(id, wear, seed, false);
+        const eqMap = eqMapFor(inv, s);
+        const prevUid = eqMap[slot];
+        if (prevUid && !Object.values(s === "T" ? inv.equipped : inv.equippedT).includes(prevUid)) {
+            inv.items = inv.items.filter(x => x.uid !== prevUid);
+        }
         inv.items.push(item);
-    } else {
-        item.wear = +wear;
-        item.seed = +seed;
-        item.st = !!st;
+        eqMap[slot] = item.uid;
     }
 
-    inv.equipped[slot] = item.uid;
+    skinApplyRev++;
     writeInv(inv);
-    mirrorLive(item, slot);
     skinDirty = true;
+    applySkinsNow(true);
 
     if (state.skinReload) setTimeout(() => location.reload(), 200);
 }
 
-function unequipSlot(slot) {
+function unequipSlot(slot, side = activeLoadoutSide) {
     const inv = readInv();
-    delete inv.equipped[slot];
+    const sides = side === "both" ? ["CT", "T"] : [side === "T" ? "T" : "CT"];
+    for (const s of sides) {
+        delete eqMapFor(inv, s)[slot];
+    }
+    skinApplyRev++;
     writeInv(inv);
-    mirrorLive(null, slot);
     skinDirty = true;
+    applySkinsNow(true);
 }
 
 function addAllSkins(cat) {
@@ -12091,139 +12829,249 @@ function debugSkins() {
 }
 
 function updateSkinStatus() {
-    renderLoadoutBar();
+    renderSkinChanger();
 }
-
-function renderSkinList() {
-    if (!skinListEl) return;
-
-    const words = skinSearchEl ? skinSearchEl.value.toLowerCase().split(/\s+/).filter(Boolean) : [];
-    const eq = new Set(Object.values(equippedSkins()));
-
-    let found = CATALOG;
-    if (skinCat === "owned") {
-        const inv = readInv();
-        const userSkins = new Set(inv.items.map(i => i.skin));
-        found = CATALOG.filter(it => userSkins.has(it.id));
-    } else if (!words.length) {
-        found = CATALOG.filter(it => it.cat === skinCat);
-    } else {
-        // When searching, search across the active category first, or all categories if owned
-        found = CATALOG.filter(it => it.cat === skinCat);
-    }
-
-    if (selectedWeaponHead !== "ALL") {
-        found = found.filter(it => it.head === selectedWeaponHead);
-    }
-
-    if (words.length) {
-        found = found.filter(it => words.every(w => it.hay.includes(w)));
-        // Global fallback if user searches a gun while on Knives tab
-        if (!found.length) {
-            found = CATALOG.filter(it => words.every(w => it.hay.includes(w)));
-        }
-    }
-
-    skinListEl.textContent = "";
-
-    if (!found.length) {
-        const empty = document.createElement("div");
-        empty.style.gridColumn = "1 / -1";
-        empty.style.textAlign = "center";
-        empty.style.padding = "32px 12px";
-        empty.style.color = "var(--label-secondary)";
-        empty.style.fontSize = "13px";
-        empty.textContent = skinCat === "owned" ? "No skins in your inventory yet — click 'Unlock All' or equip a skin." : "No matching skins found";
-        skinListEl.appendChild(empty);
-        return;
-    }
-
-    for (const it of found) {
-        const isEq = eq.has(it.id);
-        const isSel = it.id === selectedSkinId;
-        const rarity = getSkinRarity(it);
-
-        const card = document.createElement("div");
-        card.className = "skin-card" + (isSel ? " sel" : "");
-        card.dataset.id = it.id;
-        card.style.setProperty("--card-rarity", rarity.color);
-
-        if (isEq) {
-            const badge = document.createElement("span");
-            badge.className = "eq-badge";
-            badge.textContent = "EQUIPPED";
-            card.appendChild(badge);
-        }
-
-        const img = document.createElement("img");
-        img.alt = it.name;
-        img.loading = "lazy";
-        img.draggable = false;
-        setSkinImgWithFallback(img, it);
-        card.appendChild(img);
-
-        const foot = document.createElement("div");
-        foot.className = "sc-foot";
-
-        const nameEl = document.createElement("div");
-        nameEl.className = "sc-name";
-        nameEl.textContent = selectedWeaponHead === "ALL" ? `${it.prettyHead} | ${it.name}` : it.name;
-        nameEl.title = `${it.prettyHead} | ${it.name}`;
-
-        const quickBtn = document.createElement("button");
-        quickBtn.className = "quick-eq";
-        quickBtn.textContent = isEq ? "✓" : "Equip";
-        quickBtn.title = "Quick Equip";
-        quickBtn.addEventListener("click", e => {
-            e.stopPropagation();
-            selectedSkinId = it.id;
-            equipSkin(it.id, previewFloat, previewSeed, previewSt);
-            renderSkinPreview();
-            renderLoadoutBar();
-            renderSkinList();
-        });
-
-        foot.append(nameEl, quickBtn);
-        card.appendChild(foot);
-
-        skinListEl.appendChild(card);
-    }
-}
-
-skinListEl.addEventListener("click", e => {
-    const card = e.target.closest?.(".skin-card");
-    if (card) selectSkinForInspect(card.dataset.id);
-});
-
-skinListEl.addEventListener("dblclick", e => {
-    const card = e.target.closest?.(".skin-card");
-    if (!card) return;
-    selectSkinForInspect(card.dataset.id);
-    equipSkin(card.dataset.id, previewFloat, previewSeed, previewSt);
-    renderSkinPreview();
-    renderLoadoutBar();
-    renderSkinList();
-});
 
 let searchTimer = 0;
-skinSearchEl.addEventListener("input", () => {
+skinSearchEl?.addEventListener("input", () => {
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(renderSkinList, 90);
+    searchTimer = setTimeout(renderSkinChanger, 90);
 });
 
 for (const type of ["keydown", "keyup", "keypress"])
-    skinSearchEl.addEventListener(type, e => e.stopPropagation());
+    skinSearchEl?.addEventListener(type, e => e.stopPropagation());
 
-menu.querySelector("#sm-skin-addall")?.addEventListener("click", e => {
-    const n = addAllSkins(skinCat);
-    const btn = e.currentTarget;
-    btn.textContent = `Unlocked +${n}`;
-    setTimeout(() => { btn.textContent = "Unlock All"; }, 1400);
-    renderWeaponChips();
-    renderSkinList();
-});
+/* ---- LIVE CLUTCHER ENGINE SKIN INJECTION (OURSKINS + VANILLA KNIVES) ---- */
 
-menu.querySelector("#sm-skin-reload")?.addEventListener("click", () => location.reload());
+let skinHooksInstalled = false;
+let origPovLoadout = null;
+let origCarriedFinish = null;
+let origVmSetWeapon = null;
+let origRespawnPlayer = null;
+let origStartRound = null;
+let skinRefreshTimers = [];
+
+function scheduleSkinRefresh() {
+    for (const t of skinRefreshTimers) clearTimeout(t);
+    skinRefreshTimers = [
+        setTimeout(() => { skinApplyRev++; applySkinsNow(true); }, 0),
+        setTimeout(() => { skinApplyRev++; applySkinsNow(true); }, 90)
+    ];
+}
+
+function ensureSkinHooks() {
+    if (uiOnly || !game || skinHooksInstalled) return;
+    skinHooksInstalled = true;
+
+    if (typeof game._povLoadout === "function") {
+        origPovLoadout = game._povLoadout;
+        game._povLoadout = function (ent) {
+            const res = origPovLoadout.apply(this, arguments);
+            try {
+                if (!res || (ent && ent !== game.player)) return res;
+                const team = game.player?.team === "T" ? "T" : "CT";
+                const curWid = res.wid;
+                const isKnifeWid = curWid === "knife" || curWid === "knife_ct" || curWid === "knife_t" || String(curWid).startsWith("knife_");
+                let targetWid = curWid;
+                const eqKnife = isKnifeWid ? getEquippedEngineEntry("knife", team) : null;
+                if (isKnifeWid && eqKnife?.skin?.weapon) {
+                    targetWid = SUPPORTED_KNIVES.has(eqKnife.skin.weapon) ? eqKnife.skin.weapon : "knife_karambit";
+                    res.wid = targetWid;
+                }
+                const wpnEntry = isKnifeWid ? eqKnife : getEquippedEngineEntry(targetWid, team);
+                const po = res.paintOpts || (res.paintOpts = {});
+                if (wpnEntry?.skin) {
+                    po.kit = wpnEntry.skin.kit || "";
+                    po.item = wpnEntry.item || { wear: 0.001, seed: 1 };
+                }
+            } catch {}
+            return res;
+        };
+    }
+
+    if (typeof game._carriedFinish === "function") {
+        origCarriedFinish = game._carriedFinish;
+        game._carriedFinish = function (e, t) {
+            try {
+                if (t && t.skinOverride === "default") return null;
+                if (t && t.skinOverride) return { skin: t.skinOverride, item: t.skinItem || null };
+                const team = game?.player?.team === "T" ? "T" : "CT";
+                const isKnife = e === "knife" || String(e).startsWith("knife_") || game?.weapons?.defs?.[e]?.class === "knife";
+                const entry = getEquippedEngineEntry(isKnife ? "knife" : e, team);
+                if (entry) return entry;
+            } catch {}
+            return origCarriedFinish.apply(this, arguments);
+        };
+    }
+
+    if (game.viewmodel && typeof game.viewmodel.setWeapon === "function") {
+        origVmSetWeapon = game.viewmodel.setWeapon;
+        game.viewmodel.setWeapon = function (e) {
+            try {
+                const st = this.game?.weapons?.states?.[e];
+                if (st) {
+                    const team = this.game?.player?.team === "T" ? "T" : "CT";
+                    const isKnife = e === "knife" || String(e).startsWith("knife_") || this.game?.weapons?.defs?.[e]?.class === "knife";
+                    const entry = getEquippedEngineEntry(isKnife ? "knife" : e, team);
+                    if (entry?.skin) {
+                        st.skinOverride = entry.skin;
+                        st.skinItem = entry.item;
+                    } else if (st.skinOverride?.ours || st.skinOverride?.vanilla) {
+                        delete st.skinOverride;
+                        delete st.skinItem;
+                    }
+                }
+            } catch {}
+            return origVmSetWeapon.apply(this, arguments);
+        };
+    }
+
+    if (typeof game.respawnPlayer === "function") {
+        origRespawnPlayer = game.respawnPlayer;
+        game.respawnPlayer = function () {
+            const res = origRespawnPlayer.apply(this, arguments);
+            scheduleSkinRefresh();
+            return res;
+        };
+    }
+
+    if (typeof game.startRound === "function") {
+        origStartRound = game.startRound;
+        game.startRound = function () {
+            const res = origStartRound.apply(this, arguments);
+            scheduleSkinRefresh();
+            return res;
+        };
+    }
+}
+
+function restoreSkinHooks() {
+    for (const t of skinRefreshTimers) clearTimeout(t);
+    skinRefreshTimers = [];
+    if (!uiOnly && game) {
+        try { if (origPovLoadout) game._povLoadout = origPovLoadout; } catch {}
+        try { if (origCarriedFinish) game._carriedFinish = origCarriedFinish; } catch {}
+        try { if (origVmSetWeapon && game.viewmodel) game.viewmodel.setWeapon = origVmSetWeapon; } catch {}
+        try { if (origRespawnPlayer) game.respawnPlayer = origRespawnPlayer; } catch {}
+        try { if (origStartRound) game.startRound = origStartRound; } catch {}
+    }
+    skinHooksInstalled = false;
+    origPovLoadout = origCarriedFinish = origVmSetWeapon = origRespawnPlayer = origStartRound = null;
+}
+
+function applySkinsNow(force = false) {
+    if (uiOnly || !game) return;
+    ensureSkinHooks();
+    if (game.state !== "playing" || !game.player) return;
+    try {
+        const team = game.player.team === "T" ? "T" : "CT";
+        const states = game.weapons?.states;
+        if (states && typeof states === "object") {
+            for (const wid of Object.keys(states)) {
+                const st = states[wid];
+                if (!st || typeof st !== "object") continue;
+                const isKnife = wid === "knife" || String(wid).startsWith("knife_") || game.weapons?.defs?.[wid]?.class === "knife";
+                const entry = getEquippedEngineEntry(isKnife ? "knife" : wid, team);
+                if (entry?.skin) {
+                    st.skinOverride = entry.skin;
+                    st.skinItem = entry.item;
+                    st.shownSkin = entry.skin;
+                    st.shownSet = true;
+                } else if (st.skinOverride?.ours || st.skinOverride?.vanilla) {
+                    delete st.skinOverride;
+                    delete st.skinItem;
+                    st.shownSkin = null;
+                    st.shownSet = true;
+                }
+            }
+        }
+        const cur = game.weapons?.current;
+        if (force) {
+            game._kx7Weapon = "";
+            game._kx7Paint = "";
+            if (game.kx7?.rig) {
+                game.kx7.rig._paintKeyNow = "__force_" + skinApplyRev;
+            }
+        }
+        if (cur && game.viewmodel?.setWeapon) game.viewmodel.setWeapon(cur);
+        game.hud?.updateWeapon?.();
+    } catch {}
+}
+
+let _lastSyncState = null;
+let _lastSyncTeam = null;
+let _lastSyncAlive = false;
+let _lastSyncFrozen = false;
+let _lastSyncRound = null;
+let _lastSyncModeState = null;
+let _lastSyncRefreshAt = 0;
+
+function skinRoundSyncTick(now = performance.now()) {
+    if (uiOnly || !game) return;
+    const gState = game.state;
+    if (gState !== "playing") {
+        _lastSyncState = gState;
+        return;
+    }
+    const p = game.player;
+    const team = p?.team === "T" ? "T" : "CT";
+    const alive = !!p?.alive;
+    const frozen = !!game.frozen;
+    const roundNum = game.modeCtl?.round ?? game.online?.round ?? -1;
+    const mState = game.modeCtl?.state || "";
+
+    const transitioned =
+        _lastSyncState !== "playing" ||
+        _lastSyncTeam !== team ||
+        (!_lastSyncAlive && alive) ||
+        _lastSyncFrozen !== frozen ||
+        _lastSyncRound !== roundNum ||
+        _lastSyncModeState !== mState;
+
+    _lastSyncState = gState;
+    _lastSyncTeam = team;
+    _lastSyncAlive = alive;
+    _lastSyncFrozen = frozen;
+    _lastSyncRound = roundNum;
+    _lastSyncModeState = mState;
+
+    if (transitioned) {
+        _lastSyncRefreshAt = now;
+        skinApplyRev++;
+        applySkinsNow(true);
+        return;
+    }
+
+    if (alive && now - _lastSyncRefreshAt > 250) {
+        const cur = game.weapons?.current;
+        const st = cur && game.weapons?.states?.[cur];
+        if (cur && st) {
+            const isKnife = cur === "knife" || String(cur).startsWith("knife_") || game.weapons?.defs?.[cur]?.class === "knife";
+            const expected = getEquippedEngineEntry(isKnife ? "knife" : cur, team);
+            if (expected && (!st.skinOverride || st.skinOverride.id !== expected.skin.id)) {
+                _lastSyncRefreshAt = now;
+                skinApplyRev++;
+                applySkinsNow(true);
+            }
+        }
+    }
+}
+
+for (const rSel of ["#sm-skin-reload", "#sm-sk-reload-2"]) {
+    menu.querySelector(rSel)?.addEventListener("click", e => {
+        if (e.shiftKey) {
+            location.reload();
+            return;
+        }
+        skinApplyRev++;
+        applySkinsNow(true);
+        const btn = e.currentTarget;
+        if (btn) {
+            btn.textContent = "✓";
+            setTimeout(() => { btn.textContent = "↻"; }, 1100);
+        }
+    });
+}
 
 /* ---------- Custom Texture Inline Creator Handlers ---------- */
 let pendingUploadedImgData = null;
@@ -12237,18 +13085,19 @@ function populateCustomSkinWeaponSelect() {
         { head: "KARAMBIT", cat: "knife", label: "Karambit (Knife)" },
         { head: "BUTTERFLY", cat: "knife", label: "Butterfly Knife" },
         { head: "M9", cat: "knife", label: "M9 Bayonet" },
-        { head: "BAYONET", cat: "knife", label: "Bayonet" },
-        { head: "BOWIE", cat: "knife", label: "Bowie Knife" },
-        { head: "TALON", cat: "knife", label: "Talon Knife" },
-        { head: "SKELETON", cat: "knife", label: "Skeleton Knife" },
-        { head: "PUSH", cat: "knife", label: "Shadow Daggers" },
+        { head: "GUT", cat: "knife", label: "Gut Knife" },
+        { head: "FLIP", cat: "knife", label: "Flip Knife" },
+        { head: "HUNTSMAN", cat: "knife", label: "Huntsman Knife" },
         { head: "AK47", cat: "gun", label: "AK-47" },
         { head: "M4A4", cat: "gun", label: "M4A4" },
         { head: "M4A1S", cat: "gun", label: "M4A1-S" },
         { head: "AWP", cat: "gun", label: "AWP" },
-        { head: "DEAGLE", cat: "gun", label: "Desert Eagle" },
+        { head: "SSG08", cat: "gun", label: "SSG 08" },
+        { head: "MAC10", cat: "gun", label: "MAC-10" },
+        { head: "UMP45", cat: "gun", label: "UMP-45" },
         { head: "GLOCK", cat: "gun", label: "Glock-18" },
-        { head: "USPS", cat: "gun", label: "USP-S" }
+        { head: "USPS", cat: "gun", label: "USP-S" },
+        { head: "P250", cat: "gun", label: "P250" }
     ];
 
     for (const w of weapons) {
@@ -12460,6 +13309,7 @@ menu.querySelector("#sm-custom-curated-all")?.addEventListener("click", () => {
 
 // Render cards inside the dedicated Custom Skins page
 function renderCustomTabSkinList() {
+    customUiRendered = true;
     const listEl = menu.querySelector("#sm-custom-skin-list");
     const countEl = menu.querySelector("#sm-custom-count");
     if (!listEl) return;
@@ -12609,178 +13459,292 @@ function cleanCustomSkinsFromNativeLocker() {
 }
 
 /* ============================================================
-   ASSET, ANIMATION & SHADER PIPELINE PRELOADER (ANTI-LAG)
-   Preloads 3D meshes, skins, custom textures, animation clips,
-   audio buffers, and compiles Three.js WebGL shader programs
-   ahead of time so the game never stutters mid-match.
+   BOTOX-STYLE STARTUP LOADING SCREEN + ASSET PRELOADER
+   Preloads Phase assets + Clutcher skins, audio, textures, and
+   WebGL/engine pipelines on injection so matches load faster.
    ============================================================ */
 
 let isAssetsPreloading = false;
 let assetsPreloadCompleted = false;
+let loaderOverlayEl = null;
 
-async function preloadAllGameAssets() {
-    if (uiOnly) return;
+function withTimeout(promise, ms = 1400) {
+    return Promise.race([
+        promise,
+        new Promise(resolve => setTimeout(resolve, ms))
+    ]).catch(() => {});
+}
+
+function createStartupLoader() {
+    try { document.getElementById("sm-loader")?.remove(); } catch {}
+    const wrap = document.createElement("div");
+    wrap.id = "sm-loader";
+    wrap.innerHTML = `
+<div id="sm-loader-card">
+    <div class="ld-head">
+        <div class="ld-brand">
+            <div class="ld-logo">P</div>
+            <div class="ld-title-col">
+                <div class="ld-title">Phase</div>
+                <div class="ld-sub">Preloading Client &amp; Engine Assets</div>
+            </div>
+        </div>
+        <span class="ld-ver">v4.7.3</span>
+    </div>
+    <div class="ld-bar-wrap">
+        <div class="ld-status-row">
+            <span id="sm-loader-status">Initializing modules…</span>
+            <span id="sm-loader-pct">0%</span>
+        </div>
+        <div class="ld-track"><div id="sm-loader-fill"></div></div>
+    </div>
+    <div class="ld-stages">
+        <div class="ld-stage" data-stage="data">Data</div>
+        <div class="ld-stage" data-stage="skins">Skins</div>
+        <div class="ld-stage" data-stage="audio">Audio</div>
+        <div class="ld-stage" data-stage="engine">Engine</div>
+        <div class="ld-stage" data-stage="shaders">Shaders</div>
+    </div>
+    <div class="ld-foot">
+        <span>Clutcher.io Pipeline</span>
+        <button id="sm-loader-skip" type="button">Skip</button>
+    </div>
+</div>`;
+    document.body.appendChild(wrap);
+    loaderOverlayEl = wrap;
+
+    const statusEl = wrap.querySelector("#sm-loader-status");
+    const pctEl = wrap.querySelector("#sm-loader-pct");
+    const fillEl = wrap.querySelector("#sm-loader-fill");
+    const skipBtn = wrap.querySelector("#sm-loader-skip");
+    const stageEls = new Map();
+    wrap.querySelectorAll(".ld-stage").forEach(el => {
+        if (el.dataset?.stage) stageEls.set(el.dataset.stage, el);
+    });
+
+    let dismissed = false;
+    const dismiss = () => {
+        if (dismissed) return;
+        dismissed = true;
+        wrap.classList.add("done");
+        setTimeout(() => { try { wrap.remove(); } catch {} }, 300);
+        if (loaderOverlayEl === wrap) loaderOverlayEl = null;
+        setMenuOpen(!!state.menu);
+    };
+    skipBtn?.addEventListener("click", dismiss);
+
+    return {
+        setProgress(pct, text) {
+            const p = Math.max(0, Math.min(100, Math.round(pct)));
+            if (fillEl) fillEl.style.width = p + "%";
+            if (pctEl) pctEl.textContent = p + "%";
+            if (statusEl && text) statusEl.textContent = text;
+        },
+        setStage(key, mode) {
+            const el = stageEls.get(key);
+            if (!el) return;
+            el.classList.remove("active", "done");
+            if (mode === "active" || mode === "done") el.classList.add(mode);
+        },
+        isDismissed() { return dismissed; },
+        dismiss
+    };
+}
+
+function preloadImageCached(url, crossOrigin = false, timeoutMs = 1100) {
+    if (!url) return Promise.resolve();
+    const cache = window.__phasePreloadCache || (window.__phasePreloadCache = new Map());
+    if (cache.has(url)) return Promise.resolve(cache.get(url));
+    return withTimeout(new Promise(resolve => {
+        const img = new Image();
+        if (crossOrigin) img.crossOrigin = "anonymous";
+        const done = () => {
+            cache.set(url, img);
+            resolve(img);
+        };
+        img.onload = () => {
+            if (typeof img.decode === "function") img.decode().catch(() => {}).finally(done);
+            else done();
+        };
+        img.onerror = done;
+        img.src = url;
+    }), timeoutMs);
+}
+
+async function preloadAllGameAssets(loader = null) {
     if (isAssetsPreloading) return;
     isAssetsPreloading = true;
+    const setProg = (p, t) => { try { loader?.setProgress?.(p, t); } catch {} };
+    const setStage = (k, m) => { try { loader?.setStage?.(k, m); } catch {} };
 
     console.log("%c[PHASE] ⚡ Starting comprehensive asset & animation preloader...", "color:#38bdf8;font-weight:bold;");
 
     try {
-        // 1. Audio Context & Sound Prewarm
+        // 1. UI Fonts & Official Skin Bundle Data
+        setStage("data", "active");
+        setProg(8, "Loading fonts & Clutcher skin manifest…");
+        await Promise.all([
+            withTimeout(document.fonts?.ready || Promise.resolve(), 600),
+            uiOnly ? Promise.resolve() : withTimeout(loadOfficialSkinData(), 1600)
+        ]);
+        setStage("data", "done");
+        setProg(22, "Official skin data synchronized");
+
+        // 2. Preload Skinchanger Renders, Avatars & Custom Textures
+        setStage("skins", "active");
+        const imgQueue = [];
         try {
-            const ctx = getAudio();
-            if (ctx && ctx.state === "suspended") {
-                ctx.resume().catch(() => {});
+            for (const c of loadCustomSkins()) {
+                if (c?.url) imgQueue.push({ url: c.url, cors: true });
             }
-            // Prime silent zero-volume oscillator to wake WebAudio worker thread
-            if (ctx) {
-                const osc = ctx.createOscillator();
-                const g = ctx.createGain();
-                g.gain.value = 0.0001;
-                osc.connect(g);
-                g.connect(ctx.destination);
-                osc.start();
-                osc.stop(ctx.currentTime + 0.01);
+            if (typeof CATALOG !== "undefined" && Array.isArray(CATALOG)) {
+                for (const it of CATALOG) {
+                    const u = getSkinImgUrl(it);
+                    if (u) imgQueue.push({ url: u, cors: false });
+                }
+            }
+            if (!uiOnly) {
+                imgQueue.push({ url: "/ui/avatar_def.svg", cors: false });
+                imgQueue.push({ url: "/ui/avatar_atk.svg", cors: false });
+            }
+        } catch {}
+
+        const totalImgs = imgQueue.length;
+        let doneImgs = 0;
+        const CONCURRENCY = 6;
+        let idx = 0;
+        await Promise.all(Array.from({ length: Math.min(CONCURRENCY, totalImgs || 1) }, async () => {
+            while (idx < totalImgs) {
+                const item = imgQueue[idx++];
+                await preloadImageCached(item.url, item.cors, 1100);
+                doneImgs++;
+                const pct = 22 + (doneImgs / Math.max(1, totalImgs)) * 32;
+                setProg(pct, `Caching skin & UI assets (${doneImgs}/${totalImgs})…`);
+            }
+        }));
+        setStage("skins", "done");
+
+        // 3. Clutcher Audio Manifest & Phase Audio Prewarm
+        setStage("audio", "active");
+        setProg(58, "Prefetching Clutcher match audio…");
+        try {
+            if (!uiOnly && game?.audio) {
+                game.audio.init?.();
+                if (typeof game.audio.prefetchMatch === "function") {
+                    await withTimeout(game.audio.prefetchMatch({ bomb: true, ambient: "wind_loop" }), 1400);
+                }
+            }
+            if (typeof getAudio === "function" && typeof AudioContext !== "undefined" && navigator?.userActivation?.hasBeenActive) {
+                const ctx = getAudio();
+                if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
             }
         } catch (e) {
             console.debug("[PHASE] Audio prewarm:", e);
         }
+        setStage("audio", "done");
+        setProg(72, "Audio engine ready");
 
-        // 2. Preload Custom Textures Images into Browser & Texture Cache
-        try {
-            const customList = loadCustomSkins();
-            for (const c of customList) {
-                if (c && c.url) {
-                    const img = new Image();
-                    img.crossOrigin = "anonymous";
-                    img.src = c.url;
-                }
-            }
-        } catch (e) {
-            console.debug("[PHASE] Custom textures preload:", e);
-        }
-
-        // 3. Official Skins Catalog Images Prewarm
-        try {
-            if (typeof CATALOG !== "undefined" && Array.isArray(CATALOG)) {
-                // Preload top 40 equipped / commonly used weapon & knife inspect visuals
-                const topItems = CATALOG.slice(0, 40);
-                for (const it of topItems) {
-                    const u = getSkinImgUrl(it);
-                    if (u) {
-                        const img = new Image();
-                        img.src = u;
-                    }
-                }
-            }
-        } catch (e) {
-            console.debug("[PHASE] Catalog images preload:", e);
-        }
-
-        // 4. Prewarm Animation Mixers, Clips & Skeleton Rig Matrices
+        // 4. Clutcher Engine, Inspect Scene, Buy Icons & Skeletal Mixers
+        setStage("engine", "active");
+        setProg(76, "Warming Clutcher weapon & agent rigs…");
         try {
             const g = game;
-            // Traverse game player model, bot agents, and viewmodels to pre-evaluate skeletal bone matrices
-            const animRoots = [];
-            if (g?.player?.model) animRoots.push(g.player.model);
-            if (g?.player?.root) animRoots.push(g.player.root);
-            if (g?.viewmodel?.root) animRoots.push(g.viewmodel.root);
-            if (g?.viewModel?.root) animRoots.push(g.viewModel.root);
-            if (g?.weapons?.current?.root) animRoots.push(g.weapons.current.root);
-            if (g?.weapons?.current?.viewmodel) animRoots.push(g.weapons.current.viewmodel);
-            if (g?.kx7?.root) animRoots.push(g.kx7.root);
-            if (g?.kx7?.rig) animRoots.push(g.kx7.rig);
-
-            // Prewarm animation mixers and update bones
-            for (const root of animRoots) {
-                if (!root) continue;
-                if (typeof root.updateMatrixWorld === "function") root.updateMatrixWorld(true);
-                // Look for Three.js AnimationMixer attached to model
-                if (root._mixer && typeof root._mixer.update === "function") {
-                    root._mixer.update(0);
+            if (!uiOnly && g) {
+                g.warmFonts?.();
+                g.hud?.warmBuyIcons?.();
+                g.postfx?.warmFXAA?.();
+                if (typeof g.loadInspectScene === "function") {
+                    await withTimeout(g.loadInspectScene(), 1100);
                 }
-                root.traverse?.(node => {
-                    if (node._mixer && typeof node._mixer.update === "function") {
-                        node._mixer.update(0);
-                    }
-                    if (node.isSkinnedMesh) {
-                        if (node.skeleton && typeof node.skeleton.update === "function") {
-                            node.skeleton.update();
+                const animRoots = [
+                    g.player?.model, g.player?.root,
+                    g.viewmodel?.root, g.viewModel?.root,
+                    g.weapons?.current?.root, g.weapons?.current?.viewmodel,
+                    g.kx7?.root, g.kx7?.rig
+                ];
+                for (const root of animRoots) {
+                    if (!root) continue;
+                    if (typeof root.updateMatrixWorld === "function") root.updateMatrixWorld(true);
+                    if (root._mixer && typeof root._mixer.update === "function") root._mixer.update(0);
+                    root.traverse?.(node => {
+                        if (node._mixer && typeof node._mixer.update === "function") node._mixer.update(0);
+                        if (node.isSkinnedMesh) {
+                            node.skeleton?.update?.();
+                            node.updateMatrixWorld?.(true);
                         }
-                        if (typeof node.updateMatrixWorld === "function") {
-                            node.updateMatrixWorld(true);
-                        }
+                    });
+                }
+                for (const bot of g.botMgr?.bots || []) {
+                    const bRoot = bot?.kx7Agent?.root || bot?.cs2Agent?.root || bot?.agent?.root || bot?.model || bot?.root;
+                    bRoot?.updateMatrixWorld?.(true);
+                }
+                // Wait for Clutcher's delayed 1.2s _menuWarm() (loadMap + nav + drop prototypes) so menu opens after main-thread spike
+                if (g.state === "menu" && !g._lazyLoads && !g._lowRam) {
+                    const warmStart = performance.now();
+                    while (performance.now() - warmStart < 3200) {
+                        if (loader?.isDismissed?.() || g.state !== "menu") break;
+                        const elapsed = performance.now() - warmStart;
+                        if (g._mapPristine && g.map && ((g._dropProto?.size || 0) >= 6 || elapsed >= 2300)) break;
+                        const warmPct = 76 + Math.min(11, (elapsed / 3200) * 11);
+                        setProg(warmPct, g._mapPristine ? "Finishing Clutcher map & nav build…" : "Waiting for Clutcher background warmup…");
+                        await new Promise(resolve => setTimeout(resolve, 90));
                     }
-                });
-            }
-
-            // Also check bot agent hierarchies
-            for (const bot of g?.botMgr?.bots || []) {
-                const bRoot = bot?.kx7Agent?.root || bot?.cs2Agent?.root || bot?.agent?.root || bot?.model || bot?.root;
-                if (bRoot && typeof bRoot.updateMatrixWorld === "function") {
-                    bRoot.updateMatrixWorld(true);
                 }
             }
         } catch (e) {
-            console.debug("[PHASE] Animation prewarm:", e);
+            console.debug("[PHASE] Engine warmup:", e);
         }
+        setStage("engine", "done");
+        setProg(88, "Preparing GPU shader pipeline…");
 
-        // 5. Pre-compile WebGL Shaders & GPU Pipelines (Three.js Renderer)
+        // 5. Canvas & WebGL Shader Compilation (only when scene/map is active)
+        setStage("shaders", "active");
         try {
+            if (ctx) {
+                ctx.save();
+                ctx.font = "600 11px sans-serif";
+                ctx.measureText("PHASE READY");
+                ctx.restore();
+            }
             const renderer = game?.renderer;
             const scene = game?.scene;
             const camera = game?.camera;
-
-            if (renderer && scene && camera && typeof renderer.compile === "function") {
-                // Pre-compile entire main world scene
+            if (!uiOnly && (game?.state === "playing" || game?.map?.id) && renderer && scene && camera && typeof renderer.compile === "function") {
                 renderer.compile(scene, camera);
-
-                // Pre-compile viewmodel scenes if separated
-                const vmRoots = findViewmodelRoots();
-                for (const vm of vmRoots) {
-                    if (vm) {
-                        if (typeof renderer.compile === "function") {
-                            renderer.compile(vm, camera);
-                        }
-                        // Also pre-warm shader compilation for custom material injections
-                        vm.traverse?.(o => {
-                            if (o.isMesh && o.material) {
-                                const mats = Array.isArray(o.material) ? o.material : [o.material];
-                                for (const m of mats) {
-                                    if (m) m.needsUpdate = true;
-                                }
-                            }
-                        });
-                    }
+                for (const vm of findViewmodelRoots()) {
+                    if (vm) renderer.compile(vm, camera);
                 }
-
-                // If async compilation is supported, trigger it as well
                 if (typeof renderer.compileAsync === "function") {
-                    await renderer.compileAsync(scene, camera).catch(() => {});
+                    await withTimeout(renderer.compileAsync(scene, camera), 1200);
                 }
             }
         } catch (e) {
             console.debug("[PHASE] WebGL shader precompile:", e);
         }
+        setStage("shaders", "done");
+
+        try {
+            renderSkinChanger();
+            renderCustomTabSkinList();
+            syncMenu();
+        } catch {}
 
         assetsPreloadCompleted = true;
-        console.log("%c[PHASE] ✔ Preload complete! All animations, audio, and WebGL shaders are cached in memory.", "color:#22c55e;font-weight:bold;");
+        setProg(100, "All assets cached — Ready!");
+        console.log("%c[PHASE] ✔ Preload complete! All animations, audio, skins, and shaders cached.", "color:#22c55e;font-weight:bold;");
     } catch (err) {
         console.warn("[PHASE] Preload error:", err);
     } finally {
         isAssetsPreloading = false;
+        setTimeout(() => { try { loader?.dismiss?.(); } catch {} }, 220);
     }
 }
 
-// Ensure clean locker on load
+// Clean any legacy injected items out of Clutcher's own localStorage & ensure clean locker on load
+purgeNativeCustomInv();
 cleanCustomSkinsFromNativeLocker();
 
-renderWeaponChips();
-renderLoadoutBar();
-renderCustomTabSkinList();
-selectSkinForInspect(selectedSkinId);
-loadOfficialSkinData();
-preloadAllGameAssets();
+ensureSkinHooks();
 
 // --- CONFIG MANAGEMENT SYSTEM ---
 const CONFIGS_STORAGE_KEY = "__phase_configs_v1";
@@ -16750,6 +17714,34 @@ function loop(now) {
     if (!bulletPathHooked && game?._bulletPath) {
         try { hookBulletPath(game._bulletPath); } catch {}
     }
+    if (game?.state !== "playing") {
+        try { ensureSkinHooks(); } catch {}
+        try { skinRoundSyncTick(now); } catch {}
+        try { customSkinUpdate(); } catch {}
+        try { vignetteUpdate(); } catch {}
+        try { perfUpdate(); } catch {}
+        try { keysUpdate(now); } catch {}
+        if (hudVisible || kbHudVisible) {
+            try { hudUpdate(now); } catch {}
+        }
+        try {
+            if (state.rain && ctx) {
+                if (!overlayOn) {
+                    canvas.style.display = "";
+                    overlayOn = true;
+                }
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                drawRain(dt);
+            } else if (overlayOn) {
+                ctx?.clearRect(0, 0, canvas.width, canvas.height);
+                canvas.style.display = "none";
+                overlayOn = false;
+                drops.length = 0;
+            }
+        } catch (e) { reportVisualError("rain overlay", e); }
+        requestAnimationFrame(loop);
+        return;
+    }
     if (state.noFreezeTime && game && game.frozen) {
         realFrozen = false;
     }
@@ -16776,6 +17768,8 @@ function loop(now) {
     try { recorderUpdate(dt); } catch {}
     try { triggerbotUpdate(now); } catch {}
     try { whiteUpdate(now); } catch {}
+    try { ensureSkinHooks(); } catch {}
+    try { skinRoundSyncTick(now); } catch {}
     try { customSkinUpdate(); } catch {}
     try { chamsUpdate(now); } catch {}
     try { fogUpdate(); } catch {}
@@ -17234,6 +18228,8 @@ function destroy() {
     } catch {}
 
     try { cpPopover.remove(); } catch {}
+    try { loaderOverlayEl?.remove?.(); } catch {}
+    try { document.getElementById("sm-loader")?.remove(); } catch {}
     try { menu.remove(); } catch {}
     try { canvas.remove(); } catch {}
     try { vig.remove(); } catch {}
@@ -17250,6 +18246,9 @@ function destroy() {
     try { cfgFileInput.remove(); } catch {}
     try {
         unpatchAllCustomMaterials();
+    } catch {}
+    try {
+        restoreSkinHooks();
     } catch {}
     try {
         if (typeof allGlassSelects !== "undefined") {
@@ -17274,10 +18273,9 @@ async function resetGameData() {
     if (!confirm("Are you sure you want to reset all skins, game progress, and cache? This will reload the game.")) return;
 
     try {
-        const live = findLiveInv();
-        if (live) {
-            live.items = [];
-            live.equipped = {};
+        if (state && state.skinInv) {
+            state.skinInv = { items: [], equipped: {} };
+            save();
         }
     } catch {}
 
@@ -17378,10 +18376,14 @@ syncMenu();
 renderBinds();
 
 showTab(["move", "recorder", "aim", "esp", "fx", "visuals", "misc", "skins", "custom", "config", "debug"].includes(state.tab) ? state.tab : "move");
-selectSkinForInspect(CATALOG[0]?.id);
-updateSkinStatus();
 syncFx();
-setMenuOpen(!!state.menu);
+// Hide menu/mini visually while startup loader is active without mutating saved state.menu
+menu.style.display = "none";
+mini.style.display = "none";
+
+const startupLoader = createStartupLoader();
+const loaderWatchdog = setTimeout(() => startupLoader.dismiss(), 8500);
+preloadAllGameAssets(startupLoader).finally(() => clearTimeout(loaderWatchdog));
 
 try {
     cleanCustomSkinsFromNativeLocker();
