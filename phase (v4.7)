@@ -1,16 +1,46 @@
 // ==UserScript==
-// @name         Phase (v4.7) (Liquid Glass UI)
+// @name         Phase (v4.7) (menu fix)
 // @namespace    phase-movement
-// @version      4.7
+// @version      4.7.3
 // @description  Movement, aim, ESP, effects, skins and visuals
 // @match        https://www.clutcher.io/*
 // @match        https://clutcher.io/*
-// @run-at       document-idle
+// @run-at       document-start
 // @grant        none
 // ==/UserScript==
 
 (function () {
 "use strict";
+
+// Expose window.game on live clutcher.io (main.js gates window.game behind a localhost/LAN regex)
+const _origRegExpTest = RegExp.prototype.test;
+let _gameCaptureHookActive = true;
+function restoreRegExpTest() {
+    if (!_gameCaptureHookActive) return;
+    _gameCaptureHookActive = false;
+    try {
+        if (RegExp.prototype.test !== _origRegExpTest) {
+            RegExp.prototype.test = _origRegExpTest;
+        }
+    } catch {}
+}
+RegExp.prototype.test = function (str) {
+    if (
+        _gameCaptureHookActive &&
+        typeof str === "string" &&
+        str === location.hostname &&
+        this.source &&
+        this.source.includes("127\\.\\d+\\.\\d+\\.\\d+") &&
+        this.source.includes("\\.local")
+    ) {
+        if (!window.__phaseHfLogged) {
+            window.__phaseHfLogged = true;
+            console.log("[PHASE] Intercepted main.js localhost gate -> exposing window.game");
+        }
+        return true;
+    }
+    return _origRegExpTest.call(this, str);
+};
 
 const RAW_ITEMS = [
     "knife_karambit_vanilla",
@@ -22,12 +52,11 @@ function boot() {
 
 window.__phaseMove?.destroy?.();
 
-const game = window.game;
-
-if (!game?.player || !game?.renderer) {
-    console.error("[PHASE] game not ready");
-    return;
-}
+const liveGame = window.game;
+const uiOnly = !liveGame?.player || !liveGame?.renderer;
+// Detached placeholder: never modify the real game in fallback mode.
+const game = uiOnly ? { state: "menu", renderer: { render() {} }, player: null, scene: null, playerShoot() {} } : liveGame;
+if (uiOnly) console.warn("[PHASE] Interface-only mode: game dependencies unavailable.");
 
 /* ============================================================
    SETTINGS
@@ -41,9 +70,13 @@ const defaults = {
 
     // movement
     bhop: false,
-    fastBhop: false,
     autoStrafe: true,
-    bhopSpeed: 14,
+    autoStrafeMode: "directional", // "legit" | "directional" | "rage"
+    nullStrafe: false,
+    nullStrafeMode: "standard", // "standard" | "snap_tap"
+    edgeJump: false,
+    longJump: false,
+    longJumpEdge: false,
 
     // bugs (emulated)
     surf: false,
@@ -52,6 +85,29 @@ const defaults = {
     jumpBug: false,
     jumpBugBoost: 3.2,
     edgeBug: false,
+    edgeBugMode: "old", // "old" | "new" | "predict"
+    ebPredDetectMode: "normal", // "normal" | "enhanced" | "lip"
+    ebPredTime: 0.45,
+    ebPredRising: false,
+    ebPredStrafe: true,
+    ebPredMaxAngle: 180,
+    ebPredStand: true,
+    ebPredDuck: true,
+    ebPredCurStance: false,
+    ebPredDontUnduck: false,
+    ebPredDuckTiming: true,
+    ebPredMouseLock: false,
+    ebPredMouseLockType: "smooth", // "smooth" | "full"
+    ebPredMouseLockStrength: 100,
+    ebPredViz: false,
+    ebPredVizColor: "#ffffff",
+    ebPredVizThickness: 1.5,
+    ebPredVizShape: "square", // "square" | "circle"
+    ebPredVizFill: "outline", // "outline" | "filled" | "filled_outline"
+    ebPredPadColor: "#ffffff",
+    ebPredVizFillAlpha: 0.35,
+    ebPredPadSize: 16,
+    ebPredVizProjected: false,
 
     // silent aim / combat
     silentAim: false,
@@ -105,6 +161,7 @@ const defaults = {
 
     // esp / wallhack
     esp: false,
+    espLeak: false,
     espBox: true,
     espTracer: false,
     espHealth: true,
@@ -126,15 +183,84 @@ const defaults = {
     fxColor: "#ffffff",
     shake: true,
 
-    // hud
+    // hud / movement visuals (Phase liquid-glass style + botox options)
     speedometer: true,
     motionHud: true,
     speedScale: 52.5,
     hudBg: .12,
     hudText: .9,
+    hudY: 5.5,
+    hudScale: 1,
+    velAnimStyle: "default", // "default" | "smooth" | "squash"
+    velShowPre: false,
+    velPreLayout: "side", // "side" | "below"
+    velPreScale: 0.78,
+    velColorMode: "static", // "static" | "gain" | "speed"
+    velColorStatic: "#ffffff",
+    velColorGain: "#30d158",
+    velColorLoss: "#ff453a",
+    velColorSteady: "#ffd60a",
+    velColorLow: "#ffc759",
+    velColorMid: "#ff7777",
+    velColorHigh: "#1eff6d",
+    velFadeAlpha: false,
+
+    // stamina indicator
+    staminaHud: false,
+    staminaStyle: "bar", // "bar" | "number"
+    staminaShowPre: false,
+    staminaColor: "#64d2ff",
+    staminaFadeAlpha: false,
+
+    // jump units (chat only)
+    unitsHud: false,
+    unitsShowFails: false,
+
+    // velocity graph
+    velGraph: false,
+    velGraphColor: "#ffffff",
+    velGraphGainColors: false,
+    velGraphGainColor: "#30d158",
+    velGraphLossColor: "#ff453a",
+    velGraphThickness: 1.8,
+    velGraphSmooth: 4,
+    velGraphFill: true,
+    velGraphFillColor: "#ffffff",
+    velGraphFillAlpha: 0.16,
+    velGraphFadeSides: true,
+    velGraphFadeWidth: 0.18,
+    velGraphJumpSpeeds: true,
+    velGraphTextColor: "#ffffff",
+    velGraphLength: 140,
+    velGraphMax: 0,
+    velGraphWidth: 280,
+    velGraphHeight: 54,
+    velGraphX: 0,
+    velGraphY: 140,
+
+    // motion badges (keybind indicators)
+    motionLayout: "inline", // "inline" | "vertical"
+    motionSpacing: 6,
+    motionScale: 1,
+    motionX: 0,
+    motionY: 15,
+    motionColor: "#ffffff",
+    motionSuccessColor: "#30d158",
+    motionPredictColor: "#64d2ff",
+    motionShowBhop: true,
+    motionShowAs: true,
+    motionShowNull: true,
+    motionShowEj: true,
+    motionShowLj: true,
+    motionShowSurf: true,
+    motionShowJb: true,
+    motionShowEb: true,
+    motionShowEbv: true,
 
     // input display (keys + mouse)
     keysOn: true,
+    keysLayout: "classic", // "classic" | "clarity" | "keyboard"
+    keysReleasedMode: "normal", // "normal" | "dim" | "underscore" | "hidden"
     keysSpace: true,
     keysMouse: true,
     keysSide: true,
@@ -145,6 +271,10 @@ const defaults = {
     keysBg: .32,
     keysScale: 1,
     keysColor: "#ffffff",
+    keysReleasedColor: "#ffffff",
+    keysFade: 0.05,
+    keysGapX: 6,
+    keysGapY: 6,
     keysX: 24,
     keysY: 110,
 
@@ -190,6 +320,10 @@ const defaults = {
         surf: "KeyM",
         jumpBug: "KeyN",
         edgeBug: "KeyJ",
+        ebPredViz: null,
+        nullStrafe: null,
+        edgeJump: null,
+        longJump: null,
         silentAim: "KeyC",
         noSpread: null,
         whiteView: "KeyU",
@@ -220,6 +354,10 @@ const bindNames = {
     surf: "Pixel Surf",
     jumpBug: "Jump Bug",
     edgeBug: "Edge Bug",
+    ebPredViz: "Visualize Edgebug",
+    nullStrafe: "Null Strafes",
+    edgeJump: "Edge Jump",
+    longJump: "Long Jump",
     silentAim: "Silent Aim",
     noSpread: "No Spread",
     whiteView: "White Viewmodel",
@@ -297,7 +435,7 @@ document.head.appendChild(fontLink);
 const style = document.createElement("style");
 
 style.textContent = `
-#sm-menu, #sm-mini, #sm-hud, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, .glass-select-popover {
+#sm-menu, #sm-mini, #sm-hud, #sm-keybinds, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover, .glass-select-popover {
     --sys-glass: rgba(24, 24, 28, 0.76);
     --sys-sidebar: rgba(14, 14, 18, 0.48);
     --sys-platter: rgba(255, 255, 255, 0.055);
@@ -328,7 +466,7 @@ style.textContent = `
     box-sizing: border-box;
 }
 
-#sm-menu *, #sm-mini *, #sm-hud *, #sm-cp-popover *, #sm-bind-popover *, #sm-keys-popover *, .glass-select-popover * {
+#sm-menu *, #sm-mini *, #sm-hud *, #sm-keybinds *, #sm-cp-popover *, #sm-bind-popover *, #sm-keys-popover *, #sm-motion-popover *, .glass-select-popover * {
     box-sizing: border-box;
 }
 
@@ -1270,6 +1408,22 @@ button.danger:hover, .xbtn.danger:hover {
     background: var(--sys-platter-hover);
     border-color: rgba(255, 255, 255, 0.16);
 }
+#sm-menu.wide .card:has(> label:nth-of-type(3)) {
+    column-count: 2;
+    column-gap: 28px;
+    column-rule: 0.5px solid var(--sys-hairline);
+    padding: 4px 16px;
+}
+#sm-menu.wide .card:has(> label:nth-of-type(3)) > label,
+#sm-menu.wide .card:has(> label:nth-of-type(3)) > .note,
+#sm-menu.wide .card:has(> label:nth-of-type(3)) > .seg,
+#sm-menu.wide .card:has(> label:nth-of-type(3)) > button {
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+}
+#sm-menu.wide .card:has(> label:nth-of-type(3)) select {
+    max-width: 155px;
+}
 #sm-menu .note {
     font-size: 12px;
     color: var(--label-secondary);
@@ -1301,6 +1455,9 @@ button.danger:hover, .xbtn.danger:hover {
 #sm-menu .card > .row:last-child {
     border-bottom: none;
 }
+#sm-menu .card > label:not(:has(~ label:not(.sub-hidden), ~ .row:not(.sub-hidden), ~ .note, ~ button)) {
+    border-bottom: none;
+}
 
 /* ---------- Animated Disclosure Sub-Options ---------- */
 #sm-menu label.sub-row {
@@ -1312,6 +1469,7 @@ button.danger:hover, .xbtn.danger:hover {
                 padding-top 0.28s cubic-bezier(0.16, 1, 0.3, 1),
                 padding-bottom 0.28s cubic-bezier(0.16, 1, 0.3, 1),
                 transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                border-bottom-width 0.2s ease,
                 border-bottom-color 0.2s ease;
     will-change: max-height, opacity, transform;
 }
@@ -1323,6 +1481,7 @@ button.danger:hover, .xbtn.danger:hover {
     opacity: 0 !important;
     transform: translateY(-8px) scale(0.98);
     pointer-events: none !important;
+    border-bottom-width: 0 !important;
     border-bottom-color: transparent !important;
 }
 #sm-menu label.sub-row.sub-visible {
@@ -1788,7 +1947,7 @@ button.danger:hover, .xbtn.danger:hover {
 }
 
 /* ---------- Input Display Modules Dropdown Popover (Apple Liquid Glass) ---------- */
-#sm-keys-popover {
+#sm-keys-popover, #sm-motion-popover {
     position: fixed;
     width: 268px;
     background: linear-gradient(145deg, rgba(34, 34, 46, 0.78) 0%, rgba(18, 18, 26, 0.92) 100%);
@@ -1816,13 +1975,13 @@ button.danger:hover, .xbtn.danger:hover {
         visibility 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     will-change: opacity, transform;
 }
-#sm-keys-popover.open {
+#sm-keys-popover.open, #sm-motion-popover.open {
     visibility: visible;
     opacity: 1;
     pointer-events: auto;
     transform: translateY(0) scale(1);
 }
-#sm-keys-popover .kp-head {
+#sm-keys-popover .kp-head, #sm-motion-popover .kp-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1830,18 +1989,18 @@ button.danger:hover, .xbtn.danger:hover {
     margin-bottom: 4px;
     border-bottom: 0.5px solid var(--sys-hairline);
 }
-#sm-keys-popover .kp-title {
+#sm-keys-popover .kp-title, #sm-motion-popover .kp-title {
     font: 600 11.5px var(--sans);
     color: var(--label-secondary);
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
-#sm-keys-popover .kp-actions {
+#sm-keys-popover .kp-actions, #sm-motion-popover .kp-actions {
     display: flex;
     align-items: center;
     gap: 6px;
 }
-#sm-keys-popover .kp-toggle-all {
+#sm-keys-popover .kp-toggle-all, #sm-motion-popover .kp-toggle-all {
     border: none !important;
     background: rgba(255, 255, 255, 0.08) !important;
     color: var(--apple-cyan) !important;
@@ -1852,15 +2011,15 @@ button.danger:hover, .xbtn.danger:hover {
     cursor: pointer;
     transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
 }
-#sm-keys-popover .kp-toggle-all:hover {
+#sm-keys-popover .kp-toggle-all:hover, #sm-motion-popover .kp-toggle-all:hover {
     background: rgba(10, 132, 255, 0.25) !important;
     color: #fff !important;
     transform: scale(1.03);
 }
-#sm-keys-popover .kp-toggle-all:active {
+#sm-keys-popover .kp-toggle-all:active, #sm-motion-popover .kp-toggle-all:active {
     transform: scale(0.96);
 }
-#sm-keys-popover .kp-close {
+#sm-keys-popover .kp-close, #sm-motion-popover .kp-close {
     width: 19px;
     height: 19px;
     border-radius: 50%;
@@ -1871,23 +2030,23 @@ button.danger:hover, .xbtn.danger:hover {
     cursor: pointer;
     transition: all 0.15s ease;
 }
-#sm-keys-popover .kp-close:hover {
+#sm-keys-popover .kp-close:hover, #sm-motion-popover .kp-close:hover {
     background: rgba(255, 255, 255, 0.22);
     color: #fff;
     transform: scale(1.06);
 }
-#sm-keys-popover .kp-close:active {
+#sm-keys-popover .kp-close:active, #sm-motion-popover .kp-close:active {
     transform: scale(0.92);
 }
-#sm-keys-popover label {
+#sm-keys-popover label, #sm-motion-popover label {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    min-height: 38px;
-    padding: 7px 10px;
+    min-height: 34px;
+    padding: 5px 10px;
     border-radius: 10px;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 450;
     color: var(--label-secondary);
     background: transparent;
@@ -1896,20 +2055,20 @@ button.danger:hover, .xbtn.danger:hover {
     cursor: pointer;
     transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
 }
-#sm-keys-popover label:hover {
+#sm-keys-popover label:hover, #sm-motion-popover label:hover {
     background: rgba(255, 255, 255, 0.08);
     color: var(--label-primary);
 }
-#sm-keys-popover label:active {
+#sm-keys-popover label:active, #sm-motion-popover label:active {
     transform: scale(0.98);
     background: rgba(255, 255, 255, 0.12);
 }
-#sm-keys-popover label:has(input:checked) {
+#sm-keys-popover label:has(input:checked), #sm-motion-popover label:has(input:checked) {
     color: #ffffff;
     font-weight: 500;
 }
 /* Liquid Glass Toggle Switches inside Dropdown */
-#sm-keys-popover input[type=checkbox] {
+#sm-keys-popover input[type=checkbox], #sm-motion-popover input[type=checkbox] {
     -webkit-appearance: none;
     appearance: none;
     flex: none;
@@ -1928,7 +2087,7 @@ button.danger:hover, .xbtn.danger:hover {
         box-shadow 0.28s cubic-bezier(0.25, 1, 0.5, 1),
         transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-#sm-keys-popover input[type=checkbox]::after {
+#sm-keys-popover input[type=checkbox]::after, #sm-motion-popover input[type=checkbox]::after {
     content: "";
     position: absolute;
     left: 2px;
@@ -1945,10 +2104,10 @@ button.danger:hover, .xbtn.danger:hover {
         width 0.15s ease,
         box-shadow 0.2s ease;
 }
-#sm-keys-popover input[type=checkbox]:active::after {
+#sm-keys-popover input[type=checkbox]:active::after, #sm-motion-popover input[type=checkbox]:active::after {
     width: 22px;
 }
-#sm-keys-popover input[type=checkbox]:checked {
+#sm-keys-popover input[type=checkbox]:checked, #sm-motion-popover input[type=checkbox]:checked {
     background: linear-gradient(180deg, #34C759 0%, #30D158 100%);
     border-color: rgba(255, 255, 255, 0.35);
     box-shadow:
@@ -1962,18 +2121,18 @@ button.danger:hover, .xbtn.danger:hover {
     50% { transform: scale(1.06); }
     100% { transform: scale(1); }
 }
-#sm-keys-popover input[type=checkbox]:checked::after {
+#sm-keys-popover input[type=checkbox]:checked::after, #sm-motion-popover input[type=checkbox]:checked::after {
     transform: translateX(17px);
     box-shadow:
         0 2px 8px rgba(0, 0, 0, 0.35),
         0 0 0 0.5px rgba(0, 0, 0, 0.12);
 }
-#sm-keys-popover input[type=checkbox]:checked:active::after {
+#sm-keys-popover input[type=checkbox]:checked:active::after, #sm-motion-popover input[type=checkbox]:checked:active::after {
     transform: translateX(14px);
 }
 
 /* Trigger Button Apple Styling */
-#sm-keys-menu-btn {
+#sm-keys-menu-btn, #sm-motion-menu-btn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1987,22 +2146,22 @@ button.danger:hover, .xbtn.danger:hover {
     cursor: pointer;
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
-#sm-keys-menu-btn:hover {
+#sm-keys-menu-btn:hover, #sm-motion-menu-btn:hover {
     background: rgba(10, 132, 255, 0.24) !important;
     border-color: rgba(10, 132, 255, 0.6) !important;
     color: #fff !important;
     transform: scale(1.02);
 }
-#sm-keys-menu-btn:active {
+#sm-keys-menu-btn:active, #sm-motion-menu-btn:active {
     transform: scale(0.96);
 }
-#sm-keys-menu-btn.on {
+#sm-keys-menu-btn.on, #sm-motion-menu-btn.on {
     background: var(--apple-blue) !important;
     border-color: rgba(255, 255, 255, 0.35) !important;
     color: #fff !important;
     box-shadow: 0 2px 10px rgba(10, 132, 255, 0.5), inset 0 0.5px 0 rgba(255, 255, 255, 0.4) !important;
 }
-#sm-keys-menu-btn .dropdown-chevron {
+#sm-keys-menu-btn .dropdown-chevron, #sm-motion-menu-btn .dropdown-chevron {
     width: 9px;
     height: 9px;
     stroke: currentColor;
@@ -2011,7 +2170,7 @@ button.danger:hover, .xbtn.danger:hover {
     stroke-linecap: round;
     transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-#sm-keys-menu-btn.on .dropdown-chevron {
+#sm-keys-menu-btn.on .dropdown-chevron, #sm-motion-menu-btn.on .dropdown-chevron {
     transform: rotate(180deg);
 }
 
@@ -2947,19 +3106,24 @@ button.danger:hover, .xbtn.danger:hover {
 #sm-hud {
     position: fixed;
     left: 50%;
-    bottom: 5.5%;
-    transform: translateX(-50%);
+    bottom: var(--hud-y, 5.5%);
+    transform: translateX(-50%) scale(var(--hud-scale, 1));
+    transform-origin: center bottom;
     text-align: center;
     pointer-events: none;
     z-index: 2147482500;
     color: rgba(255, 255, 255, var(--hud-text, .9));
     padding: 9px 22px;
     min-width: 130px;
-    border-radius: 999px;
+    border-radius: 22px;
     background: rgba(18, 18, 22, var(--hud-bg, .12));
     border: 0.5px solid rgba(255, 255, 255, calc(var(--hud-bg, .12) * .6));
     box-shadow: none;
     text-shadow: 0 1px 3px rgba(0, 0, 0, .55);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
 }
 #sm-hud.blur {
     backdrop-filter: blur(calc(var(--hud-blur, 0) * 1px));
@@ -2970,6 +3134,20 @@ button.danger:hover, .xbtn.danger:hover {
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.03em;
     line-height: 1.05;
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px;
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.1s linear;
+}
+#sm-speed.pre-below {
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+}
+#sm-speed-main {
+    display: inline-flex;
+    align-items: baseline;
 }
 #sm-speed small {
     font: 500 11px var(--sans);
@@ -2977,12 +3155,78 @@ button.danger:hover, .xbtn.danger:hover {
     margin-left: 5px;
     letter-spacing: 0.02em;
 }
-#sm-motion {
-    font: 600 10.5px var(--sans);
-    letter-spacing: 0.12em;
+#sm-prespeed {
+    font: 600 calc(20px * var(--pre-scale, 0.78)) var(--sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--label-secondary);
+    letter-spacing: -0.02em;
+    opacity: 0.85;
+}
+#sm-stamina {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     margin-top: 2px;
-    min-height: 13px;
-    color: var(--apple-cyan);
+}
+#sm-stamina .stam-track {
+    width: 112px;
+    height: 3.5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+}
+#sm-stamina .stam-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: var(--stam-col, #64D2FF);
+    transition: width 0.06s linear;
+}
+#sm-stamina .stam-num {
+    font: 600 11px var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--stam-col, #64D2FF);
+    letter-spacing: 0.04em;
+}
+#sm-keybinds {
+    position: fixed;
+    left: calc(50% + var(--kb-x, 0) * 1px);
+    bottom: var(--kb-y, 15%);
+    transform: translateX(-50%) scale(var(--motion-scale, 1));
+    transform-origin: center bottom;
+    text-align: center;
+    pointer-events: none;
+    z-index: 2147482490;
+    color: rgba(255, 255, 255, var(--hud-text, .9));
+    padding: 6px 12px;
+    border-radius: 18px;
+    background: rgba(18, 18, 22, var(--hud-bg, .12));
+    border: 0.5px solid rgba(255, 255, 255, calc(var(--hud-bg, .12) * .6));
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .55);
+}
+#sm-keybinds.blur {
+    backdrop-filter: blur(calc(var(--hud-blur, 0) * 1px));
+    -webkit-backdrop-filter: blur(calc(var(--hud-blur, 0) * 1px));
+}
+#sm-motion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--motion-gap, 6px);
+    font: 600 10.5px var(--sans);
+    letter-spacing: 0.11em;
+}
+#sm-motion.vertical {
+    flex-direction: column;
+}
+#sm-motion .mb {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 0.5px solid rgba(255, 255, 255, 0.12);
+    transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
 }
 `;
 
@@ -3003,11 +3247,11 @@ function perfUpdate() {
     lastGlass = state.glassBlur;
 
     perfStyle.textContent = state.glassBlur ? "" : `
-#sm-menu, #sm-mini, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover {
+#sm-menu, #sm-mini, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }
-#sm-menu, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover {
+#sm-menu, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover {
     --sys-glass: rgba(24, 24, 28, 0.94) !important;
 }`;
 }
@@ -3043,7 +3287,7 @@ menu.innerHTML = `
         <div class="logo">P</div>
         <div class="brand"><b>Phase</b></div>
     </div>
-    <span class="ver">4.7</span>
+    <span class="ver">4.7.3</span>
 </div>
 
 <div class="body">
@@ -3067,15 +3311,81 @@ menu.innerHTML = `
 <div class="page" data-page="move">
 <div class="card">
 <label>Bunny Hop <input data-bool="bhop" type="checkbox"></label>
-<label class="sub-row sub-hidden">Fast Bhop <input data-bool="fastBhop" type="checkbox"></label>
-<label class="sub-row sub-hidden">Bhop Speed <input data-range="bhopSpeed" type="range" min="7" max="30" step=".5"></label>
 <label>Auto Strafe <input data-bool="autoStrafe" type="checkbox"></label>
+<label class="sub-row sub-hidden">Auto Strafe Mode
+<select data-select="autoStrafeMode" style="width: 170px;">
+    <option value="legit">Legit (Mouse A/D)</option>
+    <option value="directional">Directional (WASD)</option>
+    <option value="rage">Rage (Instant 360°)</option>
+</select>
+</label>
+<label>Null Strafes <input data-bool="nullStrafe" type="checkbox"></label>
+<label class="sub-row sub-hidden">Null Strafes Mode
+<select data-select="nullStrafeMode" style="width: 170px;">
+    <option value="standard">Standard (Air Null)</option>
+    <option value="snap_tap">Snap-Tap (Last Key)</option>
+</select>
+</label>
+<label>Edge Jump <input data-bool="edgeJump" type="checkbox"></label>
+<label>Long Jump <input data-bool="longJump" type="checkbox"></label>
+<label class="sub-row sub-hidden">On Edge <input data-bool="longJumpEdge" type="checkbox"></label>
 <label>Pixel Surf <input data-bool="surf" type="checkbox"></label>
 <label class="sub-row sub-hidden">Surf Stick Distance <input data-range="surfStick" type="range" min=".1" max="1.5" step=".05"></label>
 <label class="sub-row sub-hidden">Preserve Surf Velocity <input data-bool="surfKeep" type="checkbox"></label>
 <label>Jump Bug <input data-bool="jumpBug" type="checkbox"></label>
 <label class="sub-row sub-hidden">Jump Bug Boost <input data-range="jumpBugBoost" type="range" min="0" max="8" step=".1"></label>
 <label>Edge Bug <input data-bool="edgeBug" type="checkbox"></label>
+<label class="sub-row sub-hidden">Edge Bug Mode
+<select data-select="edgeBugMode" style="width: 165px;">
+    <option value="old">Old</option>
+    <option value="new">New</option>
+    <option value="predict">Predict + Assist</option>
+</select>
+</label>
+<label class="sub-row sub-hidden">Detection Mode
+<select data-select="ebPredDetectMode" style="width: 155px;">
+    <option value="normal">Normal</option>
+    <option value="enhanced">Enhanced</option>
+    <option value="lip">Lip Snap</option>
+</select>
+</label>
+<label class="sub-row sub-hidden">Predict Time <input data-range="ebPredTime" type="range" min="0.15" max="1.5" step="0.05"></label>
+<label class="sub-row sub-hidden">Search While Rising <input data-bool="ebPredRising" type="checkbox"></label>
+<label class="sub-row sub-hidden">Strafe to Edge <input data-bool="ebPredStrafe" type="checkbox"></label>
+<label class="sub-row sub-hidden">Max Strafe Angle <input data-range="ebPredMaxAngle" type="range" min="15" max="180" step="5"></label>
+<label class="sub-row sub-hidden">Allow Standing <input data-bool="ebPredStand" type="checkbox"></label>
+<label class="sub-row sub-hidden">Allow Ducking <input data-bool="ebPredDuck" type="checkbox"></label>
+<label class="sub-row sub-hidden">Lock Current Stance <input data-bool="ebPredCurStance" type="checkbox"></label>
+<label class="sub-row sub-hidden">Don't Unduck <input data-bool="ebPredDontUnduck" type="checkbox"></label>
+<label class="sub-row sub-hidden">Duck Timing Sweep <input data-bool="ebPredDuckTiming" type="checkbox"></label>
+<label class="sub-row sub-hidden">Lock Mouse on Plan <input data-bool="ebPredMouseLock" type="checkbox"></label>
+<label class="sub-row sub-hidden">Mouse Lock Type
+<select data-select="ebPredMouseLockType" style="width: 155px;">
+    <option value="smooth">Smooth Ramp</option>
+    <option value="full">Full Lock</option>
+</select>
+</label>
+<label class="sub-row sub-hidden">Mouse Lock Strength <input data-range="ebPredMouseLockStrength" type="range" min="0" max="100" step="5"></label>
+<label>Visualize Edgebug <input data-bool="ebPredViz" type="checkbox"></label>
+<label class="sub-row sub-hidden">Outline Color <input data-color="ebPredVizColor" type="color"></label>
+<label class="sub-row sub-hidden">Line Thickness <input data-range="ebPredVizThickness" type="range" min="0.5" max="10" step="0.5"></label>
+<label class="sub-row sub-hidden">Pad Shape
+<select data-select="ebPredVizShape" style="width: 155px;">
+    <option value="square">Square</option>
+    <option value="circle">Circle</option>
+</select>
+</label>
+<label class="sub-row sub-hidden">Pad Fill
+<select data-select="ebPredVizFill" style="width: 155px;">
+    <option value="outline">Outline</option>
+    <option value="filled">Filled</option>
+    <option value="filled_outline">Filled + Outline</option>
+</select>
+</label>
+<label class="sub-row sub-hidden">Pad Color <input data-color="ebPredPadColor" type="color"></label>
+<label class="sub-row sub-hidden">Fill Opacity <input data-range="ebPredVizFillAlpha" type="range" min="0.05" max="1" step="0.05"></label>
+<label class="sub-row sub-hidden">Pad Size <input data-range="ebPredPadSize" type="range" min="4" max="64" step="1"></label>
+<label class="sub-row sub-hidden">Project Onto Geometry <input data-bool="ebPredVizProjected" type="checkbox"></label>
 </div>
 </div>
 
@@ -3235,6 +3545,7 @@ menu.innerHTML = `
 <div class="page" data-page="esp">
 <div class="card">
 <label>Enable ESP <input data-bool="esp" type="checkbox"></label>
+<label class="sub-row sub-hidden">Out-of-PVS Leak ESP (Shots / Last Seen) <input data-bool="espLeak" type="checkbox"></label>
 <label>Bounding Boxes <input data-bool="espBox" type="checkbox"></label>
 <label>Snaplines <input data-bool="espTracer" type="checkbox"></label>
 <label>Health Indicators <input data-bool="espHealth" type="checkbox"></label>
@@ -3303,19 +3614,122 @@ menu.innerHTML = `
 </select>
 </label>
 <label id="sm-clantag-speed-row">Speed (ms) <input data-range="clantagSpeed" type="range" min="100" max="1000" step="25"></label>
-<label>Speedometer (u/s) <input data-bool="speedometer" type="checkbox"></label>
-<label>Motion Badges <input data-bool="motionHud" type="checkbox"></label>
-<label>Velocity Scale <input data-range="speedScale" type="range" min="20" max="80" step=".5"></label>
-<label>Pill Background <input data-range="hudBg" type="range" min="0" max=".8" step=".02"></label>
-<label>Text Opacity <input data-range="hudText" type="range" min=".3" max="1" step=".05"></label>
-<label>Show Key &amp; Mouse Display <input data-bool="keysOn" type="checkbox"></label>
-<label id="sm-keys-modules-row">Display Elements <button type="button" id="sm-keys-menu-btn"><span id="sm-keys-btn-txt">6 Active</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
-<label>Overall Opacity <input data-range="keysOpacity" type="range" min=".1" max="1" step=".05"></label>
-<label>Key Background <input data-range="keysBg" type="range" min="0" max=".8" step=".02"></label>
-<label>Size <input data-range="keysScale" type="range" min=".6" max="1.8" step=".05"></label>
-<label>Pressed Color <input data-color="keysColor" type="color"></label>
-<label>Distance From Left <input data-range="keysX" type="range" min="0" max="700" step="2"></label>
-<label>Distance From Bottom <input data-range="keysY" type="range" min="0" max="700" step="2"></label>
+<label>Velocity Indicator <input data-bool="speedometer" type="checkbox"></label>
+<label class="sub-row sub-hidden">Style
+<select data-select="velAnimStyle" style="width: 165px;">
+    <option value="default">Default</option>
+    <option value="smooth">Smooth</option>
+    <option value="squash">Squash &amp; Stretch</option>
+</select>
+</label>
+<label class="sub-row sub-hidden">Velocity Scale <input data-range="speedScale" type="range" min="20" max="80" step=".5"></label>
+<label class="sub-row sub-hidden">Show Pre Speed <input data-bool="velShowPre" type="checkbox"></label>
+<label class="sub-row sub-hidden">Pre Speed Position
+<select data-select="velPreLayout" style="width: 155px;">
+    <option value="side">Beside</option>
+    <option value="below">Below</option>
+</select>
+</label>
+<label class="sub-row sub-hidden">Pre Speed Scale <input data-range="velPreScale" type="range" min="0.45" max="1.2" step="0.05"></label>
+<label class="sub-row sub-hidden">Color Mode
+<select data-select="velColorMode" style="width: 155px;">
+    <option value="static">Static</option>
+    <option value="gain">Gain / Loss</option>
+    <option value="speed">Speed Range</option>
+</select>
+</label>
+<label class="sub-row sub-hidden">Velocity Color <input data-color="velColorStatic" type="color"></label>
+<label class="sub-row sub-hidden">Gain Color <input data-color="velColorGain" type="color"></label>
+<label class="sub-row sub-hidden">Loss Color <input data-color="velColorLoss" type="color"></label>
+<label class="sub-row sub-hidden">Steady Color <input data-color="velColorSteady" type="color"></label>
+<label class="sub-row sub-hidden">Low Speed Color <input data-color="velColorLow" type="color"></label>
+<label class="sub-row sub-hidden">Mid Speed Color <input data-color="velColorMid" type="color"></label>
+<label class="sub-row sub-hidden">High Speed Color <input data-color="velColorHigh" type="color"></label>
+<label class="sub-row sub-hidden">Fade Alpha <input data-bool="velFadeAlpha" type="checkbox"></label>
+<label class="sub-row sub-hidden">Position (Y%) <input data-range="hudY" type="range" min="1" max="80" step="0.5"></label>
+<label class="sub-row sub-hidden">Scale <input data-range="hudScale" type="range" min="0.6" max="2.0" step="0.05"></label>
+
+<label>Velocity Graph <input data-bool="velGraph" type="checkbox"></label>
+<label class="sub-row sub-hidden">Line Color <input data-color="velGraphColor" type="color"></label>
+<label class="sub-row sub-hidden">Gain Colors <input data-bool="velGraphGainColors" type="checkbox"></label>
+<label class="sub-row sub-hidden">Gain Color <input data-color="velGraphGainColor" type="color"></label>
+<label class="sub-row sub-hidden">Loss Color <input data-color="velGraphLossColor" type="color"></label>
+<label class="sub-row sub-hidden">Thickness <input data-range="velGraphThickness" type="range" min="0.5" max="6" step="0.1"></label>
+<label class="sub-row sub-hidden">Smoothing <input data-range="velGraphSmooth" type="range" min="0" max="32" step="1"></label>
+<label class="sub-row sub-hidden">Fill <input data-bool="velGraphFill" type="checkbox"></label>
+<label class="sub-row sub-hidden">Fill Color <input data-color="velGraphFillColor" type="color"></label>
+<label class="sub-row sub-hidden">Fill Opacity <input data-range="velGraphFillAlpha" type="range" min="0.02" max="0.6" step="0.02"></label>
+<label class="sub-row sub-hidden">Fade Sides <input data-bool="velGraphFadeSides" type="checkbox"></label>
+<label class="sub-row sub-hidden">Fade Width <input data-range="velGraphFadeWidth" type="range" min="0.02" max="0.45" step="0.02"></label>
+<label class="sub-row sub-hidden">Jump Speeds <input data-bool="velGraphJumpSpeeds" type="checkbox"></label>
+<label class="sub-row sub-hidden">Text Color <input data-color="velGraphTextColor" type="color"></label>
+<label class="sub-row sub-hidden">Length <input data-range="velGraphLength" type="range" min="32" max="512" step="8"></label>
+<label class="sub-row sub-hidden">Max Speed <input data-range="velGraphMax" type="range" min="0" max="1000" step="25"></label>
+<label class="sub-row sub-hidden">Width <input data-range="velGraphWidth" type="range" min="100" max="640" step="10"></label>
+<label class="sub-row sub-hidden">Height <input data-range="velGraphHeight" type="range" min="20" max="180" step="2"></label>
+<label class="sub-row sub-hidden">Offset X <input data-range="velGraphX" type="range" min="-400" max="400" step="4"></label>
+<label class="sub-row sub-hidden">Position <input data-range="velGraphY" type="range" min="20" max="600" step="4"></label>
+
+<label>Stamina Indicator <input data-bool="staminaHud" type="checkbox"></label>
+<label class="sub-row sub-hidden">Style
+<select data-select="staminaStyle" style="width: 155px;">
+    <option value="bar">Bar</option>
+    <option value="number">Number</option>
+</select>
+</label>
+<label class="sub-row sub-hidden">Show Pre Stamina <input data-bool="staminaShowPre" type="checkbox"></label>
+<label class="sub-row sub-hidden">Stamina Color <input data-color="staminaColor" type="color"></label>
+<label class="sub-row sub-hidden">Fade Alpha <input data-bool="staminaFadeAlpha" type="checkbox"></label>
+
+<label>Jump Units Indicator <input data-bool="unitsHud" type="checkbox"></label>
+<label class="sub-row sub-hidden">Show Fails <input data-bool="unitsShowFails" type="checkbox"></label>
+
+<label>Keybind Indicators <input data-bool="motionHud" type="checkbox"></label>
+<label class="sub-row sub-hidden" id="sm-motion-modules-row">Displayed Keybinds <button type="button" id="sm-motion-menu-btn"><span id="sm-motion-btn-txt">9 Active</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
+<label class="sub-row sub-hidden">Layout
+<select data-select="motionLayout" style="width: 155px;">
+    <option value="inline">Horizontal</option>
+    <option value="vertical">Vertical</option>
+</select>
+</label>
+<label class="sub-row sub-hidden">Spacing <input data-range="motionSpacing" type="range" min="2" max="20" step="1"></label>
+<label class="sub-row sub-hidden">Scale <input data-range="motionScale" type="range" min="0.7" max="1.8" step="0.05"></label>
+<label class="sub-row sub-hidden">Offset X <input data-range="motionX" type="range" min="-500" max="500" step="4"></label>
+<label class="sub-row sub-hidden">Position (Y%) <input data-range="motionY" type="range" min="1" max="85" step="0.5"></label>
+<label class="sub-row sub-hidden">Keybind Color <input data-color="motionColor" type="color"></label>
+<label class="sub-row sub-hidden">Success Color <input data-color="motionSuccessColor" type="color"></label>
+<label class="sub-row sub-hidden">In Prediction Color <input data-color="motionPredictColor" type="color"></label>
+
+<label class="sub-row sub-hidden" id="sm-hud-bg-row">Pill Background <input data-range="hudBg" type="range" min="0" max=".8" step=".02"></label>
+<label class="sub-row sub-hidden" id="sm-hud-text-row">Text Opacity <input data-range="hudText" type="range" min=".3" max="1" step=".05"></label>
+
+<label>Keystroke Indicators <input data-bool="keysOn" type="checkbox"></label>
+<label class="sub-row sub-hidden">Layout
+<select data-select="keysLayout" style="width: 175px;">
+    <option value="classic">Full (Keys + Mouse)</option>
+    <option value="clarity">Clarity (A W D / C S J)</option>
+    <option value="keyboard">Keyboard (C W J / A S D)</option>
+</select>
+</label>
+<label class="sub-row sub-hidden">Released
+<select data-select="keysReleasedMode" style="width: 155px;">
+    <option value="normal">Normal</option>
+    <option value="dim">Dim Letter</option>
+    <option value="underscore">Underscore</option>
+    <option value="hidden">Hidden</option>
+</select>
+</label>
+<label class="sub-row sub-hidden" id="sm-keys-modules-row">Display Elements <button type="button" id="sm-keys-menu-btn"><span id="sm-keys-btn-txt">6 Active</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
+<label class="sub-row sub-hidden">Opacity <input data-range="keysOpacity" type="range" min=".1" max="1" step=".05"></label>
+<label class="sub-row sub-hidden">Key Background <input data-range="keysBg" type="range" min="0" max=".8" step=".02"></label>
+<label class="sub-row sub-hidden">Fade <input data-range="keysFade" type="range" min="0" max=".3" step=".02"></label>
+<label class="sub-row sub-hidden">Key Gap <input data-range="keysGapX" type="range" min="2" max="20" step="1"></label>
+<label class="sub-row sub-hidden">Row Gap <input data-range="keysGapY" type="range" min="2" max="20" step="1"></label>
+<label class="sub-row sub-hidden">Scale <input data-range="keysScale" type="range" min=".6" max="1.8" step=".05"></label>
+<label class="sub-row sub-hidden">Pressed Color <input data-color="keysColor" type="color"></label>
+<label class="sub-row sub-hidden">Released Color <input data-color="keysReleasedColor" type="color"></label>
+<label class="sub-row sub-hidden">Offset X <input data-range="keysX" type="range" min="0" max="700" step="2"></label>
+<label class="sub-row sub-hidden">Position <input data-range="keysY" type="range" min="0" max="700" step="2"></label>
 <label>Glass Blur (uses more GPU) <input data-bool="glassBlur" type="checkbox"></label>
 <button class="danger warning-btn" id="sm-reset-game" style="width: 100%; margin-top: 6px;">Reset Skins &amp; Game Progress…</button>
 <button class="danger" id="sm-destroy" style="width: 100%;">Unload Phase…</button>
@@ -3593,6 +4007,19 @@ function enableMenuResize(menuEl) {
         resizing = false;
         menuEl.classList.remove("drag");
     });
+
+    const syncWideLayout = (w) => {
+        if (w > 0) menuEl.classList.toggle("wide", w >= 920);
+    };
+    if (typeof ResizeObserver === "function") {
+        const ro = new ResizeObserver(entries => {
+            for (const entry of entries) {
+                syncWideLayout(entry.contentRect.width);
+            }
+        });
+        ro.observe(menuEl);
+    }
+    syncWideLayout(menuEl.getBoundingClientRect().width);
 }
 
 enableMenuResize(menu);
@@ -3852,6 +4279,34 @@ function paintRange(el) {
         } else if (el.dataset.range === "recSlowdown") {
             const v = +el.value;
             el._val.textContent = v >= 0.99 ? "1.0x (Normal)" : v.toFixed(2) + "x";
+        } else if (el.dataset.range === "ebPredTime") {
+            el._val.textContent = (+el.value).toFixed(2) + "s";
+        } else if (el.dataset.range === "ebPredMaxAngle") {
+            el._val.textContent = (+el.value) + "°";
+        } else if (el.dataset.range === "ebPredMouseLockStrength") {
+            el._val.textContent = (+el.value) + "%";
+        } else if (el.dataset.range === "ebPredVizThickness") {
+            el._val.textContent = (+el.value).toFixed(1) + "px";
+        } else if (el.dataset.range === "ebPredPadSize") {
+            el._val.textContent = fmtVal(el.value) + "u";
+        } else if (el.dataset.range === "ebPredVizFillAlpha" || el.dataset.range === "velGraphFillAlpha") {
+            el._val.textContent = Math.round((+el.value) * 100) + "%";
+        } else if (el.dataset.range === "velPreScale" || el.dataset.range === "hudScale" || el.dataset.range === "motionScale" || el.dataset.range === "keysScale") {
+            el._val.textContent = (+el.value).toFixed(2) + "x";
+        } else if (el.dataset.range === "hudY" || el.dataset.range === "motionY") {
+            el._val.textContent = fmtVal(el.value) + "%";
+        } else if (el.dataset.range === "velGraphThickness") {
+            el._val.textContent = (+el.value).toFixed(1) + "px";
+        } else if (el.dataset.range === "velGraphSmooth") {
+            const v = +el.value;
+            el._val.textContent = v <= 0 ? "Off" : (v + "t");
+        } else if (el.dataset.range === "velGraphMax") {
+            const v = +el.value;
+            el._val.textContent = v <= 0 ? "Auto" : (v + " u/s");
+        } else if (el.dataset.range === "velGraphWidth" || el.dataset.range === "velGraphHeight" || el.dataset.range === "velGraphX" || el.dataset.range === "velGraphY" || el.dataset.range === "motionSpacing" || el.dataset.range === "motionX" || el.dataset.range === "keysGapX" || el.dataset.range === "keysGapY") {
+            el._val.textContent = fmtVal(el.value) + "px";
+        } else if (el.dataset.range === "keysFade") {
+            el._val.textContent = (+el.value).toFixed(2) + "s";
         } else {
             el._val.textContent = fmtVal(el.value);
         }
@@ -3891,6 +4346,9 @@ menu.addEventListener("mousedown", e => {
     if (typeof keysPopover !== "undefined" && keysPopover.classList.contains("open") && !e.target.closest?.("#sm-keys-modules-row, #sm-keys-menu-btn")) {
         closeKeysDropdown();
     }
+    if (typeof motionPopover !== "undefined" && motionPopover.classList.contains("open") && !e.target.closest?.("#sm-motion-modules-row, #sm-motion-menu-btn")) {
+        closeMotionDropdown();
+    }
     if (typeof closeHitboxDropdown === "function" && typeof hitboxPopover !== "undefined" && hitboxPopover?.classList.contains("open") && !e.target.closest?.("#sm-hitbox-modules-row, #sm-hitbox-menu-btn, #sm-hitbox-popover")) {
         closeHitboxDropdown();
     }
@@ -3911,6 +4369,18 @@ menu.addEventListener("click", e => {
             closeKeysDropdown();
         } else if (typeof openKeysDropdown === "function") {
             openKeysDropdown();
+        }
+        return;
+    }
+
+    const motionTrigger = e.target.closest?.("#sm-motion-modules-row, #sm-motion-menu-btn");
+    if (motionTrigger) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof motionPopover !== "undefined" && motionPopover.classList.contains("open")) {
+            closeMotionDropdown();
+        } else if (typeof openMotionDropdown === "function") {
+            openMotionDropdown();
         }
         return;
     }
@@ -3947,6 +4417,7 @@ function setMenuOpen(open) {
         closeColorPicker();
         closeBindPopover();
         if (typeof closeKeysDropdown === "function") closeKeysDropdown();
+        if (typeof closeMotionDropdown === "function") closeMotionDropdown();
         if (typeof closeGlassSelect === "function") closeGlassSelect();
         if (typeof closeHitboxDropdown === "function") closeHitboxDropdown();
         if (typeof closeTriggerbotDropdown === "function") closeTriggerbotDropdown();
@@ -3966,6 +4437,7 @@ function showTab(name) {
     state.tab = name;
     closeColorPicker();
     if (typeof closeKeysDropdown === "function") closeKeysDropdown();
+    if (typeof closeMotionDropdown === "function") closeMotionDropdown();
     if (typeof closeGlassSelect === "function") closeGlassSelect();
     if (typeof closeHitboxDropdown === "function") closeHitboxDropdown();
     if (typeof closeTriggerbotDropdown === "function") closeTriggerbotDropdown();
@@ -4085,9 +4557,14 @@ try { initConfigTabEvents(); } catch (e) { console.warn("[PHASE CONFIG] init err
         }
     }
 
-    const bhopActive = !!state.bhop || !!state.binds?.bhop || state.bindModes?.bhop === "always";
-    setRowVisible("[data-bool=fastBhop]", bhopActive);
-    setRowVisible("[data-range=bhopSpeed]", bhopActive);
+    const asActive = !!state.autoStrafe || !!state.binds?.autoStrafe || state.bindModes?.autoStrafe === "always";
+    setRowVisible("[data-select=autoStrafeMode]", asActive);
+
+    const nsActive = !!state.nullStrafe || !!state.binds?.nullStrafe || state.bindModes?.nullStrafe === "always";
+    setRowVisible("[data-select=nullStrafeMode]", nsActive);
+
+    const ljActive = !!state.longJump || !!state.binds?.longJump || state.bindModes?.longJump === "always";
+    setRowVisible("[data-bool=longJumpEdge]", ljActive);
 
     const surfActive = !!state.surf || !!state.binds?.surf || state.bindModes?.surf === "always";
     setRowVisible("[data-range=surfStick]", surfActive);
@@ -4095,6 +4572,36 @@ try { initConfigTabEvents(); } catch (e) { console.warn("[PHASE CONFIG] init err
 
     const jbActive = !!state.jumpBug || !!state.binds?.jumpBug || state.bindModes?.jumpBug === "always";
     setRowVisible("[data-range=jumpBugBoost]", jbActive);
+
+    const ebActive = !!state.edgeBug || !!state.binds?.edgeBug || state.bindModes?.edgeBug === "always";
+    setRowVisible("[data-select=edgeBugMode]", ebActive);
+    const ebPredActive = ebActive && state.edgeBugMode === "predict";
+    setRowVisible("[data-select=ebPredDetectMode]", ebPredActive);
+    setRowVisible("[data-range=ebPredTime]", ebPredActive);
+    setRowVisible("[data-bool=ebPredRising]", ebPredActive);
+    setRowVisible("[data-bool=ebPredStrafe]", ebPredActive);
+    setRowVisible("[data-range=ebPredMaxAngle]", ebPredActive && !!state.ebPredStrafe);
+    setRowVisible("[data-bool=ebPredStand]", ebPredActive && !state.ebPredCurStance);
+    setRowVisible("[data-bool=ebPredDuck]", ebPredActive && !state.ebPredCurStance);
+    setRowVisible("[data-bool=ebPredCurStance]", ebPredActive);
+    setRowVisible("[data-bool=ebPredDontUnduck]", ebPredActive);
+    setRowVisible("[data-bool=ebPredDuckTiming]", ebPredActive && !!state.ebPredDuck && !state.ebPredCurStance);
+    setRowVisible("[data-bool=ebPredMouseLock]", ebPredActive);
+    setRowVisible("[data-select=ebPredMouseLockType]", ebPredActive && !!state.ebPredMouseLock);
+    setRowVisible("[data-range=ebPredMouseLockStrength]", ebPredActive && !!state.ebPredMouseLock);
+
+    const ebVizActive = !!state.ebPredViz || !!state.binds?.ebPredViz || state.bindModes?.ebPredViz === "always";
+    const ebVizHasFill = (state.ebPredVizFill || "outline") !== "outline";
+    setRowVisible("[data-color=ebPredVizColor]", ebVizActive);
+    setRowVisible("[data-range=ebPredVizThickness]", ebVizActive);
+    setRowVisible("[data-select=ebPredVizShape]", ebVizActive);
+    setRowVisible("[data-select=ebPredVizFill]", ebVizActive);
+    setRowVisible("[data-color=ebPredPadColor]", ebVizActive && ebVizHasFill);
+    setRowVisible("[data-range=ebPredVizFillAlpha]", ebVizActive && ebVizHasFill);
+    setRowVisible("[data-range=ebPredPadSize]", ebVizActive);
+    setRowVisible("[data-bool=ebPredVizProjected]", ebVizActive);
+
+    setRowVisible("[data-bool=espLeak]", !!state.esp);
 
     setRowVisible("[data-range=customFireDelay]", !!state.customFireRate);
     setRowVisible("[data-range=multiBulletCount]", !!state.multiBullet);
@@ -4113,6 +4620,86 @@ try { initConfigTabEvents(); } catch (e) { console.warn("[PHASE CONFIG] init err
             clantagSpeedRow.classList.add("sub-hidden");
         }
     }
+
+    const spOn = !!state.speedometer;
+    const spPreOn = spOn && !!state.velShowPre;
+    const spColMode = state.velColorMode || "static";
+    setRowVisible("[data-select=velAnimStyle]", spOn);
+    setRowVisible("[data-range=speedScale]", spOn || !!state.velGraph || !!state.unitsHud);
+    setRowVisible("[data-bool=velShowPre]", spOn);
+    setRowVisible("[data-select=velPreLayout]", spPreOn);
+    setRowVisible("[data-range=velPreScale]", spPreOn);
+    setRowVisible("[data-select=velColorMode]", spOn);
+    setRowVisible("[data-color=velColorStatic]", spOn && spColMode === "static");
+    setRowVisible("[data-color=velColorGain]", spOn && spColMode === "gain");
+    setRowVisible("[data-color=velColorLoss]", spOn && spColMode === "gain");
+    setRowVisible("[data-color=velColorSteady]", spOn && spColMode === "gain");
+    setRowVisible("[data-color=velColorLow]", spOn && spColMode === "speed");
+    setRowVisible("[data-color=velColorMid]", spOn && spColMode === "speed");
+    setRowVisible("[data-color=velColorHigh]", spOn && spColMode === "speed");
+    setRowVisible("[data-bool=velFadeAlpha]", spOn);
+    setRowVisible("[data-range=hudY]", spOn || !!state.staminaHud);
+    setRowVisible("[data-range=hudScale]", spOn || !!state.staminaHud);
+
+    const vgOn = !!state.velGraph;
+    setRowVisible("[data-color=velGraphColor]", vgOn && !state.velGraphGainColors);
+    setRowVisible("[data-bool=velGraphGainColors]", vgOn);
+    setRowVisible("[data-color=velGraphGainColor]", vgOn && !!state.velGraphGainColors);
+    setRowVisible("[data-color=velGraphLossColor]", vgOn && !!state.velGraphGainColors);
+    setRowVisible("[data-range=velGraphThickness]", vgOn);
+    setRowVisible("[data-range=velGraphSmooth]", vgOn);
+    setRowVisible("[data-bool=velGraphFill]", vgOn);
+    setRowVisible("[data-color=velGraphFillColor]", vgOn && !!state.velGraphFill);
+    setRowVisible("[data-range=velGraphFillAlpha]", vgOn && !!state.velGraphFill);
+    setRowVisible("[data-bool=velGraphFadeSides]", vgOn);
+    setRowVisible("[data-range=velGraphFadeWidth]", vgOn && !!state.velGraphFadeSides);
+    setRowVisible("[data-bool=velGraphJumpSpeeds]", vgOn);
+    setRowVisible("[data-color=velGraphTextColor]", vgOn && !!state.velGraphJumpSpeeds);
+    setRowVisible("[data-range=velGraphLength]", vgOn);
+    setRowVisible("[data-range=velGraphMax]", vgOn);
+    setRowVisible("[data-range=velGraphWidth]", vgOn);
+    setRowVisible("[data-range=velGraphHeight]", vgOn);
+    setRowVisible("[data-range=velGraphX]", vgOn);
+    setRowVisible("[data-range=velGraphY]", vgOn);
+
+    const stamOn = !!state.staminaHud;
+    setRowVisible("[data-select=staminaStyle]", stamOn);
+    setRowVisible("[data-bool=staminaShowPre]", stamOn);
+    setRowVisible("[data-color=staminaColor]", stamOn);
+    setRowVisible("[data-bool=staminaFadeAlpha]", stamOn);
+
+    const unitsOn = !!state.unitsHud;
+    setRowVisible("[data-bool=unitsShowFails]", unitsOn);
+
+    const motOn = !!state.motionHud;
+    setRowVisible("#sm-motion-menu-btn", motOn);
+    setRowVisible("[data-select=motionLayout]", motOn);
+    setRowVisible("[data-range=motionSpacing]", motOn);
+    setRowVisible("[data-range=motionScale]", motOn);
+    setRowVisible("[data-range=motionX]", motOn);
+    setRowVisible("[data-range=motionY]", motOn);
+    setRowVisible("[data-color=motionColor]", motOn);
+    setRowVisible("[data-color=motionSuccessColor]", motOn);
+    setRowVisible("[data-color=motionPredictColor]", motOn);
+
+    const anyHudOn = spOn || vgOn || stamOn || motOn;
+    setRowVisible("#sm-hud-bg-row input", anyHudOn);
+    setRowVisible("#sm-hud-text-row input", anyHudOn);
+
+    const kOn = !!state.keysOn;
+    setRowVisible("[data-select=keysLayout]", kOn);
+    setRowVisible("[data-select=keysReleasedMode]", kOn);
+    setRowVisible("#sm-keys-menu-btn", kOn);
+    setRowVisible("[data-range=keysOpacity]", kOn);
+    setRowVisible("[data-range=keysBg]", kOn);
+    setRowVisible("[data-range=keysFade]", kOn);
+    setRowVisible("[data-range=keysGapX]", kOn);
+    setRowVisible("[data-range=keysGapY]", kOn);
+    setRowVisible("[data-range=keysScale]", kOn);
+    setRowVisible("[data-color=keysColor]", kOn);
+    setRowVisible("[data-color=keysReleasedColor]", kOn);
+    setRowVisible("[data-range=keysX]", kOn);
+    setRowVisible("[data-range=keysY]", kOn);
 
     const activeKeysCount = [
         state.keysSpace,
@@ -4133,6 +4720,24 @@ try { initConfigTabEvents(); } catch (e) { console.warn("[PHASE CONFIG] init err
             el.checked = !!state[el.dataset.bool];
         });
         keysPopover.querySelectorAll(".feat-bind-tag").forEach(t => t.remove());
+    }
+
+    const activeMotionCount = [
+        state.motionShowBhop, state.motionShowAs, state.motionShowNull,
+        state.motionShowEj, state.motionShowLj, state.motionShowSurf,
+        state.motionShowJb, state.motionShowEb, state.motionShowEbv
+    ].filter(Boolean).length;
+
+    const motionBtnTxt = document.getElementById("sm-motion-btn-txt");
+    if (motionBtnTxt) {
+        motionBtnTxt.textContent = activeMotionCount === 9 ? "9 Active" : activeMotionCount === 0 ? "None" : `${activeMotionCount}/9 Active`;
+    }
+
+    if (typeof motionPopover !== "undefined") {
+        motionPopover.querySelectorAll("[data-bool]").forEach(el => {
+            el.checked = !!state[el.dataset.bool];
+        });
+        motionPopover.querySelectorAll(".feat-bind-tag").forEach(t => t.remove());
     }
 
     // Refresh Combat tab controls to reflect current Scope (Global/Category/Weapon)
@@ -4291,7 +4896,9 @@ let activeBindTarget = null;
 let capturing = null;
 
 const PRETTY = {
+    Mouse0: "Mouse Left",
     Mouse1: "Mouse Middle",
+    Mouse2: "Mouse Right",
     Mouse3: "Mouse Back",
     Mouse4: "Mouse Forward"
 };
@@ -4457,6 +5064,7 @@ function closeKeysDropdown() {
 function openKeysDropdown() {
     closeColorPicker();
     closeBindPopover();
+    if (typeof closeMotionDropdown === "function") closeMotionDropdown();
 
     const btn = document.getElementById("sm-keys-menu-btn");
     if (!btn) return;
@@ -4528,6 +5136,116 @@ document.addEventListener("mousedown", e => {
 });
 
 keysPopover.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    e.stopPropagation();
+});
+
+/* ---- MOTION BADGE ELEMENTS POPOVER ---- */
+
+const motionPopover = document.createElement("div");
+motionPopover.id = "sm-motion-popover";
+motionPopover.innerHTML = `
+<div class="kp-head">
+    <span class="kp-title">Displayed Keybinds</span>
+    <div class="kp-actions">
+        <button type="button" class="kp-toggle-all" id="sm-mp-toggle-all">Toggle All</button>
+        <span class="kp-close" id="sm-mp-close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" style="width:10px;height:10px;"><path d="M5 5l14 14M19 5 5 19"/></svg></span>
+    </div>
+</div>
+<label>Bhop (BHOP) <input data-bool="motionShowBhop" type="checkbox"></label>
+<label>Air Strafe (AS) <input data-bool="motionShowAs" type="checkbox"></label>
+<label>Null Strafes (NULL) <input data-bool="motionShowNull" type="checkbox"></label>
+<label>Edgejump (EJ) <input data-bool="motionShowEj" type="checkbox"></label>
+<label>Longjump (LJ) <input data-bool="motionShowLj" type="checkbox"></label>
+<label>Pixelsurf (PS) <input data-bool="motionShowSurf" type="checkbox"></label>
+<label>Jumpbug (JB) <input data-bool="motionShowJb" type="checkbox"></label>
+<label>Edgebug (EB) <input data-bool="motionShowEb" type="checkbox"></label>
+<label>EB Prediction (EBV) <input data-bool="motionShowEbv" type="checkbox"></label>
+`;
+document.body.appendChild(motionPopover);
+
+for (const type of ["mousedown", "pointerdown", "click", "dblclick", "contextmenu"])
+    motionPopover.addEventListener(type, e => e.stopPropagation());
+
+function closeMotionDropdown() {
+    motionPopover.classList.remove("open");
+    const btn = document.getElementById("sm-motion-menu-btn");
+    if (btn) btn.classList.remove("on");
+}
+
+function openMotionDropdown() {
+    closeColorPicker();
+    closeBindPopover();
+    closeKeysDropdown();
+
+    const btn = document.getElementById("sm-motion-menu-btn");
+    if (!btn) return;
+
+    motionPopover.classList.add("open");
+    btn.classList.add("on");
+
+    const rect = btn.getBoundingClientRect();
+    const popW = 268;
+    const popH = Math.min(340, motionPopover.scrollHeight || 320);
+
+    let left = rect.right - popW;
+    let top = rect.bottom + 6;
+
+    if (left < 10) left = 10;
+    if (left + popW > window.innerWidth - 10) left = window.innerWidth - popW - 10;
+    if (top + popH > window.innerHeight - 10) top = rect.top - popH - 6;
+
+    motionPopover.style.left = left + "px";
+    motionPopover.style.top = top + "px";
+}
+
+const mpCloseBtn = motionPopover.querySelector("#sm-mp-close");
+if (mpCloseBtn) mpCloseBtn.onclick = closeMotionDropdown;
+
+const mpToggleAllBtn = motionPopover.querySelector("#sm-mp-toggle-all");
+if (mpToggleAllBtn) {
+    mpToggleAllBtn.onclick = e => {
+        e.preventDefault();
+        e.stopPropagation();
+        const keys = [
+            "motionShowBhop", "motionShowAs", "motionShowNull", "motionShowEj",
+            "motionShowLj", "motionShowSurf", "motionShowJb", "motionShowEb", "motionShowEbv"
+        ];
+        const anyOn = keys.some(k => !!state[k]);
+        const target = !anyOn;
+        for (const k of keys) state[k] = target;
+        save();
+        syncMenu();
+    };
+}
+
+motionPopover.addEventListener("click", e => {
+    const lbl = e.target.closest("label");
+    if (lbl && e.target.tagName === "LABEL") {
+        const cb = lbl.querySelector("input[type=checkbox]");
+        if (cb) {
+            cb.checked = !cb.checked;
+            cb.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+    }
+});
+
+motionPopover.addEventListener("change", e => {
+    const el = e.target;
+    if (el.dataset.bool) {
+        state[el.dataset.bool] = el.checked;
+        save();
+        syncMenu();
+    }
+});
+
+document.addEventListener("mousedown", e => {
+    if (motionPopover.classList.contains("open") && !e.target.closest("#sm-motion-popover") && !e.target.closest("#sm-motion-modules-row")) {
+        closeMotionDropdown();
+    }
+});
+
+motionPopover.addEventListener("contextmenu", e => {
     e.preventDefault();
     e.stopPropagation();
 });
@@ -4611,6 +5329,7 @@ function createGlassSelect(nativeSelect) {
         closeColorPicker();
         closeBindPopover();
         closeKeysDropdown();
+        if (typeof closeMotionDropdown === "function") closeMotionDropdown();
         if (typeof closeHitboxDropdown === "function") closeHitboxDropdown();
     if (typeof closeTriggerbotDropdown === "function") closeTriggerbotDropdown();
 
@@ -4754,13 +5473,27 @@ const hud = document.createElement("div");
 
 hud.id = "sm-hud";
 hud.style.display = "none";
-hud.innerHTML = `<div id="sm-speed"><span id="sm-speed-num">0</span><small>u/s</small></div><div id="sm-motion"></div>`;
+hud.innerHTML = `<div id="sm-speed"><span id="sm-speed-main"><span id="sm-speed-num">0</span><small>u/s</small></span><span id="sm-prespeed" style="display:none;"></span></div><div id="sm-stamina" style="display:none;"><div class="stam-track"><div class="stam-fill"></div></div><span class="stam-num" style="display:none;"></span></div>`;
 
 document.body.appendChild(hud);
 
 const speedBox = hud.querySelector("#sm-speed");
+const speedMain = hud.querySelector("#sm-speed-main");
 const speedNum = hud.querySelector("#sm-speed-num");
-const motionEl = hud.querySelector("#sm-motion");
+const preSpeedEl = hud.querySelector("#sm-prespeed");
+const stamBox = hud.querySelector("#sm-stamina");
+const stamFillEl = hud.querySelector(".stam-fill");
+const stamNumEl = hud.querySelector(".stam-num");
+
+const kbHud = document.createElement("div");
+
+kbHud.id = "sm-keybinds";
+kbHud.style.display = "none";
+kbHud.innerHTML = `<div id="sm-motion"></div>`;
+
+document.body.appendChild(kbHud);
+
+const motionEl = kbHud.querySelector("#sm-motion");
 
 /* ============================================================
    INPUT DISPLAY (WASD, space, LMB/RMB, back / middle / forward)
@@ -4779,14 +5512,48 @@ keysStyle.textContent = `
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
+    gap: var(--kgy, 6px);
     transform: scale(var(--ks, 1));
     transform-origin: left bottom;
     opacity: var(--ko, .85);
     font: 700 13px -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif;
     user-select: none;
 }
-#sm-keys .kr { display: flex; gap: 6px; }
+#sm-keys .kr { display: flex; gap: var(--kgx, 6px); }
+#sm-keys .k-core {
+    display: grid;
+    grid-template-columns: repeat(3, 44px);
+    gap: var(--kgy, 6px) var(--kgx, 6px);
+    align-items: stretch;
+}
+#sm-keys.layout-classic .k-w { grid-column: 2; grid-row: 1; }
+#sm-keys.layout-classic .k-a { grid-column: 1; grid-row: 2; }
+#sm-keys.layout-classic .k-s { grid-column: 2; grid-row: 2; }
+#sm-keys.layout-classic .k-d { grid-column: 3; grid-row: 2; }
+#sm-keys.layout-classic .space { grid-column: 1 / 4; grid-row: 3; width: 100%; height: 22px; min-height: 22px; }
+#sm-keys.layout-classic .crouch { grid-column: 1 / 4; grid-row: 4; width: 100%; height: 28px; min-height: 28px; font-size: 10.5px; letter-spacing: .16em; }
+#sm-keys.layout-classic .k-lbl-alt { display: none; }
+
+#sm-keys.layout-clarity .k-core { grid-template-columns: repeat(3, 42px); }
+#sm-keys.layout-clarity .k { min-width: 42px; height: 40px; }
+#sm-keys.layout-clarity .k-a { grid-column: 1; grid-row: 1; }
+#sm-keys.layout-clarity .k-w { grid-column: 2; grid-row: 1; }
+#sm-keys.layout-clarity .k-d { grid-column: 3; grid-row: 1; }
+#sm-keys.layout-clarity .crouch { grid-column: 1; grid-row: 2; width: 100%; height: 40px; min-height: 40px; font-size: 12px; letter-spacing: .02em; }
+#sm-keys.layout-clarity .k-s { grid-column: 2; grid-row: 2; }
+#sm-keys.layout-clarity .space { grid-column: 3; grid-row: 2; width: 100%; height: 40px; min-height: 40px; font-size: 12px; letter-spacing: .02em; }
+#sm-keys.layout-clarity .k-lbl-classic { display: none; }
+
+#sm-keys.layout-keyboard .k-core { grid-template-columns: repeat(3, 42px); }
+#sm-keys.layout-keyboard .k { min-width: 42px; height: 40px; }
+#sm-keys.layout-keyboard .crouch { grid-column: 1; grid-row: 1; width: 100%; height: 40px; min-height: 40px; font-size: 12px; letter-spacing: .02em; }
+#sm-keys.layout-keyboard .k-w { grid-column: 2; grid-row: 1; }
+#sm-keys.layout-keyboard .space { grid-column: 3; grid-row: 1; width: 100%; height: 40px; min-height: 40px; font-size: 12px; letter-spacing: .02em; }
+#sm-keys.layout-keyboard .k-a { grid-column: 1; grid-row: 2; }
+#sm-keys.layout-keyboard .k-s { grid-column: 2; grid-row: 2; }
+#sm-keys.layout-keyboard .k-d { grid-column: 3; grid-row: 2; }
+#sm-keys.layout-keyboard .k-lbl-classic { display: none; }
+
 #sm-keys .k {
     min-width: 44px;
     height: 44px;
@@ -4797,9 +5564,26 @@ keysStyle.textContent = `
     border-radius: 9px;
     background: rgba(38, 42, 50, var(--kbg, .32));
     border: 1px solid rgba(255, 255, 255, .14);
-    color: rgba(255, 255, 255, .92);
+    color: rgba(var(--krc, 255, 255, 255), .92);
     text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
-    transition: background .05s linear, color .05s linear, transform .05s linear;
+    transition: background var(--kfade, .06s) linear, border-color var(--kfade, .06s) linear, color var(--kfade, .06s) linear, opacity var(--kfade, .06s) linear, transform var(--kfade, .06s) linear;
+}
+#sm-keys.rel-dim .k:not(.on) {
+    color: rgba(var(--krc, 255, 255, 255), .32);
+    border-color: rgba(255, 255, 255, .07);
+}
+#sm-keys.rel-underscore .k:not(.on) {
+    font-size: 0 !important;
+    letter-spacing: 0 !important;
+}
+#sm-keys.rel-underscore .k:not(.on) > span { display: none; }
+#sm-keys.rel-underscore .k:not(.on)::after {
+    content: "_";
+    font-size: 13px;
+    color: rgba(var(--krc, 255, 255, 255), .65);
+}
+#sm-keys.rel-hidden .k:not(.on) {
+    opacity: 0;
 }
 #sm-keys .k.on {
     background: rgba(var(--kc, 255, 255, 255), .92);
@@ -4807,11 +5591,10 @@ keysStyle.textContent = `
     color: #101014;
     text-shadow: none;
     transform: scale(.94);
+    opacity: 1;
 }
-#sm-keys .space { width: 100%; height: 22px; min-height: 22px; }
 #sm-keys .mouse .k { width: 69px; }
 #sm-keys .side .k { min-width: 0; width: 44px; height: 28px; padding: 0; font-size: 10.5px; letter-spacing: .04em; }
-#sm-keys .crouch { width: 100%; height: 28px; min-height: 28px; font-size: 10.5px; letter-spacing: .16em; }
 #sm-keys .turn .k { width: 69px; height: 30px; padding: 0; font-size: 12px; }
 #sm-keys .wheel .k { width: 69px; height: 28px; padding: 0; font-size: 10.5px; letter-spacing: .06em; }
 `;
@@ -4821,12 +5604,17 @@ document.head.appendChild(keysStyle);
 const keysEl = document.createElement("div");
 
 keysEl.id = "sm-keys";
+keysEl.className = "layout-classic rel-normal";
 keysEl.style.display = "none";
 keysEl.innerHTML = `
-<div class="kr"><div class="k" data-key="KeyW">W</div></div>
-<div class="kr"><div class="k" data-key="KeyA">A</div><div class="k" data-key="KeyS">S</div><div class="k" data-key="KeyD">D</div></div>
-<div class="k space" data-key="Space"><span>\u2014\u2014\u2014</span></div>
-<div class="k crouch" data-crouch="1">CROUCH</div>
+<div class="k-core">
+  <div class="k k-w" data-key="KeyW">W</div>
+  <div class="k k-a" data-key="KeyA">A</div>
+  <div class="k k-s" data-key="KeyS">S</div>
+  <div class="k k-d" data-key="KeyD">D</div>
+  <div class="k space" data-key="Space"><span class="k-lbl-classic">\u2014\u2014\u2014</span><span class="k-lbl-alt">J</span></div>
+  <div class="k crouch" data-crouch="1"><span class="k-lbl-classic">CROUCH</span><span class="k-lbl-alt">C</span></div>
+</div>
 <div class="kr turn"><div class="k" data-turn="L">\u25C0</div><div class="k" data-turn="R">\u25B6</div></div>
 <div class="kr wheel"><div class="k" data-wheel="U">WHL \u25B2</div><div class="k" data-wheel="D">WHL \u25BC</div></div>
 <div class="kr mouse"><div class="k" data-btn="0">LMB</div><div class="k" data-btn="2">RMB</div></div>
@@ -4864,7 +5652,10 @@ let wheelUpShown = false;
 let wheelDnShown = false;
 let wheelListening = false;
 
+const observedCtrl = new Set();
+
 function keysClear() {
+    observedCtrl.clear();
 
     for (const el of keysEl.querySelectorAll(".k.on")) el.classList.remove("on");
 
@@ -4878,8 +5669,8 @@ function keysClear() {
     wheelDnShown = false;
 }
 
-function keysKeyDown(e) { keyBoxes[e.code]?.classList.add("on"); }
-function keysKeyUp(e) { keyBoxes[e.code]?.classList.remove("on"); }
+function keysKeyDown(e) { if (e.code === "ControlLeft" || e.code === "ControlRight") observedCtrl.add(e.code); keyBoxes[e.code]?.classList.add("on"); }
+function keysKeyUp(e) { observedCtrl.delete(e.code); keyBoxes[e.code]?.classList.remove("on"); }
 function keysMouseDown(e) { btnBoxes[e.button]?.classList.add("on"); }
 function keysMouseUp(e) { btnBoxes[e.button]?.classList.remove("on"); }
 
@@ -4930,7 +5721,8 @@ function setWheelListen(on) {
 }
 
 const KEYSET = [
-    "keysOpacity", "keysBg", "keysScale", "keysColor", "keysX", "keysY",
+    "keysOpacity", "keysBg", "keysScale", "keysColor", "keysReleasedColor", "keysFade", "keysGapX", "keysGapY",
+    "keysLayout", "keysReleasedMode", "keysX", "keysY",
     "keysSpace", "keysMouse", "keysSide", "keysCrouch", "keysTurn", "keysWheel"
 ];
 
@@ -4939,7 +5731,7 @@ let keysShown = false;
 
 function keysUpdate(now) {
 
-    const show = !!state.keysOn && game.state === "playing";
+    const show = !!state.keysOn && (uiOnly || game.state === "playing");
 
     if (show !== keysShown) {
 
@@ -4965,14 +5757,22 @@ function keysUpdate(now) {
 
     if (changed) {
 
-        const rgb = hexToRgb(state.keysColor);
+        const rgb = hexToRgb(state.keysColor || "#ffffff");
+        const rRgb = hexToRgb(state.keysReleasedColor || "#ffffff");
+        const layout = state.keysLayout === "clarity" ? "layout-clarity" : (state.keysLayout === "keyboard" ? "layout-keyboard" : "layout-classic");
+        const rel = state.keysReleasedMode === "dim" ? "rel-dim" : (state.keysReleasedMode === "underscore" ? "rel-underscore" : (state.keysReleasedMode === "hidden" ? "rel-hidden" : "rel-normal"));
 
+        keysEl.className = layout + " " + rel;
         keysEl.style.setProperty("--ko", state.keysOpacity);
         keysEl.style.setProperty("--kbg", state.keysBg);
         keysEl.style.setProperty("--ks", state.keysScale);
+        keysEl.style.setProperty("--kfade", (state.keysFade ?? 0.06) + "s");
+        keysEl.style.setProperty("--kgx", (state.keysGapX ?? 6) + "px");
+        keysEl.style.setProperty("--kgy", (state.keysGapY ?? 6) + "px");
         keysEl.style.setProperty("--kx", state.keysX);
         keysEl.style.setProperty("--ky", state.keysY);
         keysEl.style.setProperty("--kc", Math.round(rgb.r * 255) + "," + Math.round(rgb.g * 255) + "," + Math.round(rgb.b * 255));
+        keysEl.style.setProperty("--krc", Math.round(rRgb.r * 255) + "," + Math.round(rRgb.g * 255) + "," + Math.round(rRgb.b * 255));
 
         spaceEl.style.display = state.keysSpace ? "" : "none";
         mouseRowEl.style.display = state.keysMouse ? "" : "none";
@@ -4998,7 +5798,7 @@ function keysUpdate(now) {
 
         if (!c) {
             const ks = game.input?.keys;
-            c = !!(ks?.has?.("ControlLeft") || ks?.has?.("ControlRight"));
+            c = observedCtrl.size > 0 || !!(ks?.has?.("ControlLeft") || ks?.has?.("ControlRight"));
         }
 
         if (c !== crouchOn) {
@@ -6416,7 +7216,7 @@ function scanTargetHitbox(weaponObj) {
     const viewZ = -Math.cos(p.yaw) * cosP;
 
     for (const bot of game.botMgr?.bots || []) {
-        if (!bot || !bot.alive || bot.team === p.team || bot.spawnProt > 0) continue;
+        if (!bot || !bot.alive || bot._netHidden || bot.team === p.team || bot.spawnProt > 0) continue;
 
         const candidateHitboxes = [];
         for (const hb of hitboxesToScan) {
@@ -6586,7 +7386,7 @@ function traceRayDamage(eye, dirX, dirY, dirZ, weaponObj) {
     const p = game?.player;
     const bots = game?.botMgr?.bots || [];
     for (const bot of bots) {
-        if (!bot || !bot.alive || (p && bot.team === p.team) || bot.spawnProt > 0) continue;
+        if (!bot || !bot.alive || bot._netHidden || (p && bot.team === p.team) || bot.spawnProt > 0) continue;
 
         const visY = bot._visY != null ? bot._visY : bot.y;
         const bX = bot._visX != null ? bot._visX : bot.x;
@@ -7160,14 +7960,21 @@ game.playerShoot = function (weapon, spreadX, spreadY) {
 
     dx /= length; dy /= length; dz /= length;
 
+    const targetPitch = Math.asin(Math.max(-1, Math.min(1, dy)));
+    const targetYaw = Math.atan2(-dx, -dz);
+
     // When noSpread is OFF, apply physical weapon spread deflection to silent aim bullet as well
     if (!combatCfg.noSpread && (spreadX || spreadY)) {
-        const targetPitch = Math.asin(Math.max(-1, Math.min(1, dy)));
-        const targetYaw = Math.atan2(-dx, -dz);
         const deflected = getDeflectedDirection(targetPitch, targetYaw, spreadX, spreadY);
         dx = deflected.x;
         dy = deflected.y;
         dz = deflected.z;
+    }
+
+    if (game.online) {
+        hookOnlineProto(game.online);
+        silentAimNetAngles = { yaw: targetYaw, pitch: targetPitch };
+        try { game.online.pellet?.(dx, dy, dz); } catch {}
     }
 
     return game.fireBullet(
@@ -7177,6 +7984,95 @@ game.playerShoot = function (weapon, spreadX, spreadY) {
         weapon
     );
 };
+
+let onlineProtoHooked = false;
+let onlineProtoRef = null;
+let origOnlineShotDone = null;
+let origOnlineShotFx = null;
+let silentAimNetAngles = null;
+
+const espLastKnown = new WeakMap();
+let origNetThrow = null;
+let netThrowHooked = false;
+
+function recordEspLeak(ent, x, y, z, kind) {
+    if (!ent || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) || y < -1000) return;
+    espLastKnown.set(ent, {
+        x,
+        y,
+        z,
+        t: performance.now(),
+        hp: ent.health ?? 100,
+        name: ent.name || "ENEMY",
+        kind: kind || "LAST SEEN"
+    });
+}
+
+function hookNetThrow() {
+    if (netThrowHooked || typeof game?.netThrow !== "function") return;
+    origNetThrow = game.netThrow;
+    game.netThrow = function (e) {
+        try {
+            if (e && e.x != null && e.y != null && e.z != null && e.by != null) {
+                const ent = this.online?.ents?.get?.(e.by);
+                const p = this.player;
+                if (ent && ent.alive && (!p || ent.team !== p.team)) {
+                    recordEspLeak(ent, e.x, e.y, e.z, "NADE");
+                }
+            }
+        } catch {}
+        return origNetThrow.apply(this, arguments);
+    };
+    netThrowHooked = true;
+}
+
+function hookOnlineProto(onlineObj) {
+    if (onlineProtoHooked || !onlineObj) return;
+    const proto = Object.getPrototypeOf(onlineObj);
+    if (!proto || proto._phaseOnlineHooked) {
+        onlineProtoHooked = true;
+        return;
+    }
+    proto._phaseOnlineHooked = true;
+    onlineProtoHooked = true;
+    onlineProtoRef = proto;
+
+    origOnlineShotDone = proto.shotDone;
+    if (typeof origOnlineShotDone === "function") {
+        proto.shotDone = function () {
+            const p = game?.player;
+            const angles = silentAimNetAngles;
+            silentAimNetAngles = null;
+
+            if (p && angles) {
+                const prevYaw = p.yaw;
+                const prevPitch = p.pitch;
+                p.yaw = angles.yaw;
+                p.pitch = angles.pitch;
+                try {
+                    return origOnlineShotDone.apply(this, arguments);
+                } finally {
+                    p.yaw = prevYaw;
+                    p.pitch = prevPitch;
+                }
+            }
+            return origOnlineShotDone.apply(this, arguments);
+        };
+    }
+
+    origOnlineShotFx = proto._shotFx;
+    if (typeof origOnlineShotFx === "function") {
+        proto._shotFx = function (ent, pkt) {
+            try {
+                const p = game?.player;
+                if (ent && ent.alive && (!p || ent.team !== p.team) && pkt && pkt.ox != null && pkt.oy != null && pkt.oz != null) {
+                    recordEspLeak(ent, pkt.ox, pkt.oy - (ent.eyeH || 1.62), pkt.oz, "SHOT");
+                }
+            } catch {}
+            return origOnlineShotFx.apply(this, arguments);
+        };
+    }
+}
 
 /* ============================================================
    MOVEMENT
@@ -7190,6 +8086,9 @@ let prevGroundFx = true;
 let prevSurf = false;
 let mBhop = false;
 let mAS = false;
+let nullT = 0;
+let ejT = 0;
+let ljT = 0;
 let jbT = 0;
 let ebT = 0;
 
@@ -7520,6 +8419,34 @@ function onPointerLockMovementBlock(e) {
         } catch {}
         e.preventDefault?.();
         e.stopImmediatePropagation();
+        return;
+    }
+
+    if (
+        state.edgeBug &&
+        state.edgeBugMode === "predict" &&
+        state.ebPredMouseLock &&
+        ebPredPlan &&
+        !ebPredPlan.previewOnly &&
+        !isLockoutTargetAllowed(e)
+    ) {
+        const strength = Math.max(0, Math.min(1, (state.ebPredMouseLockStrength ?? 100) / 100));
+        const ramp = state.ebPredMouseLockType === "full"
+            ? 1
+            : Math.min(1, ((ebPredPlan.stepIdx || 0) + 1) / Math.max(1, ebPredPlan.bugTick || 1));
+        const amt = strength * ramp;
+        if (amt > 0.01) {
+            const origX = Number(e.movementX) || 0;
+            const origY = Number(e.movementY) || 0;
+            try {
+                Object.defineProperty(e, "movementX", { get: () => origX * (1 - amt), configurable: true });
+                Object.defineProperty(e, "movementY", { get: () => origY * (1 - amt * 0.5), configurable: true });
+            } catch {}
+            if (amt >= 0.99) {
+                e.preventDefault?.();
+                e.stopImmediatePropagation();
+            }
+        }
     }
 }
 
@@ -7534,8 +8461,1151 @@ window.addEventListener("mousemove", () => {
     try { triggerbotUpdate(performance.now()); } catch {}
 }, { passive: true });
 
+const EB_NEW_CFG = {
+    minFallVelocityMs: -2.25,
+    edgeDecelWindowMs: 0.82,
+    minHorizontalSpeedUnits: 80,
+    glideBoost: 1.08
+};
+let ebLastVy = 0;
+let ebNewLastHit = 0;
+
+// CS:GO / CS2 Edgebug Prediction & Assist ("predict" mode) adapted to Clutcher's 0.0254 Source-scale physics
+const EB_U2M = 0.0254;
+const EB_M2U = 1 / EB_U2M; // 39.3700787
+const EB_GRAV = 800 * EB_U2M; // 20.32 m/s^2 (Clutcher Jp)
+const EB_AIR_ACCEL = 12; // Clutcher $p
+const EB_AIR_WISH_CAP = 30 * EB_U2M; // 0.762 m/s (Clutcher em)
+const EB_TICK_DT = 1 / 64;
+const EB_STAND_H = 1.8288;
+const EB_DUCK_H = 1.3716;
+const EB_CROUCH_SHIFT = 0.4572; // 18 Source units air crouch feet shift (main.js Wn/Un)
+const EB_STEP_DROP = 0.34; // main.js Tn() step-down threshold
+
+let ebPredPlan = null; // { duck, cmds, path, hitPos, bugTick, stepIdx, createdAt, baseYaw, previewOnly, alts }
+let ebPredAltPlans = [];
+let ebPredPath = [];
+let ebPredHitPos = null;
+let ebPredLastSearchT = 0;
+let ebPredLastHitT = 0;
+let ebPredLastCrouchInjected = false;
+let ebSimDtEma = EB_TICK_DT;
+let ebPrevAirVy = 0;
+
+function ebClearPredict() {
+    ebPredPlan = null;
+    ebPredAltPlans = [];
+    ebPredPath = [];
+    ebPredHitPos = null;
+    if (ebPredLastCrouchInjected) {
+        try { if (game?.player) game.player.forceCrouch = false; } catch {}
+        ebPredLastCrouchInjected = false;
+    }
+}
+
+function ebSimClear(phys, x, y, z, r, h) {
+    if (!phys || typeof phys.boxClear !== "function") return true;
+    return !!phys.boxClear(x - r, y, z - r, x + r, y + h, z + r, 1);
+}
+
+// Clutcher live weapon maxSpeed in m/s + live WASD movement wish vector
+function ebGetLiveMoveContext(p) {
+    let maxSpd = 6.35;
+    try {
+        const ms = game?.weapons?.maxSpeed?.();
+        if (Number.isFinite(ms) && ms > 1) maxSpd = ms;
+    } catch {}
+    if (p?.crouching) maxSpd *= 0.34;
+    else if (p?.walking) maxSpd *= 0.52;
+
+    let fwd = 0, side = 0;
+    try {
+        const inp = game?.input;
+        if (typeof inp?.downA === "function") {
+            if (inp.downA("forward")) fwd += 1;
+            if (inp.downA("back")) fwd -= 1;
+            if (inp.downA("right")) side += 1;
+            if (inp.downA("left")) side -= 1;
+        } else {
+            const keys = inp?.keys;
+            if (keys?.has) {
+                if (keys.has("KeyW") || keys.has("ArrowUp")) fwd += 1;
+                if (keys.has("KeyS") || keys.has("ArrowDown")) fwd -= 1;
+                if (keys.has("KeyD") || keys.has("ArrowRight")) side += 1;
+                if (keys.has("KeyA") || keys.has("ArrowLeft")) side -= 1;
+            }
+        }
+    } catch {}
+
+    const yaw = p?.yaw || 0;
+    const sy = Math.sin(yaw);
+    const cy = Math.cos(yaw);
+    let wishX = -sy * fwd + cy * side;
+    let wishZ = -cy * fwd - sy * side;
+    const len = Math.hypot(wishX, wishZ);
+    if (len > 1) {
+        wishX /= len;
+        wishZ /= len;
+    }
+    return { maxSpd: Math.max(2.0, maxSpd), userWishX: wishX, userWishZ: wishZ, hasUserMove: len > 0.05 };
+}
+
+// Mirrors main.js player.update() + Tn() + Wn()/Un() air & lip physics identically
+function ebSimStepExact(phys, sim, dt, wishX, wishZ, wantDuck, r, maxSpd) {
+    // 1. Mid-air crouch/unduck ±0.4572m feet shift (main.js Wn/Un)
+    if (wantDuck !== sim.crouching) {
+        if (wantDuck) {
+            let lift = EB_CROUCH_SHIFT;
+            if (!ebSimClear(phys, sim.x, sim.y + lift, sim.z, r, EB_DUCK_H)) {
+                let lo = 0, hi = 1;
+                for (let i = 0; i < 4; i++) {
+                    const mid = (lo + hi) * 0.5;
+                    if (ebSimClear(phys, sim.x, sim.y + lift * mid, sim.z, r, EB_DUCK_H)) lo = mid;
+                    else hi = mid;
+                }
+                lift *= lo;
+            }
+            sim.y += lift;
+            sim.crouching = true;
+        } else if (ebSimClear(phys, sim.x, sim.y, sim.z, r, EB_STAND_H)) {
+            let drop = EB_CROUCH_SHIFT;
+            if (!ebSimClear(phys, sim.x, sim.y - drop, sim.z, r, EB_STAND_H)) {
+                let lo = 0, hi = 1;
+                for (let i = 0; i < 4; i++) {
+                    const mid = (lo + hi) * 0.5;
+                    if (ebSimClear(phys, sim.x, sim.y - drop * mid, sim.z, r, EB_STAND_H)) lo = mid;
+                    else hi = mid;
+                }
+                drop *= lo;
+            }
+            sim.y -= drop;
+            sim.crouching = false;
+        }
+    }
+
+    const h = sim.crouching ? EB_DUCK_H : EB_STAND_H;
+    const vyBefore = sim.vy;
+    const wasOnGround = !!sim.onGround;
+
+    // 2. First half-gravity + Clutcher Source air-accelerate
+    sim.vy -= 0.5 * EB_GRAV * dt;
+    if (wishX || wishZ) {
+        const wLen = Math.hypot(wishX, wishZ) || 1;
+        const wx = wishX / wLen;
+        const wz = wishZ / wLen;
+        const wishSpd = Math.min(maxSpd, EB_AIR_WISH_CAP);
+        const curSpd = sim.vx * wx + sim.vz * wz;
+        const addSpd = wishSpd - curSpd;
+        if (addSpd > 0) {
+            const accelSpd = Math.min(addSpd, EB_AIR_ACCEL * maxSpd * dt);
+            sim.vx += accelSpd * wx;
+            sim.vz += accelSpd * wz;
+        }
+    }
+
+    // 3. Vertical sweep (main.js Tn -> Jr)
+    const dy = sim.vy * dt;
+    let hitDown = false;
+    let hitUp = false;
+    if (dy !== 0 && !ebSimClear(phys, sim.x, sim.y + dy, sim.z, r, h)) {
+        let lo = 0, hi = 1;
+        for (let i = 0; i < 5; i++) {
+            const mid = (lo + hi) * 0.5;
+            if (ebSimClear(phys, sim.x, sim.y + dy * mid, sim.z, r, h)) lo = mid;
+            else hi = mid;
+        }
+        sim.y += dy * lo;
+        if (sim.vy <= 0) {
+            hitDown = true;
+            sim.onGround = true;
+            sim.vy = 0;
+        } else {
+            hitUp = true;
+            sim.vy = 0;
+        }
+    } else {
+        sim.y += dy;
+        if (sim.vy !== 0) sim.onGround = false;
+    }
+
+    // 4. Horizontal sweep with X/Z slide (main.js Tn -> Yr/Xr)
+    const dx = sim.vx * dt;
+    const dz = sim.vz * dt;
+    if (dx || dz) {
+        if (ebSimClear(phys, sim.x + dx, sim.y, sim.z + dz, r, h)) {
+            sim.x += dx;
+            sim.z += dz;
+        } else {
+            const slideXFirst = Math.abs(dx) >= Math.abs(dz);
+            if (slideXFirst) {
+                if (dx && ebSimClear(phys, sim.x + dx, sim.y, sim.z, r, h)) sim.x += dx;
+                else if (dx) sim.vx = 0;
+                if (dz && ebSimClear(phys, sim.x, sim.y, sim.z + dz, r, h)) sim.z += dz;
+                else if (dz) sim.vz = 0;
+            } else {
+                if (dz && ebSimClear(phys, sim.x, sim.y, sim.z + dz, r, h)) sim.z += dz;
+                else if (dz) sim.vz = 0;
+                if (dx && ebSimClear(phys, sim.x + dx, sim.y, sim.z, r, h)) sim.x += dx;
+                else if (dx) sim.vx = 0;
+            }
+        }
+    }
+
+    // 5. Clutcher step-down check (main.js Tn tail: -0.34m drop check after XZ slide!)
+    let lipSlide = false;
+    if ((sim.onGround || wasOnGround || hitDown) && sim.vy <= 0) {
+        if (ebSimClear(phys, sim.x, sim.y - EB_STEP_DROP, sim.z, r, h)) {
+            // Slid off the lip after grazing it -> stays airborne with vy = 0!
+            if (hitDown) lipSlide = true;
+            sim.onGround = false;
+        } else if (!hitDown) {
+            // Snapped down onto nearby surface within 0.34m -> landed
+            let lo = 0, hi = 1;
+            for (let i = 0; i < 4; i++) {
+                const mid = (lo + hi) * 0.5;
+                if (ebSimClear(phys, sim.x, sim.y - EB_STEP_DROP * mid, sim.z, r, h)) lo = mid;
+                else hi = mid;
+            }
+            sim.y -= EB_STEP_DROP * lo;
+            sim.onGround = true;
+            sim.vy = 0;
+        }
+    }
+
+    // 6. Second half-gravity if airborne
+    if (!sim.onGround) {
+        sim.vy -= 0.5 * EB_GRAV * dt;
+    }
+
+    return {
+        hitDown,
+        hitUp,
+        lipSlide,
+        landed: !!sim.onGround,
+        vyBefore,
+        vyAfter: sim.vy
+    };
+}
+
+// Mirrors CSGO/CS2 botox IsNearEdge(): checks ground dropoff around player AABB radius
+function ebIsNearEdge(phys, x, y, z, r) {
+    if (!phys || typeof phys.groundHeight !== "function") return false;
+    const probeR = (r || 0.4064) + 0.14;
+    const offsets = [
+        [probeR, 0], [-probeR, 0], [0, probeR], [0, -probeR],
+        [probeR * 0.7, probeR * 0.7], [-probeR * 0.7, probeR * 0.7],
+        [probeR * 0.7, -probeR * 0.7], [-probeR * 0.7, -probeR * 0.7]
+    ];
+    for (const [ox, oz] of offsets) {
+        const gh = phys.groundHeight(x + ox, y + 0.25, z + oz);
+        if (!Number.isFinite(gh) || gh < -20 || (y - gh) > 0.35) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Botox first_reach_tick(): 3-chord ballistic reach gate using a grown horizontal hull
+function ebFirstReachTick(phys, p, maxTicks, dt, growM = 0.65) {
+    if (!phys || maxTicks <= 0) return 0;
+    const r = (p.radius || 0.4064) + growM;
+    const h = p.crouching ? EB_DUCK_H : EB_STAND_H;
+    const windowSec = maxTicks * dt;
+    const segs = 3;
+    const segT = windowSec / segs;
+    let prevX = p.x, prevY = p.y, prevZ = p.z;
+    const vx = p.vx || 0, vy = p.vy || 0, vz = p.vz || 0;
+
+    for (let seg = 1; seg <= segs; seg++) {
+        const t = segT * seg;
+        const px = p.x + vx * t;
+        const py = p.y + vy * t - 0.5 * EB_GRAV * t * t;
+        const pz = p.z + vz * t;
+        const midX = (prevX + px) * 0.5;
+        const midY = (prevY + py) * 0.5;
+        const midZ = (prevZ + pz) * 0.5;
+        const arcH = h + Math.max(0, prevY - py) + EB_GRAV * segT * segT * 0.15;
+
+        if (!ebSimClear(phys, midX, Math.min(prevY, py) - 0.05, midZ, r, arcH) || !ebSimClear(phys, px, py - 0.05, pz, r, h)) {
+            const approxTime = segT * (seg - 0.5);
+            return Math.max(0, Math.min(maxTicks - 1, Math.floor(approxTime / dt)));
+        }
+        prevX = px; prevY = py; prevZ = pz;
+    }
+    return -1;
+}
+
+// Botox FindEdgeTarget(): 9-lane ground probe across predicted contact point to lock exact lip boundary
+function ebFindEdgeTarget(phys, p, reachTick, maxTicks, dt, maxAngleRad) {
+    if (!phys || typeof phys.groundHeight !== "function") return null;
+    const speed = Math.hypot(p.vx || 0, p.vz || 0);
+    if (speed < 0.76) return null; // < 30 u/s
+
+    const probeTick = Math.max(1, Math.min(maxTicks, reachTick >= 0 ? reachTick + 1 : Math.floor(maxTicks / 3)));
+    const t = probeTick * dt;
+    const px = p.x + (p.vx || 0) * t;
+    const py = p.y + (p.vy || 0) * t - 0.5 * EB_GRAV * t * t;
+    const pz = p.z + (p.vz || 0) * t;
+
+    const rightX = (p.vz || 0) / speed;
+    const rightZ = -(p.vx || 0) / speed;
+    const kLanes = 9;
+    const kLane = 0.4064; // 16u
+    const kStepUp = 0.4572; // 18u
+    const laneY = new Array(kLanes);
+    const laneSolid = new Array(kLanes);
+
+    for (let i = 0; i < kLanes; i++) {
+        const off = (i - Math.floor(kLanes / 2)) * kLane;
+        const cx = px + rightX * off;
+        const cz = pz + rightZ * off;
+        const gh = phys.groundHeight(cx, py + 0.45, cz);
+        const hit = Number.isFinite(gh) && gh > -20 && (py - gh) <= 3.25;
+        laneSolid[i] = hit;
+        laneY[i] = hit ? gh : -9999;
+    }
+
+    const n = probeTick + 1;
+    const maxLat = EB_AIR_WISH_CAP * dt * n * (n + 1) * 0.5 + 0.4064;
+    const startCourseYaw = Math.atan2(p.vx || 0, p.vz || 0);
+    let bestOff = 0;
+    let bestDist = 99999;
+
+    for (let i = 0; i < kLanes - 1; i++) {
+        const a = laneSolid[i], b = laneSolid[i + 1];
+        if (a === b && (!a || Math.abs(laneY[i] - laneY[i + 1]) < kStepUp)) continue;
+        const offA = (i - Math.floor(kLanes / 2)) * kLane;
+        const mid = offA + kLane * 0.5;
+        const airSign = (a === b ? (laneY[i] < laneY[i + 1] ? -1 : 1) : (a ? 1 : -1));
+        const off = mid + airSign * 0.2032; // +8u toward dropoff lip
+        if (Math.abs(off) > maxLat) continue;
+
+        const qx = px + rightX * off;
+        const qz = pz + rightZ * off;
+        if (maxAngleRad < Math.PI - 0.02) {
+            let bearing = Math.atan2(qx - p.x, qz - p.z) - startCourseYaw;
+            while (bearing > Math.PI) bearing -= Math.PI * 2;
+            while (bearing < -Math.PI) bearing += Math.PI * 2;
+            if (Math.abs(bearing) > maxAngleRad) continue;
+        }
+        const d = Math.abs(off);
+        if (d < bestDist) {
+            bestDist = d;
+            bestOff = off;
+        }
+    }
+
+    if (bestDist > 2.3) return null;
+    return { x: px + rightX * bestOff, z: pz + rightZ * bestOff };
+}
+
+// Mirrors CS2 EdgeBugLogic::k_normal_grav / k_enhanced_grav / lip + exact Clutcher lip-slide contact
+function ebCheckPredictedLip(phys, sim, dt, r, step) {
+    const vz0 = step.vyBefore * EB_M2U;
+    const vz = step.vyAfter * EB_M2U;
+    const g = 800 * dt;
+    const mode = state.ebPredDetectMode || "normal";
+
+    // Case A: Exact Clutcher Tn() lip graze — hit downward surface AND stepped past lip within same tick!
+    if (step.lipSlide && vz0 < -g * 0.45) {
+        return true;
+    }
+
+    // Case B: Landed on lip edge where next tick immediately steps off into open air
+    if (step.landed && vz0 < -g * 0.55) {
+        const hSpd = Math.hypot(sim.vx, sim.vz);
+        if (hSpd > 0.8 && ebIsNearEdge(phys, sim.x, sim.y, sim.z, r)) {
+            const h = sim.crouching ? EB_DUCK_H : EB_STAND_H;
+            const nx = sim.x + sim.vx * dt * 1.25;
+            const nz = sim.z + sim.vz * dt * 1.25;
+            if (ebSimClear(phys, nx, sim.y - EB_STEP_DROP, nz, r, h)) {
+                return true;
+            }
+        }
+    }
+
+    if (step.landed) return false;
+
+    // Case C: Lip Snap mode (CS2/CSGO EBANAT / clean decelerated snap to -0.5g..-g or 0)
+    if (mode === "lip") {
+        if ((vz0 < -g && (Math.abs(vz + g) < 2.8 || Math.abs(vz + g * 0.5) < 2.2)) ||
+            (vz0 < -g + 0.25 && vz0 < vz && vz < -g * 0.5 + 0.5)) {
+            return ebIsNearEdge(phys, sim.x, sim.y, sim.z, r);
+        }
+        return false;
+    }
+
+    // Case D: CS2 Normal vs Enhanced detection bands
+    if (vz0 < -g * 0.5) {
+        const gravTol = mode === "enhanced" ? 9.0 : 5.5;
+        const zeroTol = mode === "enhanced" ? 11.5 : 7.5;
+        const snapGrav = (Math.abs(vz + g) < gravTol || Math.abs(vz + g * 0.5) < gravTol) &&
+            vz0 < -(g * (mode === "enhanced" ? 0.4 : 0.6));
+        const snapZero = vz0 < (mode === "enhanced" ? -10 : -18) && Math.abs(vz) < zeroTol;
+        const decelTaken = mode === "enhanced" && vz0 < -12 &&
+            (Math.abs(vz - vz0) < 1.8 || (vz > -3.0 && vz < 3.0));
+        if ((snapGrav || snapZero || decelTaken) && ebIsNearEdge(phys, sim.x, sim.y, sim.z, r)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Per-tick wish generator for botox variants (coast, user, strafe L/R, strafe-to-edge, turn/sinus shapes, bend, exit)
+function ebComputeVariantWish(variantKind, tick, sim, ctx, bendTicks, exitCfg) {
+    let wx = 0, wz = 0;
+    const spd = Math.hypot(sim.vx, sim.vz);
+
+    if (variantKind === "user") {
+        wx = ctx.userWishX;
+        wz = ctx.userWishZ;
+    } else if (variantKind === "strafeL" || variantKind === "strafeR") {
+        const sgn = variantKind === "strafeL" ? -1 : 1;
+        if (spd > 0.2) {
+            const nx = sim.vx / spd;
+            const nz = sim.vz / spd;
+            wx = -nz * sgn;
+            wz = nx * sgn;
+        }
+    } else if (variantKind === "to_edge" && ctx.edgeTarget && spd > 0.2) {
+        const vx = sim.vx / spd;
+        const vz = sim.vz / spd;
+        const tx = ctx.edgeTarget.x - sim.x;
+        const tz = ctx.edgeTarget.z - sim.z;
+        const along = tx * vx + tz * vz;
+        const lx = tx - vx * along;
+        const lz = tz - vz * along;
+        const lLen = Math.hypot(lx, lz);
+        if (lLen > 0.08) {
+            wx = lx / lLen;
+            wz = lz / lLen;
+        }
+    } else if (variantKind === "turnL" || variantKind === "turnR") {
+        const sgn = variantKind === "turnL" ? -1 : 1;
+        if (spd > 0.2) {
+            const nx = sim.vx / spd;
+            const nz = sim.vz / spd;
+            const ang = Math.min(0.65, tick * 0.07) * sgn;
+            const ca = Math.cos(ang), sa = Math.sin(ang);
+            wx = -nz * sgn * ca + nx * Math.abs(sa);
+            wz = nx * sgn * ca + nz * Math.abs(sa);
+        }
+    } else if (variantKind === "sinus") {
+        if (spd > 0.2) {
+            const nx = sim.vx / spd;
+            const nz = sim.vz / spd;
+            const sgn = Math.sin((tick + 1) * 0.85) >= 0 ? 1 : -1;
+            wx = -nz * sgn;
+            wz = nx * sgn;
+        }
+    }
+
+    // Optional Path Bend override for first |bendTicks| ticks (perpendicular to current velocity)
+    if (bendTicks && tick < Math.abs(bendTicks) && spd > 0.2) {
+        const nx = sim.vx / spd;
+        const nz = sim.vz / spd;
+        const bSgn = bendTicks > 0 ? 1 : -1;
+        wx = -nz * bSgn;
+        wz = nx * bSgn;
+    }
+
+    // Optional Lip Exit / Hook push:
+    // kind 1 (late exit): follow base then push OUT (+side) on final amt ticks before contact
+    // kind 2 (hook): pull IN (-side) onto lip until contact, then push OUT (+side) on final amt ticks
+    if (exitCfg && spd > 0.2) {
+        const nx = sim.vx / spd;
+        const nz = sim.vz / spd;
+        let eSgn = 0;
+        if (exitCfg.kind === 1 && tick >= exitCfg.n - exitCfg.amt) {
+            eSgn = exitCfg.side;
+        } else if (exitCfg.kind === 2) {
+            eSgn = tick >= exitCfg.n - exitCfg.amt ? exitCfg.side : -exitCfg.side;
+        }
+        if (eSgn !== 0) {
+            wx = -nz * eSgn;
+            wz = nx * eSgn;
+        }
+    }
+
+    return { wx, wz };
+}
+
+function ebSearchPlan(p, phys, dt) {
+    const simDt = Math.max(1 / 144, Math.min(1 / 30, dt || EB_TICK_DT));
+    const r = p.radius || 0.4064;
+    const isCurDuck = !!(p.crouching || p.forceCrouch || (p.crouchT || 0) > 0.5);
+    const allowStand = state.ebPredCurStance ? !isCurDuck : (state.ebPredStand !== false && !(state.ebPredDontUnduck && isCurDuck));
+    const allowDuck = state.ebPredCurStance ? isCurDuck : (state.ebPredDuck !== false || (state.ebPredDontUnduck && isCurDuck));
+    const keepDuck = !!(state.ebPredDontUnduck && isCurDuck);
+
+    const maxTicks = Math.max(8, Math.min(96, Math.round((state.ebPredTime || 0.45) / simDt)));
+    const maxAngleRad = ((state.ebPredMaxAngle ?? 180) * Math.PI) / 180;
+    const startCourseYaw = Math.atan2(p.vx || 0, p.vz || 0);
+    const hasStartCourse = Math.hypot(p.vx || 0, p.vz || 0) > 0.5;
+    const ctx = ebGetLiveMoveContext(p);
+    ctx.startCourseYaw = startCourseYaw;
+
+    // 1. Botox 3-chord reach gate: skip search cleanly in open air and trim window to reachTick + margin
+    const reachTick = ebFirstReachTick(phys, p, maxTicks, simDt);
+    if (reachTick < 0) return null;
+    const runTicks = Math.min(maxTicks, reachTick + 12);
+
+    // 2. Botox 9-lane lip target probe when Strafe to Edge is enabled
+    const autostrafe = state.ebPredStrafe !== false;
+    ctx.edgeTarget = autostrafe ? ebFindEdgeTarget(phys, p, reachTick, maxTicks, simDt, maxAngleRad) : null;
+
+    const budgetEnd = performance.now() + 3.2; // hard 3.2ms frame cap so FPS never stutters
+    let simsUsed = 0;
+    const maxSims = 1400;
+    const outOfBudget = () => simsUsed >= maxSims || performance.now() >= budgetEnd;
+
+    const allFound = [];
+    let bestPlan = null;
+
+    const runTrial = (variantKind, baseDuck, duckAt = -1, undoAt = -1, bendTicks = 0, exitCfg = null) => {
+        const sim = {
+            x: p.x,
+            y: p.y,
+            z: p.z,
+            vx: p.vx || 0,
+            vy: p.vy || 0,
+            vz: p.vz || 0,
+            crouching: isCurDuck,
+            onGround: !!p.onGround
+        };
+        const path = [{ x: sim.x, y: sim.y, z: sim.z }];
+        const cmds = [];
+        let fell = sim.vy <= 0;
+        let firstContactTick = -1;
+        let firstContactY = 0;
+
+        for (let t = 0; t < runTicks; t++) {
+            if (outOfBudget()) break;
+            simsUsed++;
+
+            let wantDuck = baseDuck;
+            if (duckAt >= 0) wantDuck = t >= duckAt;
+            if (undoAt >= 0 && t >= undoAt) wantDuck = false;
+            if (keepDuck) wantDuck = true;
+
+            const { wx, wz } = ebComputeVariantWish(variantKind, t, sim, ctx, bendTicks, exitCfg);
+            cmds.push({ duck: wantDuck, wishX: wx, wishZ: wz });
+
+            const step = ebSimStepExact(phys, sim, simDt, wx, wz, wantDuck, r, ctx.maxSpd);
+            path.push({ x: sim.x, y: sim.y, z: sim.z });
+            fell = fell || step.vyAfter <= 0;
+
+            if (step.landed && firstContactTick < 0) {
+                firstContactTick = t;
+                firstContactY = sim.y;
+            }
+
+            // Enforce Max Strafe Angle cone off starting course
+            if (hasStartCourse && maxAngleRad < Math.PI - 0.02) {
+                const curSpd = Math.hypot(sim.vx, sim.vz);
+                if (curSpd > 0.5) {
+                    let bend = Math.atan2(sim.vx, sim.vz) - startCourseYaw;
+                    while (bend > Math.PI) bend -= Math.PI * 2;
+                    while (bend < -Math.PI) bend += Math.PI * 2;
+                    if (Math.abs(bend) > maxAngleRad) break;
+                }
+            }
+
+            const bugDuck = sim.crouching;
+            if (ebCheckPredictedLip(phys, sim, simDt, r, step) && (bugDuck ? allowDuck : allowStand)) {
+                // Follow-up tick confirm (mirrors botox candidate_has_followup + confirmed_candidate)
+                const probe = { ...sim };
+                const confirm = ebSimStepExact(phys, probe, simDt, wx, wz, wantDuck, r, ctx.maxSpd);
+                const hSpdEnd = Math.hypot(sim.vx, sim.vz);
+                const hSpdStart = Math.hypot(p.vx || 0, p.vz || 0);
+
+                if (!confirm.landed && confirm.vyAfter <= 0.05 && hSpdEnd >= hSpdStart * 0.45) {
+                    // Prefer user-aligned & minimal-effort plans (coast/user/to_edge < strafe < sweep/bend/shape)
+                    const kindPenalty =
+                        (variantKind === "coast" || variantKind === "user") ? 0 :
+                        variantKind === "to_edge" ? 1 :
+                        (variantKind === "strafeL" || variantKind === "strafeR") ? 3 : 6;
+                    const duckPenalty = (duckAt >= 0 || undoAt >= 0) ? 2 : 0;
+                    const score = (t + 1) + kindPenalty + duckPenalty + (Math.abs(bendTicks) * 0.5);
+
+                    const candidate = {
+                        variantKind,
+                        duckMode: undoAt >= 0 ? "release_duck" : (duckAt >= 0 ? "press_duck" : (bugDuck ? "duck" : "stand")),
+                        duck: wantDuck,
+                        cmds,
+                        path,
+                        hitPos: { x: sim.x, y: sim.y, z: sim.z },
+                        bugTick: t + 1,
+                        simDt,
+                        stepIdx: 0,
+                        score,
+                        createdAt: performance.now(),
+                        baseYaw: p.yaw || 0
+                    };
+                    allFound.push(candidate);
+                    if (!bestPlan || candidate.score < bestPlan.score) {
+                        bestPlan = candidate;
+                    }
+                    return { found: candidate, contactTick: firstContactTick, contactY: firstContactY };
+                }
+            }
+
+            if (step.landed || (step.vyAfter > 0.1 && fell)) {
+                break;
+            }
+        }
+        return { found: null, contactTick: firstContactTick, contactY: firstContactY };
+    };
+
+    // Build PASS 0 base kinds (botox priority: coast -> user -> to_edge -> strafeL/R)
+    const baseKinds = ["coast"];
+    if (ctx.hasUserMove) baseKinds.push("user");
+    if (autostrafe) {
+        if (ctx.edgeTarget) baseKinds.push("to_edge");
+        baseKinds.push("strafeL", "strafeR");
+    }
+
+    const baseContacts = new Map();
+    const duckStates = [];
+    if (keepDuck) {
+        duckStates.push(true);
+    } else {
+        if (allowDuck && isCurDuck) duckStates.push(true, false);
+        else {
+            if (allowStand) duckStates.push(false);
+            if (allowDuck) duckStates.push(true);
+        }
+    }
+    if (!duckStates.length) duckStates.push(isCurDuck);
+
+    // PASS 0: Base variants (stand & duck)
+    for (const kind of baseKinds) {
+        for (const d of duckStates) {
+            if (outOfBudget() || allFound.length >= 3) break;
+            const res = runTrial(kind, d, -1, -1, 0, null);
+            if (res.contactTick >= 0 && !baseContacts.has(kind)) {
+                baseContacts.set(kind, { tick: res.contactTick, y: res.contactY });
+            }
+        }
+    }
+
+    // PASS 0b: Botox Lip Exit & Path Bend (runs before heavy duck sweeps so sideways edge hooks hit fast)
+    if (!allFound.length && autostrafe && !outOfBudget()) {
+        // Lip Exit (late push or hook in-then-out) across contacted base kinds or toward detected edgeTarget
+        const exitCandidates = [];
+        for (const kind of baseKinds) {
+            const info = baseContacts.get(kind);
+            if (info) exitCandidates.push({ kind, n: info.tick, inside: true });
+        }
+        if (!exitCandidates.length) {
+            exitCandidates.push({ kind: "coast", n: Math.max(2, reachTick + 1), inside: false });
+        }
+        for (const ec of exitCandidates) {
+            if (allFound.length || outOfBudget()) break;
+            const amts = ec.inside ? [2, 4, 6, 9] : [2, 4, 6];
+            for (const side of [1, -1]) {
+                for (const amt of amts) {
+                    if (allFound.length || outOfBudget() || amt >= ec.n) break;
+                    for (const d of duckStates) {
+                        if (allFound.length || outOfBudget()) break;
+                        runTrial(ec.kind, d, -1, -1, 0, { kind: ec.inside ? 1 : 2, amt, n: ec.n, side });
+                    }
+                }
+            }
+        }
+
+        // Path Bend grid (perpendicular lateral push for b ticks)
+        const bendGrid = [1, -1, 2, -2, 3, -3, 5, -5, 8, -8];
+        for (const b of bendGrid) {
+            if (allFound.length || outOfBudget()) break;
+            if (Math.abs(b) >= runTicks - 1) continue;
+            for (const d of duckStates) {
+                if (allFound.length || outOfBudget()) break;
+                runTrial("coast", d, -1, -1, b, null);
+            }
+        }
+    }
+
+    // PASS 1: Botox Duck Timing Sweeps around first contact (BOTH press-at-k AND release-at-k!)
+    if (!allFound.length && state.ebPredDuckTiming && !state.ebPredCurStance && !keepDuck && !outOfBudget()) {
+        for (const kind of baseKinds) {
+            if (allFound.length >= 2 || outOfBudget()) break;
+            const info = baseContacts.get(kind);
+            const center = info ? info.tick : Math.min(runTicks - 2, reachTick + 1);
+            const firstK = Math.max(1, center - 5);
+            const lastK = Math.min(runTicks - 2, center + 1);
+            for (let k = lastK; k >= firstK && !allFound.length && !outOfBudget(); k--) {
+                if (allowDuck) runTrial(kind, false, k, -1, 0, null); // press duck at tick k (lifts feet +18u)
+                if (!allFound.length && allowStand && !outOfBudget()) {
+                    runTrial(kind, true, 0, k, 0, null); // release duck at tick k (drops feet -18u)
+                }
+            }
+        }
+    }
+
+    // PASS 3: Botox EBANAT Shapes (curved turns & sinus sweeps)
+    if (!allFound.length && autostrafe && !outOfBudget()) {
+        for (const kind of ["turnL", "turnR", "sinus"]) {
+            for (const d of duckStates) {
+                if (allFound.length || outOfBudget()) break;
+                runTrial(kind, d, -1, -1, 0, null);
+            }
+        }
+    }
+
+    if (!bestPlan) return null;
+    bestPlan.alts = allFound.filter(c => c !== bestPlan).slice(0, 3);
+    return bestPlan;
+}
+
+function ebUpdatePredictAssist(p, dt, assistActive = true) {
+    const phys = game?.physics;
+    const now = performance.now();
+    if (Number.isFinite(dt) && dt > 0.002 && dt < 0.05) {
+        ebSimDtEma = ebSimDtEma * 0.82 + dt * 0.18;
+    }
+
+    if (!phys) {
+        ebClearPredict();
+        return;
+    }
+
+    // Borderline 1-frame ground touch on active Predict+Assist lip: save edgebug before clearing!
+    if (p.onGround) {
+        if (
+            assistActive &&
+            ebPredPlan &&
+            !ebPredPlan.previewOnly &&
+            ebPrevAirVy < -1.5 &&
+            (now - ebPredLastHitT) > 250 &&
+            Math.hypot(p.x - ebPredPlan.hitPos.x, p.z - ebPredPlan.hitPos.z) <= 0.65 &&
+            Math.abs(p.y - ebPredPlan.hitPos.y) <= 0.45 &&
+            ebIsNearEdge(phys, p.x, p.y, p.z, p.radius || 0.4064)
+        ) {
+            ebPredLastHitT = now;
+            p.vy = 0;
+            p.y += 0.015;
+            p.onGround = false;
+            p.stamina = 0;
+            p.tagFactor = 1;
+            ebT = now;
+            triggerFx("EB");
+        }
+        ebPrevAirVy = 0;
+        ebClearPredict();
+        return;
+    }
+
+    ebPrevAirVy = p.vy || 0;
+    const curHSpd = Math.hypot(p.vx || 0, p.vz || 0);
+    if (curHSpd < 0.8 && (p.vy || 0) >= 0) {
+        ebClearPredict();
+        return;
+    }
+
+    // Standalone Visualize Edgebug mode when Predict+Assist itself is inactive: preview only
+    if (!assistActive) {
+        if (ebPredLastCrouchInjected) {
+            try { p.forceCrouch = false; } catch {}
+            ebPredLastCrouchInjected = false;
+        }
+        const allowPreviewVy = state.ebPredRising ? true : ((p.vy || 0) < -0.2);
+        if (!allowPreviewVy) {
+            ebClearPredict();
+            return;
+        }
+        if ((now - ebPredLastSearchT) > 16) {
+            ebPredLastSearchT = now;
+            const found = ebSearchPlan(p, phys, ebSimDtEma);
+            if (found) {
+                found.previewOnly = true;
+                ebPredPlan = found;
+                ebPredAltPlans = found.alts || [];
+                ebPredPath = found.path;
+                ebPredHitPos = found.hitPos;
+            } else {
+                ebClearPredict();
+            }
+        }
+        return;
+    }
+
+    // Validate active locked plan against live player trajectory & run botox verification near contact
+    let forceReverify = false;
+    if (ebPredPlan) {
+        if (ebPredPlan.previewOnly) {
+            ebPredPlan = null;
+        } else {
+            ebPredPlan.stepIdx = (ebPredPlan.stepIdx || 0) + 1;
+            const idx = Math.min(ebPredPlan.stepIdx, Math.max(0, ebPredPlan.path.length - 1));
+            const simAt = ebPredPlan.path[idx] || ebPredPlan.hitPos;
+            const pathDrift = Math.hypot(p.x - simAt.x, (p.y - simAt.y) * 1.5, p.z - simAt.z);
+            const passedY = p.y < ebPredPlan.hitPos.y - 0.35;
+            const ticksLeft = ebPredPlan.bugTick - ebPredPlan.stepIdx;
+
+            if (passedY || pathDrift > 0.65 || (now - ebPredPlan.createdAt) > Math.max(800, (state.ebPredTime || 0.45) * 1800)) {
+                ebClearPredict();
+            } else if (ticksLeft <= 6 && ticksLeft >= 1 && (now - ebPredLastSearchT) > 16) {
+                forceReverify = true;
+            }
+        }
+    }
+
+    // Run throttled botox multi-pass search when unfound or verifying near lip
+    const allowSearchVy = state.ebPredRising ? true : ((p.vy || 0) < -0.2);
+    if ((!ebPredPlan || forceReverify) && allowSearchVy && (now - ebPredLastSearchT) > 16) {
+        ebPredLastSearchT = now;
+        const found = ebSearchPlan(p, phys, ebSimDtEma);
+        if (found) {
+            found.previewOnly = false;
+            ebPredPlan = found;
+            ebPredAltPlans = found.alts || [];
+            ebPredPath = found.path;
+            ebPredHitPos = found.hitPos;
+        } else if (!ebPredPlan) {
+            ebPredAltPlans = [];
+            ebPredPath = [];
+            ebPredHitPos = null;
+        }
+    }
+
+    if (!ebPredPlan) {
+        if (ebPredLastCrouchInjected) {
+            try { p.forceCrouch = false; } catch {}
+            ebPredLastCrouchInjected = false;
+        }
+        return;
+    }
+
+    const cmdIdx = Math.min(ebPredPlan.stepIdx || 0, Math.max(0, (ebPredPlan.cmds?.length || 1) - 1));
+    const cmd = ebPredPlan.cmds?.[cmdIdx];
+
+    // 1. Exact per-tick crouch replay (honors press, release, stand, duck, Don't Unduck)
+    const shouldDuckNow = cmd ? !!cmd.duck : !!ebPredPlan.duck;
+    const finalDuck = shouldDuckNow || (state.ebPredDontUnduck && ebPredLastCrouchInjected);
+
+    if (finalDuck) {
+        try {
+            p.forceCrouch = true;
+            p.crouching = true;
+            ebPredLastCrouchInjected = true;
+        } catch {}
+    } else if (ebPredLastCrouchInjected && !state.ebPredDontUnduck) {
+        try { p.forceCrouch = false; } catch {}
+        ebPredLastCrouchInjected = false;
+    }
+
+    // 2. Botox per-tick wish + lip-convergence steer assist
+    const tx = ebPredPlan.hitPos.x - p.x;
+    const tz = ebPredPlan.hitPos.z - p.z;
+    const distXZ = Math.hypot(tx, tz);
+    if (state.ebPredStrafe !== false && curHSpd > 0.5) {
+        const ctx = ebGetLiveMoveContext(p);
+        if (cmd && (cmd.wishX || cmd.wishZ)) {
+            const wishSpd = Math.min(ctx.maxSpd, EB_AIR_WISH_CAP);
+            const curProj = (p.vx || 0) * cmd.wishX + (p.vz || 0) * cmd.wishZ;
+            const addSpd = wishSpd - curProj;
+            if (addSpd > 0) {
+                const stepDt = Math.max(0.004, Math.min(0.033, dt || ebSimDtEma));
+                const accel = Math.min(addSpd, EB_AIR_ACCEL * ctx.maxSpd * stepDt);
+                p.vx += cmd.wishX * accel;
+                p.vz += cmd.wishZ * accel;
+            }
+        }
+        if (distXZ > 0.06 && distXZ < 2.2) {
+            const wx = tx / distXZ;
+            const wz = tz / distXZ;
+            p.vx += (wx * curHSpd - (p.vx || 0)) * 0.14;
+            p.vz += (wz * curHSpd - (p.vz || 0)) * 0.14;
+        }
+    }
+
+    // 3. Execute edgebug at predicted lip contact (suppress downward slam & keep horizontal momentum)
+    const gh = typeof phys.groundHeight === "function" ? phys.groundHeight(p.x, p.y + 0.25, p.z) : null;
+    const gap = gh != null && Number.isFinite(gh) && gh > -20 ? (p.y - gh) : 99;
+    const stepDt = Math.max(0.004, Math.min(0.033, dt || ebSimDtEma));
+    const reach = Math.max(0.10, -(p.vy || 0) * stepDt * 1.8 + 0.06);
+    const nearHitY = Math.abs(p.y - ebPredPlan.hitPos.y) <= reach && distXZ <= 0.55;
+
+    if ((p.vy || 0) < -1.5 && (now - ebPredLastHitT) > 250 && (nearHitY || (gap >= -0.12 && gap <= reach && ebIsNearEdge(phys, p.x, p.y, p.z, p.radius || 0.4064)))) {
+        ebPredLastHitT = now;
+        p.vy = 0;
+        p.onGround = false;
+        p.stamina = 0;
+        p.tagFactor = 1;
+        ebT = now;
+        triggerFx("EB");
+        ebClearPredict();
+    }
+}
+
+let asPrevYaw = null;
+let asInjectedKey = null;
+function releaseLegitStrafeKeys() {
+    if (!asInjectedKey) return;
+    try { game?.input?.keys?.delete?.(asInjectedKey); } catch {}
+    asInjectedKey = null;
+}
+
+/* NULL STRAFES (Standard Air Null / Snap-Tap SOCD) via game.input.downA hook */
+let nullHookedInput = null;
+let origGameInputDownA = null;
+let nullLastForward = null; // "forward" | "back"
+let nullLastSide = null;    // "left" | "right"
+const nullPrevPhys = { forward: false, back: false, left: false, right: false };
+let nullPrevYaw = null;
+let nullFrameTime = -1;
+let nullFrameTurn = 0;
+
+function resetNullStrafeState() {
+    nullLastForward = null;
+    nullLastSide = null;
+    nullPrevPhys.forward = false;
+    nullPrevPhys.back = false;
+    nullPrevPhys.left = false;
+    nullPrevPhys.right = false;
+    nullPrevYaw = null;
+    nullFrameTime = -1;
+    nullFrameTurn = 0;
+}
+
+function nullActionForCode(code) {
+    const inp = game?.input;
+    const match = (action, fallback1, fallback2) => {
+        if (typeof inp?._codes === "function") {
+            const list = inp._codes(action);
+            if (Array.isArray(list) && list.includes(code)) return true;
+        }
+        return code === fallback1 || code === fallback2;
+    };
+    if (match("forward", "KeyW", "ArrowUp")) return "forward";
+    if (match("back", "KeyS", "ArrowDown")) return "back";
+    if (match("left", "KeyA", "ArrowLeft")) return "left";
+    if (match("right", "KeyD", "ArrowRight")) return "right";
+    return null;
+}
+
+function nullStrafeKeyEvent(code, down) {
+    const action = nullActionForCode(code);
+    if (!action) return;
+    if (down) {
+        if (action === "forward" || action === "back") {
+            nullLastForward = action;
+        } else if (action === "left" || action === "right") {
+            nullLastSide = action;
+        }
+        nullPrevPhys[action] = true;
+    } else {
+        nullPrevPhys[action] = false;
+    }
+}
+
+function restoreNullStrafeHook() {
+    try {
+        if (nullHookedInput && origGameInputDownA) {
+            nullHookedInput.downA = origGameInputDownA;
+        }
+    } catch {}
+    nullHookedInput = null;
+    origGameInputDownA = null;
+    resetNullStrafeState();
+}
+
+function ensureNullStrafeHook() {
+    const inp = game?.input;
+    if (!inp || typeof inp.downA !== "function") return;
+    if (nullHookedInput === inp) return;
+    if (nullHookedInput && origGameInputDownA) {
+        try { nullHookedInput.downA = origGameInputDownA; } catch {}
+    }
+    origGameInputDownA = inp.downA;
+    nullHookedInput = inp;
+
+    inp.downA = function (action) {
+        const raw = origGameInputDownA.call(this, action);
+        if (action !== "forward" && action !== "back" && action !== "left" && action !== "right") {
+            return raw;
+        }
+
+        // Edge-detect physical transitions even if DOM event bypassed window keydown
+        if (raw && !nullPrevPhys[action]) {
+            if (action === "forward" || action === "back") nullLastForward = action;
+            else nullLastSide = action;
+        }
+        nullPrevPhys[action] = raw;
+
+        const p = game?.player;
+        if (!state.nullStrafe || !p?.alive || game.state !== "playing" || game.frozen || surfing || p.onLadder) {
+            return raw;
+        }
+
+        const mode = state.nullStrafeMode || "standard";
+        if (mode === "snap_tap") {
+            if (action === "forward" || action === "back") {
+                const rawF = origGameInputDownA.call(this, "forward");
+                const rawB = origGameInputDownA.call(this, "back");
+                if (rawF && rawB) {
+                    const keep = action === (nullLastForward || action);
+                    if (!keep) nullT = performance.now();
+                    return keep;
+                }
+            } else {
+                const rawL = origGameInputDownA.call(this, "left");
+                const rawR = origGameInputDownA.call(this, "right");
+                if (rawL && rawR) {
+                    const keep = action === (nullLastSide || action);
+                    if (!keep) nullT = performance.now();
+                    return keep;
+                }
+            }
+            return raw;
+        }
+
+        // Standard Null Strafes (in air: block side key opposing mouse yaw turn; null A+D when mouse is still)
+        if (p.onGround) return raw;
+
+        if (nullFrameTime !== game.time) {
+            const curYaw = p.yaw || 0;
+            if (nullPrevYaw !== null) {
+                let dYaw = curYaw - nullPrevYaw;
+                while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+                while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+                nullFrameTurn = dYaw;
+            } else {
+                nullFrameTurn = 0;
+            }
+            nullPrevYaw = curYaw;
+            nullFrameTime = game.time;
+        }
+
+        if (action === "left" || action === "right") {
+            if (asInjectedKey && ((action === "left" && asInjectedKey === "KeyA") || (action === "right" && asInjectedKey === "KeyD"))) {
+                return raw;
+            }
+            if (nullFrameTurn > 0.0002) {
+                if (action === "right") {
+                    if (raw) nullT = performance.now();
+                    return false;
+                }
+            } else if (nullFrameTurn < -0.0002) {
+                if (action === "left") {
+                    if (raw) nullT = performance.now();
+                    return false;
+                }
+            } else {
+                const rawL = origGameInputDownA.call(this, "left");
+                const rawR = origGameInputDownA.call(this, "right");
+                if (rawL && rawR) {
+                    nullT = performance.now();
+                    return false;
+                }
+            }
+        }
+        return raw;
+    };
+}
+
+let ejArmed = false;
+let ljDuckUntilT = 0;
+let ljCrouchInjected = false;
+
+function ebHasFloorSupport(phys, x, y, z, r) {
+    const rFoot = Math.max(0.08, (r || 0.4064) - 0.02);
+    // Thin foot-level slab [y - 0.34 .. y + 0.004] catches both solid hulls and 0-thickness mesh triangles
+    // while shrinking 2cm inside AABB so sheer side walls / backrests beside the player are ignored.
+    if (!ebSimClear(phys, x, y - EB_STEP_DROP, z, rFoot, EB_STEP_DROP + 0.004)) {
+        return true;
+    }
+    if (typeof phys.raycast === "function") {
+        const pts = [[0, 0], [rFoot, 0], [-rFoot, 0], [0, rFoot], [0, -rFoot]];
+        for (const [ox, oz] of pts) {
+            const hit = phys.raycast(x + ox, y + 0.05, z + oz, 0, -1, 0, EB_STEP_DROP + 0.07, 1);
+            if (hit && (hit.ny === undefined || hit.ny >= 0.7) && hit.y >= y - EB_STEP_DROP && hit.y <= y + 0.05) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+function ebPredictGroundWalkOff(p, phys, dt) {
+    const r = p.radius || 0.4064;
+    const h = p.crouching ? EB_DUCK_H : EB_STAND_H;
+    const stepDt = Math.max(1 / 144, Math.min(1 / 30, dt || ebSimDtEma || EB_TICK_DT));
+    const lookDt = Math.max(stepDt * 1.25, 0.016);
+
+    // 1. Apply Clutcher ground friction + ground accelerate (player.update) for slow/tap starts
+    const ctx = ebGetLiveMoveContext(p);
+    let vx = p.vx || 0;
+    let vz = p.vz || 0;
+    const curSpd = Math.hypot(vx, vz);
+    if (curSpd > 0.01) {
+        const drop = (ctx.hasUserMove ? curSpd : Math.max(curSpd, 80 * EB_U2M)) * 5.2 * stepDt;
+        const nextSpd = Math.max(0, curSpd - drop);
+        const s = nextSpd / curSpd;
+        vx *= s;
+        vz *= s;
+    } else {
+        vx = 0;
+        vz = 0;
+    }
+    if (ctx.hasUserMove) {
+        const curProj = vx * ctx.userWishX + vz * ctx.userWishZ;
+        const addSpd = ctx.maxSpd - curProj;
+        if (addSpd > 0) {
+            const accelSpd = Math.min(addSpd, 5.5 * ctx.maxSpd * stepDt);
+            vx += ctx.userWishX * accelSpd;
+            vz += ctx.userWishZ * accelSpd;
+        }
+    }
+
+    if (Math.hypot(vx, vz) <= 0.025) return false; // < 1 u/s (matches botox)
+
+    // 2. Horizontal sweep with X/Z wall slide so walking beside a wall / bench backrest still slides off the edge
+    const dx = vx * lookDt;
+    const dz = vz * lookDt;
+    let nx = p.x;
+    let nz = p.z;
+    const checkY = p.y + 0.03;
+    if (ebSimClear(phys, nx + dx, checkY, nz + dz, r, h)) {
+        nx += dx;
+        nz += dz;
+    } else {
+        const slideXFirst = Math.abs(dx) >= Math.abs(dz);
+        if (slideXFirst) {
+            if (dx && ebSimClear(phys, nx + dx, checkY, nz, r, h)) nx += dx;
+            if (dz && ebSimClear(phys, nx, checkY, nz + dz, r, h)) nz += dz;
+        } else {
+            if (dz && ebSimClear(phys, nx, checkY, nz + dz, r, h)) nz += dz;
+            if (dx && ebSimClear(phys, nx + dx, checkY, nz, r, h)) nx += dx;
+        }
+    }
+
+    if (nx === p.x && nz === p.z) return false;
+
+    // 3. Floor support lost within Clutcher's -0.34m step-down distance
+    return !ebHasFloorSupport(phys, nx, p.y, nz, r) && ebHasFloorSupport(phys, p.x, p.y, p.z, r);
+}
+
+function triggerNativeJump() {
+    if (game.frozen) return;
+    const inp = game?.input;
+    let injected = false;
+    try {
+        const jumpCode = inp?._codes?.("jump")?.[0] || "Space";
+        if (inp?.pressed?.add) {
+            inp.pressed.add(jumpCode);
+            injected = true;
+        }
+    } catch {}
+    if (!injected) {
+        try { inp?.touchPressed?.add?.("jump"); } catch {}
+    }
+}
+
 function movementUpdate(dt) {
 
+    ensureNullStrafeHook();
     mBhop = false;
     mAS = false;
     surfing = false;
@@ -7543,7 +9613,13 @@ function movementUpdate(dt) {
     const p = game.player;
     const keys = game.input?.keys;
 
-    if (!p?.alive || game.state !== "playing") return;
+    if (!p?.alive || game.state !== "playing") {
+        if (ljCrouchInjected) {
+            try { if (p) p.forceCrouch = false; } catch {}
+            ljCrouchInjected = false;
+        }
+        return;
+    }
 
     // Movement Slowdown during recording for pixel-perfect run creation
     if (recState === "recording" && state.recSlowdown && state.recSlowdown < 0.99) {
@@ -7554,34 +9630,57 @@ function movementUpdate(dt) {
     }
 
     const hasKey = k => !!keys?.has?.(k);
+    const now = performance.now();
 
-    /* BHOP */
+    /* BHOP (spam native jump input while held) */
 
-    if (state.bhop && hasKey("Space")) {
+    const jumpHeld = !!(game.input?.downA?.("jump") || hasKey("Space"));
+
+    if (state.bhop && jumpHeld) {
 
         mBhop = true;
-
-        if (p.onGround) p.jumpBuffer = .12;
+        triggerNativeJump();
 
         p.stamina = 0;
         p.tagFactor = 1;
     }
 
-    /* FAST BHOP */
+    /* EDGE JUMP (also active when Long Jump -> On Edge is enabled) */
 
-    if (state.bhop && state.fastBhop && !p.onGround) {
-
-        const speed = Math.hypot(p.vx || 0, p.vz || 0);
-        const targetSpeed = state.bhopSpeed || 14;
-
-        if (speed > .1 && speed < targetSpeed) {
-            const mul = targetSpeed / speed;
-            p.vx *= mul;
-            p.vz *= mul;
+    if (!p.onGround) {
+        ejArmed = false;
+    }
+    const ejActive = !!state.edgeJump || (!!state.longJump && !!state.longJumpEdge);
+    if (ejActive && !game.frozen && p.onGround && !p.onLadder && !ejArmed && !(p.jumpBuffer > 0) && game.physics) {
+        if (ebPredictGroundWalkOff(p, game.physics, dt)) {
+            ejArmed = true;
+            ejT = now;
+            triggerNativeJump();
+            p.jumpBuffer = 0.12;
+            p.stamina = 0;
+            p.tagFactor = 1;
         }
+    }
 
-        p.stamina = 0;
-        p.tagFactor = 1;
+    /* LONG JUMP (automatic duck burst on takeoff) */
+
+    if (state.longJump && prevGroundFx && !p.onGround && (p.vy || 0) > 1.0 && !p.onLadder) {
+        ljDuckUntilT = now + 85;
+        ljT = now;
+    }
+    if (state.longJump && !p.onGround && now < ljDuckUntilT) {
+        if (!ebPredLastCrouchInjected) {
+            try {
+                p.forceCrouch = true;
+                p.crouching = true;
+                ljCrouchInjected = true;
+            } catch {}
+        }
+    } else if (ljCrouchInjected) {
+        if (!ebPredLastCrouchInjected) {
+            try { p.forceCrouch = false; } catch {}
+        }
+        ljCrouchInjected = false;
     }
 
     /* SURF ASSIST (runs before auto strafe so it can claim the frame) */
@@ -7625,52 +9724,105 @@ function movementUpdate(dt) {
         }
     }
 
-    /* AUTO STRAFE */
+    /* AUTO STRAFE (Legit / Directional / Rage) */
+
+    const asMode = state.autoStrafeMode || "directional";
+    if (!state.autoStrafe || p.onGround || surfing || asMode !== "legit") {
+        releaseLegitStrafeKeys();
+    }
 
     if (state.autoStrafe && !p.onGround && !surfing && keys) {
 
-        const forward = (hasKey("KeyW") ? 1 : 0) - (hasKey("KeyS") ? 1 : 0);
-        const side = (hasKey("KeyD") ? 1 : 0) - (hasKey("KeyA") ? 1 : 0);
+        if (asMode === "legit") {
+            const curYaw = p.yaw || 0;
+            if (asPrevYaw !== null) {
+                let dYaw = curYaw - asPrevYaw;
+                while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+                while (dYaw < -Math.PI) dYaw += Math.PI * 2;
 
-        if (forward || side) {
+                const humanA = hasKey("KeyA") && asInjectedKey !== "KeyA";
+                const humanD = hasKey("KeyD") && asInjectedKey !== "KeyD";
 
-            mAS = true;
+                if (!humanA && !humanD) {
+                    if (dYaw > 0.0015) {
+                        if (asInjectedKey === "KeyD") keys.delete("KeyD");
+                        keys.add("KeyA");
+                        asInjectedKey = "KeyA";
+                        mAS = true;
+                    } else if (dYaw < -0.0015) {
+                        if (asInjectedKey === "KeyA") keys.delete("KeyA");
+                        keys.add("KeyD");
+                        asInjectedKey = "KeyD";
+                        mAS = true;
+                    } else {
+                        releaseLegitStrafeKeys();
+                    }
+                }
+            }
+            asPrevYaw = curYaw;
+        } else {
+            asPrevYaw = p.yaw || 0;
 
-            const yaw = p.yaw || 0;
+            const inp = game?.input;
+            const forward = (typeof inp?.downA === "function" ? (inp.downA("forward") ? 1 : 0) - (inp.downA("back") ? 1 : 0) : (hasKey("KeyW") ? 1 : 0) - (hasKey("KeyS") ? 1 : 0));
+            const side = (typeof inp?.downA === "function" ? (inp.downA("right") ? 1 : 0) - (inp.downA("left") ? 1 : 0) : (hasKey("KeyD") ? 1 : 0) - (hasKey("KeyA") ? 1 : 0));
 
-            const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-            const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+            if (forward || side) {
 
-            let wx = fx * forward + rx * side;
-            let wz = fz * forward + rz * side;
+                mAS = true;
 
-            const len = Math.hypot(wx, wz) || 1;
+                const yaw = p.yaw || 0;
 
-            wx /= len; wz /= len;
+                const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+                const rx = Math.cos(yaw), rz = -Math.sin(yaw);
 
-            let normalSpeed = 6.5;
+                let wx = fx * forward + rx * side;
+                let wz = fz * forward + rz * side;
 
-            try {
-                normalSpeed =
-                    game.weapons?.maxSpeed?.() ||
-                    game.weapons?.def?.()?.maxSpeed ||
-                    6.5;
-            } catch {}
+                const len = Math.hypot(wx, wz) || 1;
 
-            const target = state.fastBhop
-                ? Math.max(normalSpeed * 1.15, state.bhopSpeed || 14)
-                : normalSpeed * 1.15;
+                wx /= len; wz /= len;
 
-            const factor = state.fastBhop ? .40 : .25;
+                let normalSpeed = 6.5;
 
-            p.vx += (wx * target - p.vx) * factor;
-            p.vz += (wz * target - p.vz) * factor;
+                try {
+                    normalSpeed =
+                        game.weapons?.maxSpeed?.() ||
+                        game.weapons?.def?.()?.maxSpeed ||
+                        6.5;
+                } catch {}
+
+                const curSpeed = Math.hypot(p.vx || 0, p.vz || 0);
+                if (asMode === "rage") {
+                    const target = Math.min(18, Math.max(curSpeed + 0.12, normalSpeed * 1.15));
+                    p.vx += (wx * target - p.vx) * 0.65;
+                    p.vz += (wz * target - p.vz) * 0.65;
+                } else {
+                    // Fully directional WASD: preserves accumulated air speed while steering 360°
+                    const target = Math.max(curSpeed, normalSpeed * 1.15);
+                    p.vx += (wx * target - p.vx) * 0.35;
+                    p.vz += (wz * target - p.vz) * 0.35;
+                }
+            }
         }
+    } else {
+        asPrevYaw = null;
     }
 
-    /* JUMP BUG / EDGE BUG: act on the frame right before touching ground */
+    /* JUMP BUG / EDGE BUG (Old): act on the frame right before touching ground */
 
-    if (!p.onGround && (state.jumpBug || state.edgeBug) && (p.vy || 0) < 0) {
+    const ebMode = state.edgeBugMode === "glide" ? "new" : (state.edgeBugMode || "old");
+    const isOldEb = ebMode === "old";
+    const isNewEb = ebMode === "new";
+    const isPredictEb = ebMode === "predict";
+    const ebAssistOn = !!(state.edgeBug && isPredictEb);
+    const ebVizOn = !!state.ebPredViz;
+
+    if (!ebAssistOn && !ebVizOn) {
+        ebClearPredict();
+    }
+
+    if (!p.onGround && (state.jumpBug || (state.edgeBug && isOldEb)) && (p.vy || 0) < 0) {
 
         const g = groundAt(p.x, p.y, p.z);
 
@@ -7692,7 +9844,7 @@ function movementUpdate(dt) {
                     p.stamina = 0;
                     p.tagFactor = 1;
 
-                } else if (state.edgeBug && p.vy < -4) {
+                } else if (state.edgeBug && isOldEb && p.vy < -4) {
 
                     ebT = performance.now();
                     triggerFx("EB");
@@ -7705,7 +9857,66 @@ function movementUpdate(dt) {
         }
     }
 
-    /* EDGE BUG: keep horizontal speed through the landing */
+    /* EDGE BUG (New): physics-only decel + dropoff check */
+
+    if (state.edgeBug && isNewEb) {
+        const curVy = p.vy || 0;
+        const hSpeedUnits = Math.hypot(p.vx || 0, p.vz || 0) * 39.3701;
+        const now = performance.now();
+        const isJumping = ((p.jumpBuffer || 0) > 0) || (curVy > 1.2);
+
+        if (!isJumping && ebLastVy < EB_NEW_CFG.minFallVelocityMs && (now - ebNewLastHit > 300)) {
+            const decel = curVy - ebLastVy;
+
+            if (decel > EB_NEW_CFG.edgeDecelWindowMs && curVy <= 0.5 && hSpeedUnits > EB_NEW_CFG.minHorizontalSpeedUnits) {
+                let isTrueEdge = true;
+                const physics = game.physics;
+
+                if (physics && typeof physics.groundHeight === "function") {
+                    const moveLen = Math.hypot(p.vx || 0, p.vz || 0) || 1;
+                    const dirX = (p.vx || 0) / moveLen;
+                    const dirZ = (p.vz || 0) / moveLen;
+
+                    const floorCenter = physics.groundHeight(p.x, p.y + 0.2, p.z);
+                    const floorAhead = physics.groundHeight(p.x + dirX * 0.4, p.y + 0.2, p.z + dirZ * 0.4);
+
+                    const dropCenter = p.y - floorCenter;
+                    const dropAhead = p.y - floorAhead;
+
+                    const hasDropoffAhead = dropAhead > 0.45;
+                    const isFlatGround = dropCenter < 0.25 && dropAhead < 0.25;
+
+                    if (isFlatGround || !hasDropoffAhead) {
+                        isTrueEdge = false;
+                    }
+                }
+
+                if (isTrueEdge) {
+                    ebNewLastHit = now;
+                    p.vy = 0.0;
+                    p.onGround = false;
+
+                    p.stepDist = 0.0;
+                    if (p._stepHold !== undefined) p._stepHold = 0.0;
+                    if (p._stepLift !== undefined) p._stepLift = 0.0;
+
+                    p.vx = (p.vx || 0) * EB_NEW_CFG.glideBoost;
+                    p.vz = (p.vz || 0) * EB_NEW_CFG.glideBoost;
+                    p.stamina = 0;
+                    p.tagFactor = 1;
+                }
+            }
+        }
+    }
+    ebLastVy = p.vy || 0;
+
+    /* EDGE BUG (Predict + Assist / Standalone Visualize): CS:GO / CS2 forward simulation + lip assist */
+
+    if (ebAssistOn || ebVizOn) {
+        ebUpdatePredictAssist(p, dt, ebAssistOn);
+    }
+
+    /* EDGE BUG (Old): keep horizontal speed through the landing */
 
     if (!p.onGround) {
 
@@ -7721,7 +9932,7 @@ function movementUpdate(dt) {
             hasKey("KeyW") || hasKey("KeyA") ||
             hasKey("KeyS") || hasKey("KeyD");
 
-        if (state.edgeBug && moving && airTime > .1) {
+        if (state.edgeBug && isOldEb && moving && airTime > .1) {
 
             const s = Math.hypot(p.vx || 0, p.vz || 0);
 
@@ -8667,7 +10878,7 @@ function getCustomSeedOffset(seed, repeat = [0.35, 0.35], flipY = true) {
 // Find meshes across viewmodel, scene, and inspect viewer
 function findViewmodelMeshes(filterRegex) {
     const res = new Set();
-    const g = window.game;
+    const g = game;
     if (!g) return [];
 
     const roots = [
@@ -9348,7 +11559,7 @@ function attachSkinImage(imgEl, item) {
     }
 
     // 1. Check if the game has a live texture/icon cached globally
-    const gameTextureCache = window.game?.renderer?.textures || window.TEXTURE_CACHE || window.skinIcons;
+    const gameTextureCache = game?.renderer?.textures || window.TEXTURE_CACHE || window.skinIcons;
     if (gameTextureCache && gameTextureCache[item.imgKey]) {
         imgEl.src = gameTextureCache[item.imgKey];
         return;
@@ -10388,8 +12599,9 @@ function removeCustomSkin(customId) {
    ============================================================ */
 
 function cleanCustomSkinsFromNativeLocker() {
+    if (uiOnly) return;
     try {
-        const lockerList = document.querySelector("#lockerlist") || window.game?.hud?.menuEl?.querySelector("#lockerlist");
+        const lockerList = document.querySelector("#lockerlist") || game?.hud?.menuEl?.querySelector("#lockerlist");
         if (lockerList) {
             lockerList.querySelectorAll('.skintile[data-skin^="custom_skin_"]').forEach(el => el.remove());
         }
@@ -10407,6 +12619,7 @@ let isAssetsPreloading = false;
 let assetsPreloadCompleted = false;
 
 async function preloadAllGameAssets() {
+    if (uiOnly) return;
     if (isAssetsPreloading) return;
     isAssetsPreloading = true;
 
@@ -10466,7 +12679,7 @@ async function preloadAllGameAssets() {
 
         // 4. Prewarm Animation Mixers, Clips & Skeleton Rig Matrices
         try {
-            const g = window.game;
+            const g = game;
             // Traverse game player model, bot agents, and viewmodels to pre-evaluate skeletal bone matrices
             const animRoots = [];
             if (g?.player?.model) animRoots.push(g.player.model);
@@ -10514,9 +12727,9 @@ async function preloadAllGameAssets() {
 
         // 5. Pre-compile WebGL Shaders & GPU Pipelines (Three.js Renderer)
         try {
-            const renderer = window.game?.renderer;
-            const scene = window.game?.scene;
-            const camera = window.game?.camera;
+            const renderer = game?.renderer;
+            const scene = game?.scene;
+            const camera = game?.camera;
 
             if (renderer && scene && camera && typeof renderer.compile === "function") {
                 // Pre-compile entire main world scene
@@ -11681,19 +13894,61 @@ function drawEsp() {
 
     if (!p) return;
 
+    if (game.online) {
+        try { hookOnlineProto(game.online); } catch {}
+        try { hookNetThrow(); } catch {}
+    }
+
+    const now = performance.now();
     const list = [];
 
     for (const bot of game.botMgr?.bots || []) {
 
-        if (!bot?.alive || bot.team === p.team) continue;
+        if (!bot) continue;
+        if (!bot.alive) {
+            espLastKnown.delete(bot);
+            continue;
+        }
+        if (bot.team === p.team) continue;
 
-        list.push({
-            x: bot.x,
-            y: bot._visY ?? bot.y,
-            z: bot.z,
-            hp: bot.health ?? 100,
-            name: bot.name || "ENEMY"
-        });
+        const isLimbo = !!bot._netHidden || (bot.y ?? 0) < -1000;
+
+        if (!isLimbo) {
+            const bx = bot.x;
+            const by = bot._visY ?? bot.y;
+            const bz = bot.z;
+            if (state.espLeak) {
+                recordEspLeak(bot, bx, by, bz, "LAST SEEN");
+            }
+            list.push({
+                x: bx,
+                y: by,
+                z: bz,
+                hp: bot.health ?? 100,
+                name: bot.name || "ENEMY",
+                alpha: 1,
+                leakTag: null
+            });
+        } else if (state.espLeak) {
+            const leaked = espLastKnown.get(bot);
+            if (leaked) {
+                const age = now - leaked.t;
+                if (age < 8000) {
+                    const alpha = Math.max(0.25, 1 - age / 8000);
+                    list.push({
+                        x: leaked.x,
+                        y: leaked.y,
+                        z: leaked.z,
+                        hp: bot.health ?? leaked.hp ?? 100,
+                        name: bot.name || leaked.name || "ENEMY",
+                        alpha,
+                        leakTag: `${leaked.kind} · ${(age / 1000).toFixed(1)}s`
+                    });
+                } else {
+                    espLastKnown.delete(bot);
+                }
+            }
+        }
     }
 
     if (!list.length) return;
@@ -11717,6 +13972,10 @@ function drawEsp() {
 
         const w = h * .45;
         const x = top.x - w / 2;
+
+        ctx.save();
+        ctx.globalAlpha = e.alpha;
+        if (e.leakTag) ctx.setLineDash([4, 3]);
 
         if (state.espBox) {
             ctx.strokeStyle = state.espColor;
@@ -11744,8 +14003,13 @@ function drawEsp() {
 
         if (state.espName) {
             ctx.fillStyle = state.espColor;
-            ctx.fillText(e.name, top.x, top.y - 4);
+            ctx.fillText(e.leakTag ? `${e.name} [${e.leakTag}]` : e.name, top.x, top.y - 4);
+        } else if (e.leakTag) {
+            ctx.fillStyle = state.espColor;
+            ctx.fillText(`[${e.leakTag}]`, top.x, top.y - 4);
         }
+
+        ctx.restore();
     }
 
     // Render Clantag Overhead Badge (All-combined backend clantag)
@@ -11756,7 +14020,7 @@ function drawEsp() {
             if (headPos) {
                 ctx.textAlign = "center";
                 ctx.font = "700 11px Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif";
-                
+
                 const tagTxt = `${currentTag} ${clantagOriginalName || "Player"}`;
                 const tagMetrics = ctx.measureText(tagTxt);
                 const padX = 7;
@@ -11820,7 +14084,7 @@ function drawHitboxDebug() {
 
     ctx.save();
     for (const bot of game.botMgr?.bots || []) {
-        if (!bot || !bot.alive || bot.team === p.team) continue;
+        if (!bot || !bot.alive || bot._netHidden || (bot.y ?? 0) < -1000 || bot.team === p.team) continue;
 
         // Crouch & angle diagnostic indicators
         const crouch = getBotCrouchProgress(bot);
@@ -12075,7 +14339,7 @@ function chamsUpdate(now) {
 
     for (const bot of game.botMgr?.bots || []) {
 
-        if (!bot?.alive || bot.team === p.team) continue;
+        if (!bot?.alive || bot._netHidden || (bot.y ?? 0) < -1000 || bot.team === p.team) continue;
 
         applyChams(bot, hex);
     }
@@ -12983,7 +15247,13 @@ function drawOverlay(dt) {
     const activeCombatCfg = getActiveCombatConfig?.() || {};
     const hasFovCircle = !!activeCombatCfg.silentAim && !!activeCombatCfg.fovCircle;
 
+    if (!state.ebPredViz || game?.state !== "playing") {
+        ebVizResetDisp();
+    }
+
     const hasRecVisuals = game?.state === "playing" && (state.recShowPath || state.recGhost) && (recFrames.length > 0 || (state.recRenderAllRoutes && recRoutes.length > 0));
+    const hasEbPredVisuals = game?.state === "playing" && !!state.ebPredViz && ((ebPredPath && ebPredPath.length > 1) || ebVizDisp.main.alpha > 0.02 || ebVizDisp.alts.some(a => a.alpha > 0.02));
+    const hasVelGraph = game?.state === "playing" && game?.player?.alive && !!state.velGraph && velGraphSamples.length > 1;
 
     const need =
         state.rain ||
@@ -12991,6 +15261,8 @@ function drawOverlay(dt) {
         hasDebug ||
         hasFovCircle ||
         hasRecVisuals ||
+        hasEbPredVisuals ||
+        hasVelGraph ||
         fxEvents.length > 0;
 
     if (!need) {
@@ -13026,7 +15298,415 @@ function drawOverlay(dt) {
         try { drawRecorderVisuals(); } catch {}
     }
 
+    if (hasEbPredVisuals) {
+        try { drawEdgebugPlan(dt); } catch {}
+    }
+
+    if (hasVelGraph) {
+        try { drawVelocityGraph(dt); } catch {}
+    }
+
     drawFx(nowT);
+}
+
+const velGraphSamples = [];
+let velGraphOffscreen = null;
+let velGraphLastSampleT = 0;
+let velGraphPrevGround = true;
+
+function rgbCssFrom01(c, a = 1) {
+    const r = Math.round(Math.max(0, Math.min(1, c.r)) * 255);
+    const g = Math.round(Math.max(0, Math.min(1, c.g)) * 255);
+    const b = Math.round(Math.max(0, Math.min(1, c.b)) * 255);
+    return a >= 0.999 ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${a})`;
+}
+
+function lerpHexCss(hexA, hexB, t, a = 1) {
+    const ca = hexToRgb(hexA || "#ffffff");
+    const cb = hexToRgb(hexB || "#ffffff");
+    const u = Math.max(0, Math.min(1, t));
+    return rgbCssFrom01({
+        r: ca.r + (cb.r - ca.r) * u,
+        g: ca.g + (cb.g - ca.g) * u,
+        b: ca.b + (cb.b - ca.b) * u
+    }, a);
+}
+
+function roundRectPath(c, x, y, w, h, r) {
+    const rad = Math.min(r, w * 0.5, h * 0.5);
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.lineTo(x + w - rad, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + rad);
+    c.lineTo(x + w, y + h - rad);
+    c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    c.lineTo(x + rad, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - rad);
+    c.lineTo(x, y + rad);
+    c.quadraticCurveTo(x, y, x + rad, y);
+    c.closePath();
+}
+
+function drawVelocityGraph() {
+    const count = velGraphSamples.length;
+    if (count < 2) return;
+
+    const gw = Math.max(100, Number(state.velGraphWidth) || 280);
+    const gh = Math.max(24, Number(state.velGraphHeight) || 54);
+    const cx = canvas.width * 0.5 + (Number(state.velGraphX) || 0);
+    const bottomY = canvas.height - (state.velGraphY ?? 140);
+    const leftX = cx - gw * 0.5;
+    const topY = bottomY - gh;
+
+    const smoothR = Math.max(0, Math.min(12, Math.round(state.velGraphSmooth || 0)));
+    const vals = new Float32Array(count);
+    let maxVal = 100;
+    for (let i = 0; i < count; i++) {
+        if (smoothR > 0) {
+            let sum = 0, n = 0;
+            const lo = Math.max(0, i - smoothR);
+            const hi = Math.min(count - 1, i + smoothR);
+            for (let k = lo; k <= hi; k++) {
+                sum += velGraphSamples[k].v;
+                n++;
+            }
+            vals[i] = sum / n;
+        } else {
+            vals[i] = velGraphSamples[i].v;
+        }
+        if (vals[i] > maxVal) maxVal = vals[i];
+    }
+
+    const ceilVel = (state.velGraphMax || 0) > 0 ? Math.max(50, state.velGraphMax) : Math.max(320, maxVal * 1.14);
+
+    if ((state.hudBg ?? 0.12) > 0.015) {
+        const bgAlpha = Math.min(0.85, (state.hudBg ?? 0.12) * 0.9);
+        const rimAlpha = Math.min(0.45, (state.hudBg ?? 0.12) * 0.55);
+        roundRectPath(ctx, leftX - 10, topY - 8, gw + 20, gh + 16, 14);
+        ctx.fillStyle = `rgba(18, 18, 22, ${bgAlpha})`;
+        ctx.fill();
+        ctx.lineWidth = 0.75;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${rimAlpha})`;
+        ctx.stroke();
+    }
+
+    const padX = 10;
+    const padTop = 18;
+    const padBot = 6;
+    const cw = Math.ceil(gw + padX * 2);
+    const ch = Math.ceil(gh + padTop + padBot);
+
+    if (!velGraphOffscreen) velGraphOffscreen = document.createElement("canvas");
+    if (velGraphOffscreen.width !== cw || velGraphOffscreen.height !== ch) {
+        velGraphOffscreen.width = cw;
+        velGraphOffscreen.height = ch;
+    }
+
+    const gctx = velGraphOffscreen.getContext("2d");
+    gctx.clearRect(0, 0, cw, ch);
+    gctx.save();
+
+    const maxPts = Math.max(count, Math.min(600, Math.round(state.velGraphLength || 140)));
+    const xOffset = maxPts > count ? ((maxPts - count) / (maxPts - 1)) * gw : 0;
+    const spanW = maxPts > 1 ? ((count - 1) / (maxPts - 1)) * gw : gw;
+
+    const ptsX = new Float32Array(count);
+    const ptsY = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+        const t = count > 1 ? i / (count - 1) : 1;
+        ptsX[i] = padX + xOffset + t * spanW;
+        const norm = Math.max(0, Math.min(1, vals[i] / ceilVel));
+        ptsY[i] = padTop + gh - norm * gh;
+    }
+
+    if (state.velGraphFill) {
+        const fillRgb = hexToRgb(state.velGraphFillColor || "#ffffff");
+        const fa = Math.max(0.01, Math.min(0.95, state.velGraphFillAlpha ?? 0.16));
+        const fillGrad = gctx.createLinearGradient(0, padTop, 0, padTop + gh);
+        fillGrad.addColorStop(0, rgbCssFrom01(fillRgb, fa));
+        fillGrad.addColorStop(1, rgbCssFrom01(fillRgb, 0));
+
+        gctx.beginPath();
+        gctx.moveTo(ptsX[0], padTop + gh);
+        for (let i = 0; i < count; i++) gctx.lineTo(ptsX[i], ptsY[i]);
+        gctx.lineTo(ptsX[count - 1], padTop + gh);
+        gctx.closePath();
+        gctx.fillStyle = fillGrad;
+        gctx.fill();
+    }
+
+    gctx.lineWidth = Math.max(0.8, Math.min(5, state.velGraphThickness ?? 1.8));
+    gctx.lineCap = "round";
+    gctx.lineJoin = "round";
+
+    if (state.velGraphGainColors) {
+        const gainCol = state.velGraphGainColor || "#30d158";
+        const lossCol = state.velGraphLossColor || "#ff453a";
+        const baseCol = state.velGraphColor || "#ffffff";
+        for (let i = 1; i < count; i++) {
+            const dv = vals[i] - vals[i - 1];
+            gctx.strokeStyle = dv > 0.35 ? gainCol : (dv < -0.35 ? lossCol : baseCol);
+            gctx.beginPath();
+            gctx.moveTo(ptsX[i - 1], ptsY[i - 1]);
+            gctx.lineTo(ptsX[i], ptsY[i]);
+            gctx.stroke();
+        }
+    } else {
+        gctx.strokeStyle = state.velGraphColor || "#ffffff";
+        gctx.beginPath();
+        gctx.moveTo(ptsX[0], ptsY[0]);
+        for (let i = 1; i < count; i++) gctx.lineTo(ptsX[i], ptsY[i]);
+        gctx.stroke();
+    }
+
+    if (state.velGraphJumpSpeeds) {
+        const textRgb = hexToRgb(state.velGraphTextColor || "#ffffff");
+        gctx.font = '600 10px "SF Mono", "JetBrains Mono", ui-monospace, monospace';
+        gctx.textAlign = "center";
+        gctx.textBaseline = "bottom";
+        let lastLabelX = -999;
+        for (let i = 0; i < count; i++) {
+            const smp = velGraphSamples[i];
+            if (!smp.jump) continue;
+            if (ptsX[i] - lastLabelX < 28) continue;
+            lastLabelX = ptsX[i];
+            const txt = String(Math.round(smp.jSpeed));
+            const ly = Math.max(11, ptsY[i] - 4);
+            gctx.fillStyle = "rgba(0,0,0,0.55)";
+            gctx.fillText(txt, ptsX[i] + 0.5, ly + 0.8);
+            gctx.fillStyle = rgbCssFrom01(textRgb, 0.94);
+            gctx.fillText(txt, ptsX[i], ly);
+        }
+    }
+
+    if (state.velGraphFadeSides) {
+        const fw = Math.max(0.02, Math.min(0.45, state.velGraphFadeWidth ?? 0.18));
+        const mask = gctx.createLinearGradient(padX, 0, padX + gw, 0);
+        mask.addColorStop(0, "rgba(0,0,0,0)");
+        mask.addColorStop(fw, "rgba(0,0,0,1)");
+        mask.addColorStop(1 - fw, "rgba(0,0,0,1)");
+        mask.addColorStop(1, "rgba(0,0,0,0)");
+        gctx.globalCompositeOperation = "destination-in";
+        gctx.fillStyle = mask;
+        gctx.fillRect(0, 0, cw, ch);
+    }
+
+    gctx.restore();
+    ctx.drawImage(velGraphOffscreen, leftX - padX, topY - padTop, cw, ch);
+}
+
+const ebVizDisp = {
+    main: { pts: [], pad: null, alpha: 0 },
+    alts: [
+        { pts: [], pad: null, alpha: 0 },
+        { pts: [], pad: null, alpha: 0 },
+        { pts: [], pad: null, alpha: 0 }
+    ]
+};
+
+function ebVizResetDisp() {
+    ebVizDisp.main.pts = [];
+    ebVizDisp.main.pad = null;
+    ebVizDisp.main.alpha = 0;
+    for (const a of ebVizDisp.alts) {
+        a.pts = [];
+        a.pad = null;
+        a.alpha = 0;
+    }
+}
+
+function ebEaseSlot(slot, targetPts, targetPad, live, maxAlpha, k) {
+    if (live && targetPts && targetPts.length >= 2 && targetPad) {
+        const jumpReset = slot.pts.length < 2 || slot.alpha <= 0.02 ||
+            Math.hypot(slot.pad.x - targetPad.x, slot.pad.z - targetPad.z) > 6.0;
+        if (jumpReset) {
+            slot.pts = targetPts.map(pt => ({ x: pt.x, y: pt.y, z: pt.z }));
+            slot.pad = { x: targetPad.x, y: targetPad.y, z: targetPad.z };
+        } else {
+            const oldEnd = slot.pts[slot.pts.length - 1];
+            const n = targetPts.length;
+            const nextPts = new Array(n);
+            for (let i = 0; i < n; i++) {
+                const to = targetPts[i];
+                const at = i < slot.pts.length ? slot.pts[i] : oldEnd;
+                nextPts[i] = {
+                    x: at.x + (to.x - at.x) * k,
+                    y: at.y + (to.y - at.y) * k,
+                    z: at.z + (to.z - at.z) * k
+                };
+            }
+            slot.pts = nextPts;
+            slot.pad = {
+                x: slot.pad.x + (targetPad.x - slot.pad.x) * k,
+                y: slot.pad.y + (targetPad.y - slot.pad.y) * k,
+                z: slot.pad.z + (targetPad.z - slot.pad.z) * k
+            };
+        }
+    } else if (!live && slot.alpha <= 0.02) {
+        slot.pts = [];
+        slot.pad = null;
+    }
+    slot.alpha += ((live ? maxAlpha : 0) - slot.alpha) * k;
+}
+
+function ebDrawSinglePlan(path, padPos, alpha, lineCol, padCol, thick, circle, fillMode, projected, reachM, fillAlpha) {
+    if (!path || path.length < 2 || alpha <= 0.01) return;
+
+    // 1. Predicted trajectory path
+    ctx.strokeStyle = lineCol;
+    ctx.lineWidth = thick;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < path.length; i++) {
+        const pt = path[i];
+        const sp = worldToScreen(pt.x, pt.y + 0.015, pt.z);
+        if (!sp) {
+            started = false;
+            continue;
+        }
+        if (!started) {
+            ctx.moveTo(sp.x, sp.y);
+            started = true;
+        } else {
+            ctx.lineTo(sp.x, sp.y);
+        }
+    }
+    ctx.stroke();
+
+    if (!padPos) return;
+
+    // 2. 3D world-space landing pad (botox DrawEdgeBug style: square/circle + optional projection onto floor)
+    const ptsCount = (circle || projected) ? 32 : 4;
+    const perSide = ptsCount / 4;
+    const padPts = new Array(ptsCount);
+
+    for (let i = 0; i < ptsCount; i++) {
+        if (circle) {
+            const a = (Math.PI * 2 * i) / ptsCount;
+            padPts[i] = {
+                x: padPos.x + Math.cos(a) * reachM,
+                y: padPos.y,
+                z: padPos.z + Math.sin(a) * reachM
+            };
+        } else {
+            const s0 = Math.floor(i / perSide);
+            const s1 = (s0 + 1) % 4;
+            const t = (i % perSide) / perSide;
+            const cx = s => (s < 2 ? -reachM : reachM);
+            const cz = s => (s === 1 || s === 2 ? reachM : -reachM);
+            padPts[i] = {
+                x: padPos.x + cx(s0) + (cx(s1) - cx(s0)) * t,
+                y: padPos.y,
+                z: padPos.z + cz(s0) + (cz(s1) - cz(s0)) * t
+            };
+        }
+    }
+
+    if (projected && typeof game?.physics?.groundHeight === "function") {
+        const phys = game.physics;
+        const stepReach = 0.4572; // 18 Source units
+        const hit = new Array(ptsCount).fill(false);
+        let first = -1;
+        for (let i = 0; i < ptsCount; i++) {
+            const gh = phys.groundHeight(padPts[i].x, padPos.y + stepReach, padPts[i].z);
+            if (Number.isFinite(gh) && gh > -20 && Math.abs(gh - padPos.y) <= stepReach) {
+                padPts[i].y = gh + 0.013;
+                hit[i] = true;
+                if (first < 0) first = i;
+            }
+        }
+        for (let j = 1; first >= 0 && j < ptsCount; j++) {
+            const idx = (first + j) % ptsCount;
+            if (!hit[idx]) {
+                padPts[idx].y = padPts[(idx + ptsCount - 1) % ptsCount].y;
+            }
+        }
+    }
+
+    const scrPts = new Array(ptsCount);
+    let allOnScreen = true;
+    for (let i = 0; i < ptsCount; i++) {
+        const sp = worldToScreen(padPts[i].x, padPts[i].y + 0.015, padPts[i].z);
+        scrPts[i] = sp;
+        if (!sp) allOnScreen = false;
+    }
+
+    if (fillMode !== "outline" && allOnScreen) {
+        ctx.fillStyle = padCol;
+        ctx.globalAlpha = Math.max(0.01, Math.min(1, fillAlpha * alpha));
+        ctx.beginPath();
+        ctx.moveTo(scrPts[0].x, scrPts[0].y);
+        for (let i = 1; i < ptsCount; i++) {
+            ctx.lineTo(scrPts[i].x, scrPts[i].y);
+        }
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    if (fillMode !== "filled") {
+        ctx.strokeStyle = lineCol;
+        ctx.lineWidth = thick;
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.beginPath();
+        for (let i = 0; i < ptsCount; i++) {
+            const a = scrPts[i];
+            const b = scrPts[(i + 1) % ptsCount];
+            if (!a || !b) continue;
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+        }
+        ctx.stroke();
+    }
+}
+
+function drawEdgebugPlan(dt) {
+    const dtClamped = Math.min(0.1, Math.max(0.001, dt || 0.016));
+    const k = 1 - Math.exp(-18 * dtClamped);
+
+    const hasMain = !!(ebPredPath && ebPredPath.length >= 2 && ebPredHitPos);
+    const fromIdx = (hasMain && ebPredPlan && !ebPredPlan.previewOnly)
+        ? Math.min(Math.max(0, ebPredPlan.stepIdx || 0), ebPredPath.length - 2)
+        : 0;
+    const trimmedMain = hasMain ? ebPredPath.slice(fromIdx) : null;
+
+    ebEaseSlot(ebVizDisp.main, trimmedMain, ebPredHitPos, hasMain, 1.0, k);
+    for (let i = 0; i < ebVizDisp.alts.length; i++) {
+        const alt = ebPredAltPlans?.[i];
+        const liveAlt = !!(hasMain && alt && alt.path && alt.path.length >= 2 && alt.hitPos);
+        ebEaseSlot(ebVizDisp.alts[i], liveAlt ? alt.path : null, liveAlt ? alt.hitPos : null, liveAlt, 0.45, k);
+    }
+
+    const lineCol = state.ebPredVizColor || "#ffffff";
+    const padCol = state.ebPredPadColor || "#ffffff";
+    const thick = Math.max(0.5, Math.min(10, Number(state.ebPredVizThickness) || 1.5));
+    const circle = state.ebPredVizShape === "circle";
+    const fillMode = state.ebPredVizFill || "outline";
+    const projected = !!state.ebPredVizProjected;
+    const reachM = Math.max(4, Math.min(64, Number(state.ebPredPadSize) || 16)) * 0.0254;
+    const fillAlpha = Math.max(0.05, Math.min(1, Number(state.ebPredVizFillAlpha) || 0.35));
+
+    ctx.save();
+    for (let i = 0; i < ebVizDisp.alts.length; i++) {
+        const a = ebVizDisp.alts[i];
+        if (a.alpha > 0.02 && a.pts.length >= 2 && a.pad) {
+            ebDrawSinglePlan(a.pts, a.pad, a.alpha, lineCol, padCol, thick, circle, fillMode, projected, reachM, fillAlpha);
+        }
+    }
+
+    const m = ebVizDisp.main;
+    if (m.alpha > 0.02 && m.pts.length >= 2 && m.pad) {
+        const firstBackup = m.pts[0];
+        const p = game?.player;
+        if (hasMain && p?.alive) {
+            m.pts[0] = { x: p.x, y: p.y, z: p.z };
+        }
+        ebDrawSinglePlan(m.pts, m.pad, m.alpha, lineCol, padCol, thick, circle, fillMode, projected, reachM, fillAlpha);
+        m.pts[0] = firstBackup;
+    }
+    ctx.restore();
 }
 
 function drawFovCircle(combatCfg) {
@@ -13073,70 +15753,461 @@ function vignetteUpdate() {
 
 let lastHudBg = -1;
 let lastSpeedBox = null;
-let lastMotionMask = -1;
+let lastMotionHtml = "";
 let lastHudText = -1;
+let lastHudY = null;
+let lastHudScale = null;
+let lastStamHud = null;
+let lastStamStyle = null;
+let lastStamColor = null;
+let lastPreLayout = null;
+let lastPreScale = null;
+let kbHudVisible = false;
+let lastKbBg = -1;
+let lastKbText = -1;
+let lastKbX = null;
+let lastKbY = null;
+let lastMotionLayout = null;
+let lastMotionSpacing = null;
+let lastMotionScale = null;
+
+let hudPrevGround = true;
+let hudGroundTicks = 0;
+let hudJumpChain = 0;
+let hudTakeoffSpeed = 0;
+let hudTakeoffStam = 0;
+let hudTakeoffPos = null;
+let hudPeakY = 0;
+let hudPeakAirSpeed = 0;
+let hudSmoothSpeed = 0;
+let hudSquashScale = 1;
+let hudLastUpdateT = 0;
+const hudSpeedHist = [];
+
+let hudJsStrafes = 0;
+let hudJsSyncTicks = 0;
+let hudJsGainTicks = 0;
+let hudJsPrevAirSpeed = 0;
+let hudJsPrevYaw = 0;
+let hudJsLastTurnDir = 0;
+let hudJsVoid = false;
+let hudJsDucked = false;
+let hudJsDuckTicks = 0;
+let hudJsDuckOpen = false;
+let hudJsIsJb = false;
+let hudPrevVy = 0;
+
+const BOTOX_JS_TIERS = {
+    JB:  [250, 255, 260, 265, 268],
+    MBH: [235, 237, 242, 245, 247],
+    BH:  [230, 234, 235, 238, 240],
+    J:   [227, 232, 237, 241, 243],
+    MJ:  [220, 225, 230, 234, 236],
+    LJ:  [230, 235, 240, 244, 246]
+};
+const BOTOX_JS_COLORS = ["#bebebe", "#4b6af9", "#41fe3f", "#fc0301", "#e0ad37", "#d22ce4"];
+
+function printJumpStatsChat(typeName, dist, strafes, pre, max, height, sync, tierCol) {
+    const h = game?.hud;
+    const feed = h?.chatFeed;
+    if (!feed) return;
+    const grey = BOTOX_JS_COLORS[0];
+    const mkRow = () => {
+        const row = document.createElement("div");
+        row.className = "chl note";
+        const span = document.createElement("span");
+        span.className = "chl-t";
+        span.innerHTML =
+            `<span style="color:${tierCol}">${typeName}: ${dist.toFixed(2)}</span><span style="color:${grey}"> units | </span>` +
+            `<span style="color:${tierCol}">${strafes}</span><span style="color:${grey}"> strafes | </span>` +
+            `<span style="color:${tierCol}">${Math.round(pre)}</span><span style="color:${grey}"> pre | </span>` +
+            `<span style="color:${tierCol}">${Math.round(max)}</span><span style="color:${grey}"> max | </span>` +
+            `<span style="color:${tierCol}">${height.toFixed(2)}</span><span style="color:${grey}"> height | </span>` +
+            `<span style="color:${tierCol}">${sync}%</span><span style="color:${grey}"> sync</span>`;
+        row.appendChild(span);
+        return row;
+    };
+    while (feed.childElementCount >= 6) feed.firstChild.remove();
+    feed.appendChild(mkRow());
+    try { h._chatTrim?.(); } catch {}
+    if (h.chatOpen && h._chHist) {
+        h._chHist.appendChild(mkRow());
+        while (h._chHist.childElementCount > 40) h._chHist.firstChild.remove();
+        if (h._chEnd) h._chHist.scrollTop = h._chHist.scrollHeight;
+    }
+}
+
+function finalizeJumpStats(p, rawSpeed, now) {
+    if (!hudTakeoffPos) return;
+    const horizU = Math.hypot(p.x - hudTakeoffPos.x, p.z - hudTakeoffPos.z) * 39.3701 + 32;
+    const dyU = Math.abs(p.y - hudTakeoffPos.y) * 39.3701;
+    const heightU = Math.max(0, (hudPeakY - hudTakeoffPos.y) * 39.3701);
+
+    if (state.unitsHud && !hudJsVoid && dyU < (hudJsIsJb ? 16 : 6)) {
+        const minD = state.unitsShowFails ? 150 : 220;
+        if (horizU > minD && horizU < 420) {
+            const typeName = hudJsIsJb
+                ? "JB"
+                : hudJumpChain > 1
+                    ? "MBH"
+                    : hudJumpChain === 1
+                        ? "BH"
+                        : !hudJsDucked
+                            ? "J"
+                            : hudJsDuckTicks <= 1
+                                ? "MJ"
+                                : "LJ";
+            const tiers = BOTOX_JS_TIERS[typeName] || BOTOX_JS_TIERS.LJ;
+            let tier = 0;
+            while (tier < 5 && horizU >= tiers[tier]) tier++;
+            const sync = hudJsSyncTicks > 0 ? Math.round((hudJsGainTicks * 100) / hudJsSyncTicks) : 0;
+            printJumpStatsChat(
+                typeName,
+                horizU,
+                hudJsStrafes,
+                hudTakeoffSpeed,
+                hudPeakAirSpeed,
+                heightU,
+                sync,
+                BOTOX_JS_COLORS[tier]
+            );
+        }
+    }
+    hudTakeoffPos = null;
+}
+
+function beginJumpTrack(p, rawSpeed, now, fromHop) {
+    hudJumpChain = fromHop ? (hudJumpChain + 1) : (hudGroundTicks <= 2 ? hudJumpChain + 1 : 0);
+    hudTakeoffSpeed = Math.round(rawSpeed);
+    hudTakeoffStam = Math.max(0, Number(p.stamina ?? 0));
+    hudTakeoffPos = { x: p.x, y: p.y, z: p.z };
+    hudPeakY = p.y;
+    hudPeakAirSpeed = rawSpeed;
+    hudSquashScale = 1.16;
+
+    hudJsStrafes = 0;
+    hudJsSyncTicks = 0;
+    hudJsGainTicks = 0;
+    hudJsPrevAirSpeed = rawSpeed;
+    hudJsPrevYaw = p.yaw || 0;
+    hudJsLastTurnDir = 0;
+    hudJsVoid = false;
+    hudJsIsJb = (now - jbT) < 180;
+    hudJsDucked = !!(p.crouching || p.forceCrouch || ljCrouchInjected || observedCtrl.size > 0);
+    hudJsDuckTicks = hudJsDucked ? 1 : 0;
+    hudJsDuckOpen = hudJsDucked;
+}
+
+function escBadgeCol(c) {
+    return /^#[0-9a-fA-F]{3,8}$/.test(String(c || "")) ? c : "#ffffff";
+}
 
 function hudUpdate(now) {
 
     const p = game.player;
+    const playingAlive = !!(p?.alive && game.state === "playing");
+    const dtHud = hudLastUpdateT > 0 ? Math.min(0.1, Math.max(0.001, (now - hudLastUpdateT) / 1000)) : 0.016;
+    hudLastUpdateT = now;
 
-    const show =
-        (state.speedometer || state.motionHud) &&
-        p?.alive &&
-        game.state === "playing";
+    if (!playingAlive) {
+        hudPrevGround = true;
+        hudGroundTicks = 0;
+        hudJumpChain = 0;
+        hudTakeoffPos = null;
+        hudSpeedHist.length = 0;
+        velGraphSamples.length = 0;
+        if (hudVisible) {
+            hudVisible = false;
+            hud.style.display = "none";
+        }
+        if (kbHudVisible) {
+            kbHudVisible = false;
+            kbHud.style.display = "none";
+        }
+        return;
+    }
+
+    const rawSpeed = Math.hypot(p.vx || 0, p.vz || 0) * (state.speedScale || 52.5);
+    const onGround = !!p.onGround;
+    const curVy = p.vy || 0;
+    const stamVal = Math.max(0, Number(p.stamina ?? 0));
+
+    if (onGround) hudGroundTicks++;
+
+    // Takeoff, airborne stats & landing tracking (pre-speed, pre-stamina, jump units, chat jumpstats)
+    const hoppedAir = !hudPrevGround && !onGround && hudPrevVy <= 0 && curVy > 1.2;
+    if (hudPrevGround && !onGround) {
+        beginJumpTrack(p, rawSpeed, now, false);
+    } else if (hoppedAir && hudTakeoffPos) {
+        finalizeJumpStats(p, rawSpeed, now);
+        beginJumpTrack(p, rawSpeed, now, true);
+    } else if (!onGround && hudTakeoffPos) {
+        if (p.y > hudPeakY) hudPeakY = p.y;
+        if (rawSpeed > hudPeakAirSpeed) hudPeakAirSpeed = rawSpeed;
+
+        if (rawSpeed > 50) {
+            hudJsSyncTicks++;
+            if (rawSpeed > hudJsPrevAirSpeed + 0.01) hudJsGainTicks++;
+        }
+        hudJsPrevAirSpeed = rawSpeed;
+
+        let dYaw = (p.yaw || 0) - hudJsPrevYaw;
+        while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+        while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+        hudJsPrevYaw = p.yaw || 0;
+
+        const turnDir = dYaw > 0.0025 ? 1 : (dYaw < -0.0025 ? -1 : (asInjectedKey === "KeyD" ? 1 : (asInjectedKey === "KeyA" ? -1 : 0)));
+        if (turnDir !== 0 && turnDir !== hudJsLastTurnDir) {
+            hudJsStrafes++;
+            hudJsLastTurnDir = turnDir;
+        }
+
+        const duckNow = !!(p.crouching || p.forceCrouch || ljCrouchInjected || observedCtrl.size > 0);
+        if (hudJsDuckOpen && duckNow) hudJsDuckTicks++;
+        else hudJsDuckOpen = false;
+
+        if (surfing || (now - ebT < 200) || (ebPredPlan && !ebPredPlan.previewOnly)) {
+            hudJsVoid = true;
+        }
+    } else if (!hudPrevGround && onGround && hudTakeoffPos) {
+        hudSquashScale = 0.87;
+        finalizeJumpStats(p, rawSpeed, now);
+    }
+
+    if (!onGround) hudGroundTicks = 0;
+    hudPrevGround = onGround;
+    hudPrevVy = curVy;
+
+    // Velocity Graph sample buffer
+    if (state.velGraph) {
+        const capLen = Math.max(40, Math.min(600, Math.round(state.velGraphLength || 140)));
+        const jumpedNow = velGraphPrevGround && !onGround;
+        if (jumpedNow || now - velGraphLastSampleT >= 10 || velGraphSamples.length === 0) {
+            velGraphLastSampleT = now;
+            velGraphSamples.push({
+                v: rawSpeed,
+                jump: jumpedNow,
+                jSpeed: Math.round(rawSpeed)
+            });
+            while (velGraphSamples.length > capLen) velGraphSamples.shift();
+        }
+        velGraphPrevGround = onGround;
+    } else if (velGraphSamples.length > 0) {
+        velGraphSamples.length = 0;
+        velGraphPrevGround = onGround;
+    }
+
+    hudSpeedHist.push(rawSpeed);
+    if (hudSpeedHist.length > 6) hudSpeedHist.shift();
+
+    const show = !!(state.speedometer || state.staminaHud);
 
     if (show !== hudVisible) {
         hudVisible = show;
         hud.style.display = show ? "" : "none";
     }
 
-    if (!show) return;
+    if (show) {
 
+    if (
+        state.hudBg !== lastHudBg ||
+        state.hudText !== lastHudText ||
+        state.hudY !== lastHudY ||
+        state.hudScale !== lastHudScale
+    ) {
+        lastHudBg = state.hudBg;
+        lastHudText = state.hudText;
+        lastHudY = state.hudY;
+        lastHudScale = state.hudScale;
+
+        hud.style.setProperty("--hud-bg", state.hudBg);
+        hud.style.setProperty("--hud-text", state.hudText);
+        hud.style.setProperty("--hud-blur", state.hudBg > .35 ? Math.round(state.hudBg * 30) : 0);
+        hud.style.setProperty("--hud-y", (state.hudY ?? 5.5) + "%");
+        hud.style.setProperty("--hud-scale", state.hudScale ?? 1);
+        hud.classList.toggle("blur", state.hudBg > .35);
+    }
+
+    // 1. Velocity Indicator
     if (state.speedometer !== lastSpeedBox) {
         lastSpeedBox = state.speedometer;
         speedBox.style.display = state.speedometer ? "" : "none";
     }
 
-    if (state.hudBg !== lastHudBg || state.hudText !== lastHudText) {
-
-        lastHudBg = state.hudBg;
-        lastHudText = state.hudText;
-
-        hud.style.setProperty("--hud-bg", state.hudBg);
-        hud.style.setProperty("--hud-text", state.hudText);
-        hud.style.setProperty("--hud-blur", state.hudBg > .35 ? Math.round(state.hudBg * 30) : 0);
-        hud.classList.toggle("blur", state.hudBg > .35);
-    }
-
     if (state.speedometer) {
-
-        const r = Math.round(
-            Math.hypot(p.vx || 0, p.vz || 0) * state.speedScale
-        );
-
-        if (r !== lastSpeed) {
-            lastSpeed = r;
-            speedNum.textContent = r;
+        const anim = state.velAnimStyle || "default";
+        if (anim === "smooth") {
+            hudSmoothSpeed += (rawSpeed - hudSmoothSpeed) * Math.min(1, dtHud * 16);
+        } else {
+            hudSmoothSpeed = rawSpeed;
         }
+        const disp = Math.round(hudSmoothSpeed);
+
+        if (disp !== lastSpeed) {
+            lastSpeed = disp;
+            speedNum.textContent = disp;
+        }
+
+        if (anim === "squash") {
+            hudSquashScale += (1 - hudSquashScale) * Math.min(1, dtHud * 14);
+            if (Math.abs(1 - hudSquashScale) > 0.004) {
+                speedBox.style.transform = `scaleY(${hudSquashScale.toFixed(3)}) scaleX(${(2 - hudSquashScale).toFixed(3)})`;
+            } else {
+                speedBox.style.transform = "";
+            }
+        } else if (speedBox.style.transform) {
+            speedBox.style.transform = "";
+        }
+
+        // Pre-speed readout
+        const preLayout = state.velPreLayout === "below" ? "below" : "side";
+        if (preLayout !== lastPreLayout) {
+            lastPreLayout = preLayout;
+            speedBox.classList.toggle("pre-below", preLayout === "below");
+        }
+        const preScale = state.velPreScale ?? 0.78;
+        if (preScale !== lastPreScale) {
+            lastPreScale = preScale;
+            hud.style.setProperty("--pre-scale", preScale);
+        }
+
+        if (state.velShowPre && hudTakeoffSpeed > 0 && (!onGround || rawSpeed > 5)) {
+            if (preSpeedEl.style.display === "none") preSpeedEl.style.display = "";
+            const preTxt = `(${hudTakeoffSpeed})`;
+            if (preSpeedEl.textContent !== preTxt) preSpeedEl.textContent = preTxt;
+        } else if (preSpeedEl.style.display !== "none") {
+            preSpeedEl.style.display = "none";
+        }
+
+        // Color mode
+        const cMode = state.velColorMode || "static";
+        if (cMode === "gain") {
+            const refSpd = hudSpeedHist.length >= 4 ? hudSpeedHist[0] : rawSpeed;
+            const dSpd = rawSpeed - refSpd;
+            speedNum.style.color = dSpd > 1.2
+                ? (state.velColorGain || "#30d158")
+                : (dSpd < -1.2 ? (state.velColorLoss || "#ff453a") : (state.velColorSteady || "#ffd60a"));
+        } else if (cMode === "speed") {
+            const cLow = state.velColorLow || "#ffc759";
+            const cMid = state.velColorMid || "#ff7777";
+            const cHigh = state.velColorHigh || "#1eff6d";
+            speedNum.style.color = rawSpeed <= 250
+                ? lerpHexCss(cLow, cMid, rawSpeed / 250)
+                : lerpHexCss(cMid, cHigh, (rawSpeed - 250) / 170);
+        } else {
+            speedNum.style.color = state.velColorStatic || "#ffffff";
+        }
+
+        speedBox.style.opacity = state.velFadeAlpha
+            ? Math.max(0.2, Math.min(1, rawSpeed / 260)).toFixed(2)
+            : "";
     }
 
-    const mask = state.motionHud
-        ? (mBhop ? 1 : 0) | (surfing ? 2 : 0) | (now - jbT < 500 ? 4 : 0) | (now - ebT < 500 ? 8 : 0) | (mAS ? 16 : 0)
-        : 0;
+    // 2. Stamina Indicator
+    if (state.staminaHud !== lastStamHud || state.staminaStyle !== lastStamStyle || state.staminaColor !== lastStamColor) {
+        lastStamHud = state.staminaHud;
+        lastStamStyle = state.staminaStyle;
+        lastStamColor = state.staminaColor;
+        stamBox.style.display = state.staminaHud ? "" : "none";
+        const trackEl = stamFillEl.parentElement;
+        const isNum = state.staminaStyle === "number";
+        if (trackEl) trackEl.style.display = isNum ? "none" : "";
+        stamNumEl.style.display = isNum ? "" : "none";
+        hud.style.setProperty("--stam-col", state.staminaColor || "#64d2ff");
+    }
 
-    if (mask !== lastMotionMask) {
+    if (state.staminaHud) {
+        if (state.staminaStyle === "number") {
+            const txt = state.staminaShowPre && hudTakeoffStam > 0.2
+                ? `${stamVal.toFixed(1)} (${hudTakeoffStam.toFixed(1)})`
+                : stamVal.toFixed(1);
+            if (stamNumEl.textContent !== txt) stamNumEl.textContent = txt;
+        } else {
+            const pct = Math.max(0, Math.min(100, (1 - stamVal / 80) * 100));
+            stamFillEl.style.width = pct.toFixed(1) + "%";
+        }
+        stamBox.style.opacity = state.staminaFadeAlpha
+            ? Math.max(0.25, Math.min(1, 0.25 + (stamVal / 50) * 0.75)).toFixed(2)
+            : "";
+    }
 
-        lastMotionMask = mask;
+    } // end if (show)
 
-        const parts = [];
+    // 3. Keybind Indicators (separate floating liquid-glass container)
+    if (state.motionHud) {
+        if (
+            state.hudBg !== lastKbBg ||
+            state.hudText !== lastKbText ||
+            state.motionX !== lastKbX ||
+            state.motionY !== lastKbY ||
+            state.motionSpacing !== lastMotionSpacing ||
+            state.motionScale !== lastMotionScale
+        ) {
+            lastKbBg = state.hudBg;
+            lastKbText = state.hudText;
+            lastKbX = state.motionX;
+            lastKbY = state.motionY;
+            lastMotionSpacing = state.motionSpacing;
+            lastMotionScale = state.motionScale;
 
-        if (mask & 1) parts.push("BHOP");
-        if (mask & 2) parts.push("PS");
-        if (mask & 4) parts.push("JB");
-        if (mask & 8) parts.push("EB");
-        if (mask & 16) parts.push("AS");
+            kbHud.style.setProperty("--hud-bg", state.hudBg);
+            kbHud.style.setProperty("--hud-text", state.hudText);
+            kbHud.style.setProperty("--hud-blur", state.hudBg > .35 ? Math.round(state.hudBg * 30) : 0);
+            kbHud.style.setProperty("--kb-x", state.motionX ?? 0);
+            kbHud.style.setProperty("--kb-y", (state.motionY ?? 15) + "%");
+            kbHud.style.setProperty("--motion-gap", (state.motionSpacing ?? 6) + "px");
+            kbHud.style.setProperty("--motion-scale", state.motionScale ?? 1);
+            kbHud.classList.toggle("blur", state.hudBg > .35);
+        }
 
-        motionEl.textContent = parts.join("  \u00b7  ");
+        const mLayout = state.motionLayout === "vertical" ? "vertical" : "inline";
+        if (mLayout !== lastMotionLayout) {
+            lastMotionLayout = mLayout;
+            motionEl.classList.toggle("vertical", mLayout === "vertical");
+        }
+
+        const colMain = escBadgeCol(state.motionColor || "#ffffff");
+        const colOk = escBadgeCol(state.motionSuccessColor || "#30d158");
+        const colPred = escBadgeCol(state.motionPredictColor || "#64d2ff");
+
+        const items = [];
+        const addBadge = (tag, armed, success, pred) => {
+            if (!armed && !success && !pred) return;
+            const c = success ? colOk : (pred ? colPred : colMain);
+            const bg = success ? "rgba(48, 209, 88, 0.14)" : (pred ? "rgba(100, 210, 255, 0.14)" : "rgba(255, 255, 255, 0.07)");
+            items.push(`<span class="mb" style="color:${c};border-color:${c}44;background:${bg}">${tag}</span>`);
+        };
+
+        if (state.motionShowBhop !== false) addBadge("BHOP", !!state.bhop, mBhop, false);
+        if (state.motionShowAs !== false) addBadge("AS", !!state.autoStrafe, mAS, !onGround && !!state.autoStrafe);
+        if (state.motionShowNull !== false) addBadge("NULL", !!state.nullStrafe, now - nullT < 240, false);
+        if (state.motionShowEj !== false) addBadge("EJ", !!state.edgeJump, now - ejT < 450, false);
+        if (state.motionShowLj !== false) addBadge("LJ", !!state.longJump, now - ljT < 450, ljCrouchInjected);
+        if (state.motionShowSurf !== false) addBadge("PS", !!state.surf, surfing, false);
+        if (state.motionShowJb !== false) addBadge("JB", !!state.jumpBug, now - jbT < 500, false);
+        const hasEbPred = !!(ebPredPlan && !ebPredPlan.previewOnly);
+        if (state.motionShowEb !== false) addBadge("EB", !!state.edgeBug, now - ebT < 600, hasEbPred);
+        if (state.motionShowEbv !== false) addBadge("EBV", !!state.ebPredViz && hasEbPred, now - ebT < 600, hasEbPred);
+
+        const html = items.join("");
+        if (html !== lastMotionHtml) {
+            lastMotionHtml = html;
+            motionEl.innerHTML = html;
+        }
+        const wantKb = items.length > 0;
+        if (wantKb !== kbHudVisible) {
+            kbHudVisible = wantKb;
+            kbHud.style.display = wantKb ? "" : "none";
+        }
+    } else {
+        if (lastMotionHtml !== "") {
+            lastMotionHtml = "";
+            motionEl.innerHTML = "";
+        }
+        if (kbHudVisible) {
+            kbHudVisible = false;
+            kbHud.style.display = "none";
+        }
     }
 }
 
@@ -13207,6 +16278,8 @@ function handleBind(code, down = true) {
 
 function releaseHolds() {
 
+    resetNullStrafeState();
+
     for (const k of Object.keys(state.bindModes || {})) {
         const mode = state.bindModes[k];
         if (mode === "hold" && state[k]) {
@@ -13240,11 +16313,13 @@ function keydown(e) {
 
     if (e.repeat) return;
 
+    nullStrafeKeyEvent(e.code, true);
     handleBind(e.code, true);
 }
 
 function keyup(e) {
 
+    nullStrafeKeyEvent(e.code, false);
     handleBind(e.code, false);
 }
 
@@ -13254,16 +16329,20 @@ function isBoundMouse(code) {
     return Object.values(state.binds).includes(code);
 }
 
+let justCapturedMouse2Until = 0;
+
 function mouseBtnDown(e) {
 
+    const inMenuUi = !!(e.target?.closest?.("#sm-menu") || e.target?.closest?.(".sm-popover"));
+
     // When shoot lock is active during replay playback and clicking in-game (not on our menu or color picker), cancel left click shoot input
-    if (isShootLocked() && (e.button === 0) && !e.target?.closest?.("#sm-menu") && !e.target?.closest?.(".sm-popover")) {
+    if (isShootLocked() && (e.button === 0) && !inMenuUi) {
         e.preventDefault();
         e.stopPropagation();
         return;
     }
 
-    if (e.button === 0 || e.button === 2) return;
+    if (e.button === 0) return;
 
     const code = "Mouse" + e.button;
 
@@ -13271,6 +16350,11 @@ function mouseBtnDown(e) {
 
         e.preventDefault();
         e.stopPropagation();
+        e.stopImmediatePropagation?.();
+
+        if (e.button === 2) {
+            justCapturedMouse2Until = performance.now() + 250;
+        }
 
         state.binds[capturing] = code;
         capturing = null;
@@ -13282,6 +16366,9 @@ function mouseBtnDown(e) {
         return;
     }
 
+    // Keep right-click available inside our menu/popovers so users can right-click features to rebind them
+    if (e.button === 2 && inMenuUi) return;
+
     if (isBoundMouse(code)) {
         e.preventDefault();
         handleBind(code, true);
@@ -13290,20 +16377,49 @@ function mouseBtnDown(e) {
 
 function mouseBtnBlock(e) {
 
-    if (isShootLocked() && (e.button === 0) && !e.target?.closest?.("#sm-menu") && !e.target?.closest?.(".sm-popover")) {
+    const inMenuUi = !!(e.target?.closest?.("#sm-menu") || e.target?.closest?.(".sm-popover"));
+
+    if (isShootLocked() && (e.button === 0) && !inMenuUi) {
         e.preventDefault();
         e.stopPropagation();
         return;
     }
 
-    if (e.button === 0 || e.button === 2) return;
+    if (e.button === 0) return;
 
     const code = "Mouse" + e.button;
 
-    if (capturing || isBoundMouse(code))
+    if (capturing || (e.button === 2 && performance.now() < justCapturedMouse2Until)) {
         e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation?.();
+        return;
+    }
 
-    if (e.type === "mouseup") handleBind(code, false);
+    if (e.button === 2 && inMenuUi) {
+        if (e.type === "mouseup" && isBoundMouse(code)) {
+            handleBind(code, false);
+        }
+        return;
+    }
+
+    if (isBoundMouse(code)) {
+        e.preventDefault();
+        if (e.type === "mouseup") handleBind(code, false);
+    }
+}
+
+function onMouseContextMenu(e) {
+    const inMenuUi = !!(e.target?.closest?.("#sm-menu") || e.target?.closest?.(".sm-popover"));
+    if (capturing || performance.now() < justCapturedMouse2Until) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation?.();
+        return;
+    }
+    if (!inMenuUi && isBoundMouse("Mouse2")) {
+        e.preventDefault();
+    }
 }
 
 addEventListener("keydown", keydown, true);
@@ -13312,6 +16428,7 @@ addEventListener("blur", releaseHolds);
 addEventListener("mousedown", mouseBtnDown, true);
 addEventListener("mouseup", mouseBtnBlock, true);
 addEventListener("auxclick", mouseBtnBlock, true);
+addEventListener("contextmenu", onMouseContextMenu, true);
 
 /* ============================================================
    ANIMATED CLANTAG
@@ -13331,7 +16448,7 @@ const _strSubstr = String.prototype.substr;
 
 function getActiveAccountMode() {
     try {
-        const hud = window.game?.hud;
+        const hud = game?.hud;
         // In clutcher, V is the Supabase auth manager
         if (typeof V !== "undefined" && V?.state) {
             return V.state === "in" ? "logged_in" : "guest";
@@ -13453,7 +16570,7 @@ function getBasePlayerName(input) {
 }
 
 function clantagUpdate(now) {
-    const hud = window.game?.hud;
+    const hud = game?.hud;
     const acctMode = getActiveAccountMode(); // "logged_in" | "guest"
 
     // 1. Hook hud.playerName() for live in-game scoreboard, killfeed and avatar names
@@ -13584,12 +16701,41 @@ function inputLocksUpdate() {
 
 let hasPreloadedOnPlaying = false;
 
+const visualErrors = new Set();
+function reportVisualError(feature, error) {
+    if (visualErrors.has(feature)) return;
+    visualErrors.add(feature);
+    console.warn("[PHASE] Visual error: " + feature, error);
+}
+
 function loop(now) {
 
     if (destroyed) return;
+    if (uiOnly) {
+        const dt = Math.min(.05, Math.max(0, (now - lastTime) / 1000));
+        lastTime = now;
+        try { perfUpdate(); } catch (e) { reportVisualError("menu blur", e); }
+        try { vignetteUpdate(); } catch (e) { reportVisualError("vignette", e); }
+        try { keysUpdate(now); } catch (e) { reportVisualError("input display", e); }
+        try {
+            if (state.rain && ctx) {
+                canvas.style.display = "";
+                overlayOn = true;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                drawRain(dt);
+            } else if (overlayOn) {
+                ctx?.clearRect(0, 0, canvas.width, canvas.height);
+                canvas.style.display = "none";
+                overlayOn = false;
+                drops.length = 0;
+            }
+        } catch (e) { reportVisualError("rain overlay", e); }
+        requestAnimationFrame(loop);
+        return;
+    }
 
     // Auto-trigger full asset, animation & shader preloading on entering first match
-    if (!hasPreloadedOnPlaying && window.game?.state === "playing") {
+    if (!hasPreloadedOnPlaying && game?.state === "playing") {
         hasPreloadedOnPlaying = true;
         setTimeout(() => {
             preloadAllGameAssets();
@@ -13650,9 +16796,9 @@ function loop(now) {
    ============================================================ */
 
 function debugGame() {
-    const g = window.game;
+    const g = game;
     console.group("[PHASE ENGINE INSPECTOR]");
-    console.log("window.game:", g);
+    console.log("game:", g);
     const s = g?.tick ? g.tick.toString() : "no tick";
     for (let i = 0; i < s.length; i += 2000) {
         console.log("TICK PART " + Math.floor(i / 2000 + 1) + "/" + Math.ceil(s.length / 2000) + ":\n" + s.slice(i, i + 2000));
@@ -14003,8 +17149,20 @@ function destroy() {
 
     destroyed = true;
 
+    try { releaseLegitStrafeKeys(); } catch {}
+    try { ebClearPredict(); } catch {}
     try { game.renderer.render = originalRender; } catch {}
     try { game.playerShoot = originalPlayerShoot; } catch {}
+    if (onlineProtoRef) {
+        try {
+            if (origOnlineShotDone) onlineProtoRef.shotDone = origOnlineShotDone;
+            if (origOnlineShotFx) onlineProtoRef._shotFx = origOnlineShotFx;
+            delete onlineProtoRef._phaseOnlineHooked;
+        } catch {}
+    }
+    if (origNetThrow && game) {
+        try { game.netThrow = origNetThrow; } catch {}
+    }
     try {
         delete game.frozen;
         game.frozen = realFrozen;
@@ -14027,6 +17185,11 @@ function destroy() {
         } catch {}
     }
     try { restoreWhite(); } catch {}
+    try { restoreNullStrafeHook(); } catch {}
+    if (ljCrouchInjected) {
+        try { if (game?.player) game.player.forceCrouch = false; } catch {}
+        ljCrouchInjected = false;
+    }
     try { game.renderer.domElement.style.transform = ""; } catch {}
     try { restoreChams(); } catch {}
     try { audio?.close(); } catch {}
@@ -14039,6 +17202,7 @@ function destroy() {
     removeEventListener("mousedown", mouseBtnDown, true);
     removeEventListener("mouseup", mouseBtnBlock, true);
     removeEventListener("auxclick", mouseBtnBlock, true);
+    removeEventListener("contextmenu", onMouseContextMenu, true);
     removeEventListener("mousemove", mouseMove);
     removeEventListener("mouseup", mouseUp);
     removeEventListener("resize", resizeCanvas);
@@ -14074,11 +17238,13 @@ function destroy() {
     try { canvas.remove(); } catch {}
     try { vig.remove(); } catch {}
     try { hud.remove(); } catch {}
+    try { kbHud.remove(); } catch {}
     try { mini.remove(); } catch {}
     try { fontLink.remove(); } catch {}
     try { cpPopover.remove(); } catch {}
     try { bindPopover.remove(); } catch {}
     try { keysPopover.remove(); } catch {}
+    try { motionPopover.remove(); } catch {}
     try { cleanCustomSkinsFromNativeLocker(); } catch {}
     try { skinTexFileInput.remove(); } catch {}
     try { cfgFileInput.remove(); } catch {}
@@ -14093,6 +17259,7 @@ function destroy() {
     } catch {}
     try { mini.remove(); } catch {}
     try { hud.remove(); } catch {}
+    try { kbHud.remove(); } catch {}
     try { canvas.remove(); } catch {}
     try { vig.remove(); } catch {}
     try { style.remove(); } catch {}
@@ -14223,7 +17390,7 @@ try {
 requestAnimationFrame(loop);
 
 console.log(
-    "%c[PHASE v4.7] LOADED",
+    "%c[PHASE v4.7.3] LOADED",
     "color:#a78bfa;font-weight:bold;font-size:15px"
 );
 
@@ -14233,24 +17400,26 @@ console.log(
 
 }
 
-/* wait for the game object, then boot once */
-
-let tries = 0;
-
-const wait = setInterval(() => {
-
-    tries++;
-
-    const g = window.game;
-
-    if (g && g.player && g.renderer) {
-        clearInterval(wait);
-        boot();
-    } else if (tries > 240) {
-        clearInterval(wait);
-        console.error("[PHASE] game never became ready");
+/* Wait for DOM and the real game instance (exposed via document-start hook), with uiOnly fallback. */
+let _bootTries = 0;
+let _booted = false;
+const _bootWait = setInterval(() => {
+    if (_booted) {
+        clearInterval(_bootWait);
+        return;
     }
-
-}, 500);
-
+    _bootTries++;
+    const g = window.game;
+    if (document.body && g && g.player && g.renderer) {
+        _booted = true;
+        clearInterval(_bootWait);
+        restoreRegExpTest();
+        boot();
+    } else if (document.body && _bootTries > 200) {
+        _booted = true;
+        clearInterval(_bootWait);
+        restoreRegExpTest();
+        boot();
+    }
+}, 50);
 })();
