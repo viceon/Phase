@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Phase (v4.8) · Movement recorder
 // @namespace    phase-movement
-// @version      4.8.23
+// @version      4.8.24
 // @description  Movement, aim, ESP, effects, skins and visuals
 // @match        https://www.clutcher.io/*
 // @match        https://clutcher.io/*
@@ -3973,7 +3973,7 @@ menu.innerHTML = `
         <div class="logo">P</div>
         <div class="brand"><b>Phase</b></div>
     </div>
-    <span class="ver">4.8.23</span>
+    <span class="ver">4.8.24</span>
 </div>
 
 <div class="body">
@@ -16364,6 +16364,9 @@ async function importSkinweb(file) {
     const added=[];
     for (const item of batch) {
         if (list.some(c=>c.id===item.id || (c.url===item.url && c.weaponKey===item.weaponKey))) continue;
+        // Default new model-backed finishes to the exported mesh. Texture-only
+        // archives retain the game UV fallback, and duplicate imports keep edits.
+        if (layouts.has(layoutKey(item.url,item.weaponKey))) item.zipMapping="body";
         list.push(item);
         added.push(item);
     }
@@ -16801,7 +16804,7 @@ function createStartupLoader() {
                 <div class="ld-sub">Preloading Client &amp; Engine Assets</div>
             </div>
         </div>
-        <span class="ld-ver">v4.8.23</span>
+        <span class="ld-ver">v4.8.24</span>
     </div>
     <div class="ld-bar-wrap">
         <div class="ld-status-row">
@@ -21789,7 +21792,7 @@ try {
 requestAnimationFrame(loop);
 
 console.log(
-    "%c[PHASE v4.8.23] LOADED",
+    "%c[PHASE v4.8.24] LOADED",
     "color:#a78bfa;font-weight:bold;font-size:15px"
 );
 
