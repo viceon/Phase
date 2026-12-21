@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Phase (v4.8)
+// @name         Phase (v4.8) · Movement recorder
 // @namespace    phase-movement
-// @version      4.8.39
+// @version      4.8.41
 // @description  Movement, aim, ESP, effects, skins and visuals
 // @match        https://www.clutcher.io/*
 // @match        https://clutcher.io/*
@@ -11,7 +11,7 @@
 
 (function () {
 "use strict";
-console.info("[PHASE v4.8.39] Starting");
+console.info("[PHASE v4.8.41] Starting");
 
 // Expose window.game on live clutcher.io (main.js gates window.game behind a localhost/LAN regex)
 const _origRegExpTest = RegExp.prototype.test;
@@ -291,7 +291,13 @@ const defaults = {
     combatWeaponOverrides: {}, // e.g. { AWP: { override: true, silentAim: true, noSpread: true, aimHitboxes: ["head", "torso"] } }
 
     // viewmodel
-    whiteView: false,
+    thirdPerson: false,
+    thirdDistance: 3,
+    whiteView: false, // Preserve the old viewmodel toggle and U bind.
+    vmWeaponStyle: "solid", vmWeaponColor: "#ffffff", vmWeaponGlow: 1.5,
+    vmArmsStyle: "solid", vmArmsColor: "#ffffff", vmArmsGlow: 1.5,
+    vmMode: "default", vmFov: 58, vmX: 0, vmY: 0, vmZ: 0,
+    colorCorrection: false, worldBrightness: 100, worldContrast: 100, worldSaturation: 100,
 
     // sky override
     sky: "off",
@@ -455,11 +461,14 @@ const defaults = {
     fogSky: true,
     fogColor: "#9fb0c8",
     fogDensity: .02,
+    fogType: "exp", fogStart: 6, fogRange: 60,
     rain: false,
     rainAmount: 60,
     rainWind: .25,
     rainLen: 22,
-    vignette: 0,
+    weatherType: "rain", rainColor: "#ffffff", weatherOpacity: 40,
+    weatherSpeed: 100, weatherSize: 3,
+    vignette: 0, vignetteColor: "#000000", vignetteRadius: 45,
 
     // clantag
     clantag: false,
@@ -557,9 +566,11 @@ const bindNames = {
     longJump: "Long Jump",
     silentAim: "Silent Aim",
     noSpread: "No Spread",
-    whiteView: "White Viewmodel",
+    thirdPerson: "Third Person",
+    whiteView: "Viewmodel Chams",
+    colorCorrection: "Color Correction",
     fog: "Fog",
-    rain: "Rain",
+    rain: "Weather",
     esp: "ESP",
     chams: "Wallhack (chams)",
     fxCycle: "Cycle Effect",
@@ -1680,6 +1691,7 @@ button.danger:hover, .xbtn.danger:hover {
     background: var(--sys-platter-hover);
     border-color: rgba(255, 255, 255, 0.16);
 }
+#sm-menu.wide #sm-world .card { column-count: 1; }
 #sm-menu.wide .card:has(> label:nth-of-type(3)) {
     column-count: 2;
     column-gap: 28px;
@@ -4100,7 +4112,7 @@ menu.innerHTML = `
         <div class="logo">P</div>
         <div class="brand"><b>Phase</b></div>
     </div>
-    <span class="ver">4.8.39</span>
+    <span class="ver">4.8.41</span>
 </div>
 
 <div class="body">
@@ -4655,21 +4667,53 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
 </div>
 </div>
 
-<div class="page" data-page="visuals">
+<div class="page" data-page="visuals" id="sm-world">
 <div class="card">
-<label>Pure White Viewmodel <input data-bool="whiteView" type="checkbox"></label>
-<div class="note" style="margin-top: 4px;">Replaces the sky with a flat color and hides sky domes. Fog blend yields to this while active.</div>
-<label>Sky Override <select id="sm-sky"></select></label>
-<label>Custom Sky Color <input data-color="skyColor" type="color"></label>
-<label>Atmospheric Fog <input data-bool="fog" type="checkbox"></label>
-<label>Blend With Skybox <input data-bool="fogSky" type="checkbox"></label>
-<label>Fog Tint <input data-color="fogColor" type="color"></label>
-<label>Fog Density <input data-range="fogDensity" type="range" min=".002" max=".08" step=".001"></label>
-<label>Precipitation (Rain) <input data-bool="rain" type="checkbox"></label>
-<label>Intensity <input data-range="rainAmount" type="range" min="5" max="100" step="1"></label>
-<label>Wind Angle <input data-range="rainWind" type="range" min="-.8" max=".8" step=".05"></label>
-<label>Streak Length <input data-range="rainLen" type="range" min="8" max="50" step="1"></label>
-<label>Lens Vignette <input data-range="vignette" type="range" min="0" max=".9" step=".02"></label>
+<label>Third Person <input data-bool="thirdPerson" type="checkbox"></label>
+<label class="sub-row sub-hidden">Distance <input data-range="thirdDistance" type="range" min="1" max="6" step="0.1"></label>
+</div>
+<div class="card">
+<label>Viewmodel Chams <input data-bool="whiteView" type="checkbox"></label>
+<label class="sub-row sub-hidden" inert>Weapon <select data-select="vmWeaponStyle" style="width:150px"><option value="off">Original</option><option value="solid">Solid</option><option value="tint">Textured</option><option value="glow">Glow</option><option value="metal">Metallic</option><option value="wire">Wireframe</option></select></label>
+<label class="sub-row sub-hidden" inert>Weapon Color <input data-color="vmWeaponColor" type="color"></label>
+<label class="sub-row sub-hidden" inert>Glow Strength <input data-range="vmWeaponGlow" type="range" min="0" max="4" step="0.1"></label>
+<label class="sub-row sub-hidden" inert>Arms &amp; Gloves <select data-select="vmArmsStyle" style="width:150px"><option value="off">Original</option><option value="solid">Solid</option><option value="tint">Textured</option><option value="glow">Glow</option><option value="metal">Metallic</option><option value="wire">Wireframe</option></select></label>
+<label class="sub-row sub-hidden" inert>Arms Color <input data-color="vmArmsColor" type="color"></label>
+<label class="sub-row sub-hidden" inert>Glow Strength <input data-range="vmArmsGlow" type="range" min="0" max="4" step="0.1"></label>
+<label>Viewmodel <select data-select="vmMode" style="width:150px"><option value="default">Default</option><option value="custom">Custom</option><option value="hidden">Hidden</option></select></label>
+<label class="sub-row sub-hidden" inert>Viewmodel FOV <input data-range="vmFov" type="range" min="40" max="100" step="1"></label>
+<label class="sub-row sub-hidden" inert>Horizontal <input data-range="vmX" type="range" min="-20" max="20" step="1"></label>
+<label class="sub-row sub-hidden" inert>Vertical <input data-range="vmY" type="range" min="-20" max="20" step="1"></label>
+<label class="sub-row sub-hidden" inert>Depth <input data-range="vmZ" type="range" min="-20" max="20" step="1"></label>
+</div>
+<div class="card">
+<label>Skybox <select data-select="sky" style="width:150px"><option value="off">Game sky</option><option value="clear">Clear</option><option value="dusk">Dusk</option><option value="night">Night</option><option value="black">Black</option><option value="white">White</option><option value="custom">Custom</option></select></label>
+<label class="sub-row sub-hidden" inert>Sky Color <input data-color="skyColor" type="color"></label>
+<label>Fog <input data-bool="fog" type="checkbox"></label>
+<label class="sub-row sub-hidden" inert>Falloff <select data-select="fogType" style="width:150px"><option value="exp">Exponential</option><option value="linear">Linear</option></select></label>
+<label class="sub-row sub-hidden" inert>Fog Color <input data-color="fogColor" type="color"></label>
+<label class="sub-row sub-hidden" inert>Blend Sky <input data-bool="fogSky" type="checkbox"></label>
+<label class="sub-row sub-hidden" inert>Density <input data-range="fogDensity" type="range" min="0.002" max="0.08" step="0.001"></label>
+<label class="sub-row sub-hidden" inert>Start Distance <input data-range="fogStart" type="range" min="0" max="100" step="1"></label>
+<label class="sub-row sub-hidden" inert>Fade Distance <input data-range="fogRange" type="range" min="1" max="200" step="1"></label>
+<label>Weather <input data-bool="rain" type="checkbox"></label>
+<label class="sub-row sub-hidden" inert>Type <select data-select="weatherType" style="width:150px"><option value="rain">Rain</option><option value="snow">Snow</option><option value="embers">Embers</option></select></label>
+<label class="sub-row sub-hidden" inert>Particle Color <input data-color="rainColor" type="color"></label>
+<label class="sub-row sub-hidden" inert>Amount <input data-range="rainAmount" type="range" min="5" max="100" step="1"></label>
+<label class="sub-row sub-hidden" inert>Opacity <input data-range="weatherOpacity" type="range" min="5" max="100" step="1"></label>
+<label class="sub-row sub-hidden" inert>Speed <input data-range="weatherSpeed" type="range" min="10" max="200" step="5"></label>
+<label class="sub-row sub-hidden" inert>Wind <input data-range="rainWind" type="range" min="-0.8" max="0.8" step="0.05"></label>
+<label class="sub-row sub-hidden" inert>Streak Length <input data-range="rainLen" type="range" min="8" max="50" step="1"></label>
+<label class="sub-row sub-hidden" inert>Particle Size <input data-range="weatherSize" type="range" min="1" max="8" step="0.5"></label>
+</div>
+<div class="card">
+<label>Color Correction <input data-bool="colorCorrection" type="checkbox"></label>
+<label class="sub-row sub-hidden" inert>Brightness <input data-range="worldBrightness" type="range" min="50" max="200" step="1"></label>
+<label class="sub-row sub-hidden" inert>Contrast <input data-range="worldContrast" type="range" min="50" max="200" step="1"></label>
+<label class="sub-row sub-hidden" inert>Saturation <input data-range="worldSaturation" type="range" min="0" max="200" step="1"></label>
+<label>Vignette <input data-range="vignette" type="range" min="0" max="0.9" step="0.02"></label>
+<label class="sub-row sub-hidden" inert>Edge Color <input data-color="vignetteColor" type="color"></label>
+<label class="sub-row sub-hidden" inert>Inner Radius <input data-range="vignetteRadius" type="range" min="0" max="90" step="1"></label>
 </div>
 </div>
 
@@ -5298,7 +5342,22 @@ function paintRange(el) {
     el.style.setProperty("--p", ((+el.value - min) / (max - min) * 100) + "%");
 
     if (el._val) {
-        if (el.id==="sm-assist-speed") {
+        const field=el.dataset.range;
+        if (field==="vignette") {
+            el._val.textContent=+el.value ? Math.round(el.value*100)+"%" : "Off";
+        } else if (field==="vmFov") {
+            el._val.textContent=el.value+"°";
+        } else if (field==="vmX" || field==="vmY" || field==="vmZ") {
+            el._val.textContent=el.value+" cm";
+        } else if (field==="fogStart" || field==="fogRange") {
+            el._val.textContent=el.value+" m";
+        } else if (field==="weatherSize" || field==="rainLen") {
+            el._val.textContent=el.value+" px";
+        } else if (["worldBrightness","worldSaturation","worldContrast","weatherSpeed","weatherOpacity","rainAmount","vignetteRadius"].includes(field)) {
+            el._val.textContent=el.value+"%";
+        } else if (el.dataset.range==="thirdDistance") {
+            el._val.textContent=(+el.value).toFixed(1)+" m";
+        } else if (el.id==="sm-assist-speed") {
             el._val.textContent=+el.value?el.value+"ms":"Off";
         } else if (el.id==="sm-assist-angle") {
             el._val.textContent=el.value+"°";
@@ -5666,6 +5725,7 @@ try { initConfigTabEvents(); } catch (e) { console.warn("[PHASE CONFIG] init err
         const row = target?.closest("label");
         if (!row) return;
         row.style.display = "";
+        if (row.closest("#sm-world")) row.inert = !visible;
         row.classList.add("sub-row");
         if (visible) {
             row.classList.remove("sub-hidden");
@@ -5676,6 +5736,37 @@ try { initConfigTabEvents(); } catch (e) { console.warn("[PHASE CONFIG] init err
         }
     }
 
+    setRowVisible("[data-range=thirdDistance]", !!state.thirdPerson);
+    setRowVisible("[data-select=vmWeaponStyle]", state.whiteView);
+    setRowVisible("[data-color=vmWeaponColor]", state.whiteView && state.vmWeaponStyle!=="off");
+    setRowVisible("[data-range=vmWeaponGlow]", state.whiteView && state.vmWeaponStyle==="glow");
+    setRowVisible("[data-select=vmArmsStyle]", state.whiteView);
+    setRowVisible("[data-color=vmArmsColor]", state.whiteView && state.vmArmsStyle!=="off");
+    setRowVisible("[data-range=vmArmsGlow]", state.whiteView && state.vmArmsStyle==="glow");
+    setRowVisible("[data-range=vmFov]", state.vmMode==="custom");
+    setRowVisible("[data-range=vmX]", state.vmMode==="custom");
+    setRowVisible("[data-range=vmY]", state.vmMode==="custom");
+    setRowVisible("[data-range=vmZ]", state.vmMode==="custom");
+    setRowVisible("[data-color=skyColor]", state.sky==="custom");
+    setRowVisible("[data-select=fogType]", state.fog);
+    setRowVisible("[data-color=fogColor]", state.fog);
+    setRowVisible("[data-bool=fogSky]", state.fog && state.sky==="off");
+    setRowVisible("[data-range=fogDensity]", state.fog && state.fogType!=="linear");
+    setRowVisible("[data-range=fogStart]", state.fog && state.fogType==="linear");
+    setRowVisible("[data-range=fogRange]", state.fog && state.fogType==="linear");
+    setRowVisible("[data-select=weatherType]", state.rain);
+    setRowVisible("[data-color=rainColor]", state.rain);
+    setRowVisible("[data-range=rainAmount]", state.rain);
+    setRowVisible("[data-range=weatherOpacity]", state.rain);
+    setRowVisible("[data-range=weatherSpeed]", state.rain);
+    setRowVisible("[data-range=rainWind]", state.rain);
+    setRowVisible("[data-range=rainLen]", state.rain && state.weatherType==="rain");
+    setRowVisible("[data-range=weatherSize]", state.rain && state.weatherType!=="rain");
+    setRowVisible("[data-range=worldBrightness]", state.colorCorrection);
+    setRowVisible("[data-range=worldContrast]", state.colorCorrection);
+    setRowVisible("[data-range=worldSaturation]", state.colorCorrection);
+    setRowVisible("[data-color=vignetteColor]", state.vignette>0);
+    setRowVisible("[data-range=vignetteRadius]", state.vignette>0);
     setRowVisible("[data-range=calcRideTicks]", ["pixel","wall"].includes(state.calcTarget));
     setRowVisible("[data-range=calcSpeed]", state.calcSpeedMode==="custom");
     setRowVisible("[data-range=calcAlpha]", !!state.calcPath);
@@ -5898,12 +5989,17 @@ menu.addEventListener("change", e => {
 
         syncMenu();
     }
-    if (el.dataset.range) { state[el.dataset.range] = +el.value; paintRange(el); }
+    if (el.dataset.range) {
+        const k=el.dataset.range, refresh=k==="vignette" && !!state[k]!==!!+el.value;
+        state[k]=+el.value;
+        paintRange(el);
+        if (refresh) syncMenu();
+    }
     if (el.dataset.color) { state[el.dataset.color] = el.value; paintColorWell(el); if (el.dataset.color.startsWith("movementChat")) previewMovementChat(); }
     if (el.dataset.text) { state[el.dataset.text] = el.value; }
     if (el.dataset.select) {
         state[el.dataset.select] = el.value;
-        if (el.dataset.select === "clantagMode" || el.dataset.select === "surfSound") syncMenu();
+        if (el.dataset.select === "clantagMode" || el.dataset.select === "surfSound" || el.closest("#sm-world")) syncMenu();
     }
 
     save();
@@ -5913,7 +6009,12 @@ menu.addEventListener("input", e => {
 
     const el = e.target;
 
-    if (el.dataset.range) { state[el.dataset.range] = +el.value; paintRange(el); }
+    if (el.dataset.range) {
+        const k=el.dataset.range, refresh=k==="vignette" && !!state[k]!==!!+el.value;
+        state[k]=+el.value;
+        paintRange(el);
+        if (refresh) syncMenu();
+    }
     if (el.dataset.color) { state[el.dataset.color] = el.value; paintColorWell(el); if (el.dataset.color.startsWith("movementChat")) previewMovementChat(); }
     if (el.dataset.text) {
         state[el.dataset.text] = el.value;
@@ -7060,18 +7161,24 @@ function groundAt(x, y, z) {
 
 let wsVec = null;
 
-function worldToScreen(x, y, z) {
+// Only project overlays through the third-person camera on frames that used it.
+function overlayCamera() {
+    if (thirdFrame && thirdRig?.scene===game.scene && thirdRig?.camera && thirdAllowed())
+        return thirdRig.camera;
+    return game.camera;
+}
+
+function worldToScreen(x, y, z, camera = overlayCamera()) {
 
     try {
 
-        if (!wsVec) wsVec = new (game.camera.position.constructor)(0, 0, 0);
+        if (!wsVec) wsVec = new (camera.position.constructor)(0, 0, 0);
 
         const v = wsVec;
 
         v.set(x, y, z);
-        v.project(game.camera);
-
-        if (v.z < -1 || v.z > 1) return null;
+        v.project(camera);
+        if (!Number.isFinite(v.x+v.y+v.z) || v.z < -1 || v.z > 1) return null;
 
         return {
             x: (v.x + 1) * .5 * innerWidth,
@@ -8369,7 +8476,7 @@ function scanTargetHitbox(weaponObj) {
             }
 
             const isVis = checkLineOfSight(eye, pt);
-            const s = worldToScreen(pt.x, pt.y, pt.z);
+            const s = worldToScreen(pt.x, pt.y, pt.z, game.camera);
             let sDist = s ? Math.hypot(s.x - innerWidth / 2, s.y - innerHeight / 2) : 9999;
             // Slight bias towards primary center targets when multiple multipoints are visible
             if ((pt.name || "").includes("center")) sDist *= 0.88;
@@ -12270,7 +12377,7 @@ function drawRecorderVisuals() {
 }
 
 /* ============================================================
-   WHITE VIEWMODEL (knife / gloves / arms)
+   WORLD AND VIEWMODEL RENDERING
    ============================================================ */
 
 const VM_RE =
@@ -12278,20 +12385,141 @@ const VM_RE =
 
 let vmScene = null;
 let vmCam = null;
-const whitened = new Map();
-let whiteT = 0;
+
+
+// Third person is a render-only view. Keep the simulation camera and the
+// lobby character separate from the camera and character used here.
+let thirdRig=null, thirdFrame=false, thirdRetry=0;
+function thirdDispose(a) {
+    try {a?.root?.removeFromParent();} catch {}
+    try {a?.dispose?.();} catch {}
+}
+function thirdClear() {
+    const slot=thirdRig;
+    thirdRig=null;
+    thirdFrame=false;
+    if(slot?.agent) thirdDispose(slot.agent);
+}
+function thirdAllowed() {
+    return state.thirdPerson && game.state==="playing" && game.player?.alive &&
+        !game.spectating && !game.scoped && !(game.weapons?.scopeLevel>0) &&
+        !game._flight && !game._topCam && !game._buyPreview && !game._skinView &&
+        !game._caseView && !game.hud?.pauseMode && !game._switchingMap;
+}
+function thirdLoad(scene,team,now) {
+    if(now<thirdRetry) return;
+    const sample=game.previewAgent || game.botMgr?.bots?.find(b=>b?.kx7Agent)?.kx7Agent;
+    const Agent=sample?.constructor;
+    if(!Agent?.prototype?.load || !Agent.prototype.setTransform) return;
+    const slot=thirdRig={team,scene,last:0,weapon:null};
+    const agent=new Agent(game.renderer);
+    Promise.resolve().then(()=>agent.load(team)).then(a=>{
+        a=a||agent;
+        if(destroyed || thirdRig!==slot || !state.thirdPerson || game.scene!==scene || game.player?.team!==team) {
+            if(thirdRig===slot) thirdClear();
+            thirdDispose(a);
+            return;
+        }
+        a.root.visible=false;
+        scene.add(a.root);
+        slot.agent=a;
+    }).catch(err=>{
+        thirdDispose(agent);
+        if(thirdRig===slot) {
+            thirdClear();
+            thirdRetry=performance.now()+5000;
+            reportVisualError("third person model",err);
+        }
+    });
+}
+function thirdView(scene,camera) {
+    const p=game.player, now=performance.now();
+    if(!thirdAllowed() || !scene || !camera?.isPerspectiveCamera || !game.physics?.raycast) return;
+    if(thirdRig && (thirdRig.scene!==scene || thirdRig.team!==p.team)) thirdClear();
+    if(!thirdRig) thirdLoad(scene,p.team,now);
+    const slot=thirdRig,a=slot?.agent;
+    if(!a) return;
+    const view=slot.camera ||= new camera.constructor();
+    view.copy(camera,false);
+    const eye=camera.position;
+    const forward=(slot.forward ||= eye.clone()).set(0,0,-1).applyQuaternion(camera.quaternion);
+    const right=(slot.right ||= eye.clone()).set(1,0,0).applyQuaternion(camera.quaternion);
+    const up=(slot.up ||= eye.clone()).crossVectors(right,forward);
+    const distance=Math.max(1,Math.min(6,+state.thirdDistance||3));
+    const direction=(slot.direction ||= eye.clone()).copy(forward).negate()
+        .addScaledVector(right,.47/distance).addScaledVector(up,.38/distance).normalize();
+    // Sweep the center and near-plane corners. Retract immediately on impact.
+    const origin=slot.origin ||= eye.clone();
+    let reach=distance;
+    const h=Math.max(.08,camera.near*Math.tan(camera.fov*Math.PI/360)+.04);
+    for(let i=0;i<5;i++) {
+        origin.copy(eye);
+        if(i) origin.addScaledVector(right,(i&1?1:-1)*h*camera.aspect).addScaledVector(up,(i>2?1:-1)*h);
+        const hit=game.physics.raycast(origin.x,origin.y,origin.z,direction.x,direction.y,direction.z,distance+.12,1);
+        if(hit && Number.isFinite(hit.t)) reach=Math.min(reach,hit.t-.12);
+    }
+    if(reach<.75) {slot.last=0;return;}
+    const dt=slot.last?Math.max(0,Math.min(.08,(now-slot.last)/1000)):1/60;
+    if(slot.last && now-slot.last<200 && reach>slot.reach) reach=Math.min(reach,slot.reach+dt*9);
+    slot.reach=reach;
+    slot.last=now;
+    view.position.copy(eye).addScaledVector(direction,reach);
+    const aim=game.physics.raycast(eye.x,eye.y,eye.z,forward.x,forward.y,forward.z,150,1);
+    view.lookAt(origin.copy(eye).addScaledVector(forward,Math.max(.5,aim?.t??150)));
+    view.updateMatrixWorld(true);
+    const w=game.weapons, id=w?.current==="knife"?(game.kx7?.rig?.weaponId||"knife"):w?.current;
+    if(id && slot.weapon!==id) {
+        slot.weapon=id;
+        Promise.resolve(a.setWeapon?.(id,w.def?.()?.class)).catch(err=>reportVisualError("third person weapon",err));
+    }
+    a.setTransform(p.x,p.y-(p._stepLift||0),p.z,p.yaw);
+    a.root.visible=true;
+    a.update(dt,{vx:p.vx||0,vz:p.vz||0,airborne:!p.onGround,crouch:p.crouching?1:0,pitch:p.pitch||0});
+    return view;
+}
 
 const originalRender = game.renderer.render;
 
 game.renderer.render = function (scene, camera) {
-
-    if (
-        camera !== game.camera &&
-        scene !== game.scene &&
-        camera?.isPerspectiveCamera
-    ) {
-        vmScene = scene;
-        vmCam = camera;
+    let thirdRoot=null;
+    if (scene===game.scene && camera===game.camera) {
+        thirdFrame=false;
+        if(state.thirdPerson && !destroyed) {
+            try {
+                const view=thirdView(scene,camera);
+                if(view) {
+                    thirdRoot=thirdRig.agent.root;
+                    thirdFrame=true;
+                    camera=view;
+                }
+            } catch(err) {
+                thirdClear();
+                thirdRetry=performance.now()+5000;
+                reportVisualError("third person camera",err);
+            }
+        }
+    } else if (scene===game.viewmodel?.scene && camera===game.viewmodel?.camera && scene && camera) {
+        vmScene=scene;
+        vmCam=camera;
+        if (thirdFrame && thirdAllowed()) return;
+        if (!destroyed && game.state==="playing" && !game._buyPreview && !game._skinView &&
+            !game._caseView && !game._switchingMap && !game._starting && !game.spectating) {
+            if (state.vmMode==="hidden") return;
+            if (state.whiteView || state.vmMode==="custom") {
+                try {
+                    return originalRender.call(this,scene,vmApply(scene,camera));
+                } catch (err) {
+                    reportVisualError("viewmodel",err);
+                    state.whiteView=false;
+                    state.vmMode="default";
+                    try { syncMenu(); } catch {}
+                } finally {
+                    vmRestorePass();
+                }
+                // An unsupported material must not prevent the game from drawing.
+                return originalRender.call(this,scene,camera);
+            }
+        }
     }
 
     try {
@@ -12305,6 +12533,8 @@ game.renderer.render = function (scene, camera) {
         if (renderGuard(err)) return originalRender.call(this, scene, camera);
 
         throw err;
+    } finally {
+        if(thirdRoot) thirdRoot.visible=false;
     }
 };
 
@@ -12343,56 +12573,128 @@ function collectViewmodel() {
     return [...out];
 }
 
-function whiten(root) {
-
-    root.traverse(o => {
-
-        if (!o.isMesh || whitened.has(o)) return;
-
-        const orig = o.material;
-
-        const make = m => {
-            const c = m.clone();
-            c.map = null;
-            c.color?.setRGB?.(1, 1, 1);
-            if (c.emissive) {
-                c.emissive.setRGB(1, 1, 1);
-                c.emissiveIntensity = .85;
-            }
-            c.emissiveMap = null;
-            c.needsUpdate = true;
-            return c;
-        };
-
-        whitened.set(o, orig);
-
-        o.material = Array.isArray(orig) ? orig.map(make) : make(orig);
-    });
-}
-
-function restoreWhite() {
-
-    for (const [mesh, orig] of whitened) {
-        try { mesh.material = orig; } catch {}
+// Hold replacement materials only for the viewmodel pass. The skin changer,
+// loadout previews and reload animations always see the original objects.
+const vmStyles = [new Map(),new Map()];
+const vmSwaps = [];
+let vmViewCamera=null, vmLastPrune=0, vmOwner=null;
+const vmIgnore = /muzzle_?flash|(?:^|[_. -])flash(?:$|[_. -])|flash_?sprite|particles?|tracer|laser|lens|reticle|scope_?glass|collider|shadow_?plane/i;
+const vmHands = /sleeve|glove|wrist|finger|(?:^|[_. -])(?:arms?|hands?)(?:$|[_. 0-9-])|view_?arm|fp_?arm/i;
+function vmPart(mesh,rig) {
+    let namedArm=false;
+    for (let node=mesh; node && node!==vmScene; node=node.parent) {
+        if (vmIgnore.test(node.name)) return -1;
+        if (rig) {
+            if (node===rig.gun || node===rig._paintGun) return 0;
+            if (node===rig.arms || node===rig.sleeves) return 1;
+        }
+        if (node.name && vmHands.test(node.name)) namedArm=true;
     }
-
-    whitened.clear();
+    if (namedArm || vmHands.test(mesh.material?.name)) return 1;
+    return rig?.gun && rig?.arms ? -1 : 0;
 }
-
-function whiteUpdate(now) {
-
-    if (!state.whiteView) {
-
-        if (whitened.size) restoreWhite();
-
+function vmRestorePass() {
+    while (vmSwaps.length) {
+        const material=vmSwaps.pop(), mesh=vmSwaps.pop();
+        mesh.material=material;
+    }
+}
+function vmRelease() {
+    for (const cache of vmStyles) {
+        for (const entry of cache.values()) entry.copy.dispose?.();
+        cache.clear();
+    }
+    vmViewCamera=null;
+    vmOwner=null;
+    vmLastPrune=0;
+}
+function vmMaintenance(now) {
+    if (vmOwner && (game.state!=="playing" || game.viewmodel?.scene!==vmOwner ||
+        (state.vmMode!=="custom" && !state.whiteView))) {
+        vmRelease();
         return;
     }
-
-    if (now - whiteT < 700) return;
-
-    whiteT = now;
-
-    for (const root of collectViewmodel()) whiten(root);
+    if (!vmOwner || (!vmStyles[0].size && !vmStyles[1].size) || (state.whiteView && now-vmLastPrune<2000)) return;
+    vmLastPrune=now;
+    for (const cache of vmStyles) {
+        for (const [source,entry] of cache) {
+            if (state.whiteView && state.vmMode!=="hidden" && now-entry.used<4000) continue;
+            cache.delete(source);
+            entry.copy.dispose?.();
+        }
+    }
+}
+function vmStyled(source,part,now) {
+    if (!source?.color || !source.clone || source.isShaderMaterial || source.visible===false ||
+        vmIgnore.test(source.name) || (source.transparent && source.opacity<.5)) return source;
+    const style=part ? state.vmArmsStyle : state.vmWeaponStyle;
+    if (style==="off") return source;
+    const color=part ? state.vmArmsColor : state.vmWeaponColor;
+    const glow=part ? state.vmArmsGlow : state.vmWeaponGlow;
+    const cache=vmStyles[part];
+    let item=cache.get(source);
+    if (!item || item.style!==style || item.version!==source.version || item.map!==source.map) {
+        const copy=source.clone();
+        if (style!=="tint") {
+            copy.map=null;
+            if ("emissiveMap" in copy) copy.emissiveMap=null;
+            if ("metalnessMap" in copy) copy.metalnessMap=null;
+            if ("roughnessMap" in copy) copy.roughnessMap=null;
+            if ("metalness" in copy) copy.metalness=style==="metal" ? .8 : 0;
+            if ("roughness" in copy) copy.roughness=style==="metal" ? .18 : .62;
+            copy.vertexColors=false;
+        }
+        if (style==="wire") copy.wireframe=true;
+        item?.copy.dispose?.();
+        item={copy,style,version:source.version,map:source.map};
+        cache.set(source,item);
+    }
+    const m=item.copy;
+    item.used=now;
+    m.opacity=source.opacity;
+    if (item.color!==color || item.glow!==glow) {
+        item.color=color;
+        item.glow=glow;
+        m.color.set(color);
+        if (style!=="tint" && m.emissive) {
+            m.emissive.set(color);
+            m.emissiveIntensity=style==="glow" ? glow : style==="metal" ? .08 : .85;
+        } else if (style==="glow" && m.color.multiplyScalar) {
+            m.color.multiplyScalar(1+glow);
+        }
+    }
+    return m;
+}
+function vmApply(scene,camera) {
+    if (vmOwner!==scene) { vmRelease(); vmOwner=scene; }
+    if (state.whiteView) {
+        const rig=game.kx7?.rig, now=performance.now();
+        scene.traverseVisible(mesh=>{
+            if (!mesh.isMesh || !mesh.material || !mesh.layers.test(camera.layers)) return;
+            const part=vmPart(mesh,rig);
+            if (part<0 || (part ? state.vmArmsStyle : state.vmWeaponStyle)==="off") return;
+            const original=mesh.material;
+            const replacement=Array.isArray(original) ?
+                original.map(m=>vmStyled(m,part,now)) : vmStyled(original,part,now);
+            if (replacement===original) return;
+            vmSwaps.push(mesh,original);
+            mesh.material=replacement;
+        });
+    }
+    if (state.vmMode!=="custom" || !camera.isPerspectiveCamera) return camera;
+    const view=vmViewCamera ||= new camera.constructor();
+    view.copy(camera,false);
+    view.fov=state.vmFov;
+    view.translateX(-state.vmX/100);
+    view.translateY(-state.vmY/100);
+    view.translateZ(state.vmZ/100);
+    view.updateProjectionMatrix();
+    if (camera.projectionMatrix.elements[0]<0) {
+        view.projectionMatrix.elements[0]*=-1;
+        view.projectionMatrixInverse.copy(view.projectionMatrix).invert();
+    }
+    view.updateMatrixWorld(true);
+    return view;
 }
 
 function debugVM() {
@@ -17306,7 +17608,7 @@ function createStartupLoader() {
                 <div class="ld-sub">Preloading Client &amp; Engine Assets</div>
             </div>
         </div>
-        <span class="ld-ver">v4.8.39</span>
+        <span class="ld-ver">v4.8.41</span>
     </div>
     <div class="ld-bar-wrap">
         <div class="ld-status-row">
@@ -17481,6 +17783,15 @@ function applyConfigPayload(cfg, configName) {
         // 1. Apply State & Settings
         if (cfg.state && typeof cfg.state === "object") {
             const activePage = state.tab;
+            // A pre-4.8.41 World profile has no separate material or camera settings.
+            // Reset missing World controls so a previous profile cannot hide the gun.
+            if ("whiteView" in cfg.state && !("vmMode" in cfg.state)) {
+                for (const node of menu.querySelectorAll("#sm-world input,#sm-world select")) {
+                    const key=node.dataset.bool || node.dataset.select || node.dataset.range || node.dataset.color;
+                    if (key && key!=="thirdDistance" && key!=="thirdPerson" && Object.hasOwn(defaults,key))
+                        state[key]=defaults[key];
+                }
+            }
             Object.assign(state, {hudPositions:{}}, cfg.state, {menu:state.menu});
             mcReset();
             clearLayoutHistory();
@@ -18400,6 +18711,7 @@ function drawEsp() {
                 x: bx,
                 y: by,
                 z: bz,
+                height: thirdFrame ? 1.8288 - .4572 * getBotCrouchProgress(bot) : 1.8,
                 hp: bot.health ?? 100,
                 name: bot.name || "ENEMY",
                 alpha: 1,
@@ -18435,19 +18747,29 @@ function drawEsp() {
     ctx.textAlign = "center";
     ctx.font = "600 11px Inter, Arial, sans-serif";
 
+    const cam = overlayCamera();
+    const shoulder = cam !== game.camera;
     for (const e of list) {
-
-        const top = worldToScreen(e.x, e.y + 1.8, e.z);
-        const bottom = worldToScreen(e.x, e.y, e.z);
-
+        const top = worldToScreen(e.x, e.y + (e.height || 1.8), e.z, cam);
+        const bottom = worldToScreen(e.x, e.y, e.z, cam);
         if (!top || !bottom) continue;
 
-        const h = Math.abs(bottom.y - top.y);
-
+        const h = bottom.y - top.y;
         if (h < 3 || h > innerHeight * 2) continue;
-
-        const w = h * .45;
-        const x = top.x - w / 2;
+        let w = h * .45, x = top.x - w / 2;
+        if (shoulder) {
+            // Screen-space height alone shrinks at steep pitch. Project a fixed
+            // shoulder width at both depths and enclose the whole tilted axis.
+            const scale = .2025 * innerWidth * Math.abs(cam.projectionMatrix.elements[0]);
+            const inv = cam.matrixWorldInverse.elements;
+            const depth = -(inv[2]*e.x + inv[6]*e.y + inv[10]*e.z + inv[14]);
+            const footRadius = scale / depth;
+            const headRadius = scale / (depth - inv[6]*(e.height || 1.8));
+            x = Math.min(top.x-headRadius, bottom.x-footRadius);
+            w = Math.max(top.x+headRadius, bottom.x+footRadius)-x;
+            if (!(w>0 && w<innerWidth*2)) continue;
+            top.x = x+w/2;
+        }
 
         ctx.save();
         ctx.globalAlpha = e.alpha;
@@ -18941,23 +19263,10 @@ const fxPackEl = menu.querySelector("#sm-fx-pack");
 fillSelect(fxStyleEl, Object.entries(FX_STYLES), state.fxStyle);
 fillSelect(fxPackEl, Object.entries(SND_NAMES), state.fxPack);
 
-const skyEl = menu.querySelector("#sm-sky");
-
-fillSelect(skyEl, [["off", "Off (game sky)"], ["black", "Solid Black"], ["white", "Solid White"], ["custom", "Custom Color"]], state.sky);
-
-skyEl.addEventListener("change", () => {
-    state.sky = skyEl.value;
-    save();
-});
-
-for (const type of ["keydown", "keyup", "keypress"])
-    skyEl.addEventListener(type, e => e.stopPropagation());
-
 function syncFx() {
 
     if (fxStyleEl) fxStyleEl.value = state.fxStyle;
     if (fxPackEl) fxPackEl.value = state.fxPack;
-    if (skyEl) skyEl.value = state.sky;
 }
 
 for (const el of [fxStyleEl, fxPackEl])
@@ -19369,11 +19678,10 @@ function drawFx(now) {
 
 let fogObj = null;
 let origFog = null;
-let origBg = null;
-let bgChanged = false;
+let fogOwner = null;
 let ColorCtor = null;
 let fogColorSet = null;
-let fogDensSet = null;
+
 
 function findColorCtor() {
 
@@ -19384,6 +19692,7 @@ function findColorCtor() {
         const bg = game.scene.background;
 
         if (bg?.isColor) return (ColorCtor = bg.constructor);
+        if (game.scene.fog?.color?.isColor) return (ColorCtor=game.scene.fog.color.constructor);
 
         game.scene.traverse(o => {
             if (!ColorCtor && o.material?.color?.isColor)
@@ -19406,99 +19715,64 @@ function setColor(c, hex) {
     }
 }
 
-function makeFog() {
-
-    const T = window.THREE;
-
-    if (T?.FogExp2)
-        return new T.FogExp2(hexToRgb(state.fogColor).n, state.fogDensity);
-
-    const C = findColorCtor();
-
-    const color = C
-        ? new C(hexToRgb(state.fogColor).n)
-        : Object.assign(hexToRgb(state.fogColor), {
-            isColor: true,
-            copy(o) { this.r = o.r; this.g = o.g; this.b = o.b; return this; }
-        });
-
+function worldColor(hex) {
+    const C=findColorCtor() || window.THREE?.Color;
+    if (C) return new C(hexToRgb(hex).n);
+    // Avoid installing an incomplete Color before the map is ready.
+    return null;
+}
+function makeFog(linear) {
+    const color=worldColor(state.fogColor);
+    if (!color) return null;
+    const start=+state.fogStart, end=start+Math.max(1,+state.fogRange);
+    const T=window.THREE;
+    if (linear && T?.Fog) return new T.Fog(color,start,end);
+    if (!linear && T?.FogExp2) return new T.FogExp2(color,state.fogDensity);
+    // Clutcher bundles Three as a module. WebGLRenderer selects the
+    // correct program using the same fog flags as Three's own classes.
     return {
-        isFogExp2: true,
-        name: "",
-        color,
-        density: state.fogDensity,
-        clone() { return this; },
-        toJSON() { return {}; }
+        name:"", color, isFog:linear, isFogExp2:!linear,
+        near:start, far:end, density:state.fogDensity,
+        clone() { return {...this,color:this.color.clone()}; },
+        toJSON() { return linear ? {type:"Fog",color:this.color.getHex(),near:this.near,far:this.far}
+            : {type:"FogExp2",color:this.color.getHex(),density:this.density}; }
     };
 }
-
 function removeFog() {
-
-    if (!fogObj) return;
-
-    try { game.scene.fog = origFog; } catch {}
-
-    if (bgChanged) {
-        try { game.scene.background = origBg; } catch {}
-        bgChanged = false;
-    }
-
-    fogObj = null;
+    if (fogOwner && fogObj && fogOwner.fog===fogObj) fogOwner.fog=origFog;
+    fogOwner=origFog=fogObj=fogColorSet=null;
 }
-
 function fogUpdate() {
-
-    const scene = game.scene;
-
-    if (!scene) return;
-
-    if (!state.fog) {
-        removeFog();
-        return;
-    }
-
+    const scene=game.scene, linear=state.fogType==="linear";
+    if (!scene || !state.fog || game._switchingMap) return removeFog();
+    if (fogOwner!==scene || (fogObj && !!fogObj.isFogExp2===linear)) removeFog();
     if (!fogObj) {
-        origFog = scene.fog;
-        origBg = scene.background;
-        fogObj = makeFog();
-        fogColorSet = null;
-        fogDensSet = null;
+        fogObj=makeFog(linear);
+        if (!fogObj) return;
+        fogOwner=scene;
+        fogColorSet=state.fogColor;
     }
-
-    if (state.fogColor !== fogColorSet) {
-        setColor(fogObj.color, state.fogColor);
-        fogColorSet = state.fogColor;
+    if (scene.fog!==fogObj) {
+        origFog=scene.fog;
+        scene.fog=fogObj;
     }
-
-    if (state.fogDensity !== fogDensSet) {
-        fogObj.density = state.fogDensity;
-        fogDensSet = state.fogDensity;
+    if (state.fogColor!==fogColorSet) {
+        setColor(fogObj.color,state.fogColor);
+        fogColorSet=state.fogColor;
     }
-
-    if (scene.fog !== fogObj) scene.fog = fogObj;
-
-    if (state.fogSky && state.sky === "off") {
-
-        if (scene.background !== fogObj.color) {
-            scene.background = fogObj.color;
-            bgChanged = true;
-        }
-
-    } else if (bgChanged) {
-
-        scene.background = origBg;
-        bgChanged = false;
-    }
+    if (linear) {
+        fogObj.near=+state.fogStart;
+        fogObj.far=fogObj.near+Math.max(1,+state.fogRange);
+    } else fogObj.density=state.fogDensity;
 }
 
-/* ============================================================
-   SKY OVERRIDE (solid black / white / custom; hides sky domes)
-   ============================================================ */
+/* Sky and fog share one background override, with a single restore point. */
+let skyOwner=null;
+const skyColors={clear:"#86c3ef",dusk:"#bc83a3",night:"#10203c",black:"#000000",white:"#ffffff"};
 
 let skyColorObj = null;
 let skyColorKey = null;
 let skyOrigBg = null;
-let skyActive = false;
 let skyScanT = 0;
 const skyHidden = new Map();
 let skyChecked = new WeakSet();
@@ -19539,80 +19813,35 @@ function isSkyObject(o, scene) {
     return false;
 }
 
-function skyHex() {
-
-    if (state.sky === "black") return 0x000000;
-    if (state.sky === "white") return 0xffffff;
-
-    return hexToRgb(state.skyColor).n;
-}
-
 function skyRestore() {
-
-    if (!skyActive) return;
-
-    skyActive = false;
-
-    for (const [o, v] of skyHidden) {
-        try { o.visible = v; } catch {}
-    }
-
+    if (!skyOwner) return;
+    for (const [object,visible] of skyHidden) object.visible=visible;
     skyHidden.clear();
-    skyChecked = new WeakSet();
-
-    try {
-
-        const scene = game.scene;
-
-        if (scene && skyColorObj && scene.background === skyColorObj)
-            scene.background = bgChanged && fogObj ? fogObj.color : skyOrigBg;
-
-    } catch {}
-
-    skyColorObj = null;
-    skyColorKey = null;
+    skyChecked=new WeakSet();
+    if (skyOwner.background===skyColorObj) skyOwner.background=skyOrigBg;
+    skyOwner=skyOrigBg=skyColorObj=skyColorKey=null;
 }
-
 function skyUpdate(now) {
-
-    const scene = game.scene;
-
-    if (!scene) return;
-
-    if (state.sky === "off") {
-        skyRestore();
-        return;
+    const scene=game.scene;
+    const color=state.sky==="off" ? (state.fogSky && fogObj ? state.fogColor : null)
+        : state.sky==="custom" ? state.skyColor : skyColors[state.sky];
+    if (scene!==skyOwner) skyRestore();
+    if (!scene || !color || game._switchingMap) return skyRestore();
+    if (!skyOwner) {
+        skyColorObj=worldColor(color);
+        if (!skyColorObj) return;
+        skyOwner=scene;
+        skyColorKey=color;
+        skyScanT=-Infinity;
     }
-
-    if (!skyActive) {
-
-        skyActive = true;
-        skyOrigBg = bgChanged && fogObj ? origBg : scene.background;
-        skyScanT = 0;
+    if (color!==skyColorKey) {
+        setColor(skyColorObj,color);
+        skyColorKey=color;
     }
-
-    if (!skyColorObj) {
-
-        const C = findColorCtor();
-
-        skyColorObj = C
-            ? new C(skyHex())
-            : Object.assign(hexToRgb("#" + skyHex().toString(16).padStart(6, "0")), {
-                isColor: true,
-                copy(o) { this.r = o.r; this.g = o.g; this.b = o.b; return this; }
-            });
-
-        skyColorKey = null;
+    if (scene.background!==skyColorObj) {
+        skyOrigBg=scene.background;
+        scene.background=skyColorObj;
     }
-
-    const hex = skyHex();
-
-    if (hex !== skyColorKey) {
-        setColor(skyColorObj, "#" + hex.toString(16).padStart(6, "0"));
-        skyColorKey = hex;
-    }
-
-    if (scene.background !== skyColorObj) scene.background = skyColorObj;
 
     /* look for sky domes every 2s, but only at objects not seen before */
 
@@ -19656,12 +19885,21 @@ function debugSky() {
 
 function renderGuard(err) {
 
+    if (skyOwner && !fogObj) {
+        state.sky="off";
+        skyRestore();
+        reportVisualError("sky",err);
+        save();
+        try { syncMenu(); } catch {}
+        return true;
+    }
     if (fogObj) {
 
         console.error("[PHASE] fog caused a render error and was turned off:", err);
 
         state.fog = false;
         removeFog();
+        skyRestore();
         save();
 
         try { syncMenu(); } catch {}
@@ -19706,59 +19944,49 @@ function newDrop(randomY) {
 }
 
 function drawRain(dt) {
-
-    const count = Math.round(state.rainAmount * 12);
-
-    while (drops.length < count) drops.push(newDrop(true));
-    if (drops.length > count) drops.length = count;
-
-    const wind = state.rainWind;
-    const len = state.rainLen;
-    const w = innerWidth + 300;
-    const h = innerHeight + 40;
-
-    for (let i = 0; i < drops.length; i++) {
-
-        const d = drops[i];
-        const speed = 700 + 900 * d.z;
-
-        d.x += wind * speed * dt;
-        d.y += speed * dt;
-
-        if (d.y > h) {
-            d.x = Math.random() * w - 150;
-            d.y = -40;
+    const rain=state.weatherType==="rain", rising=state.weatherType==="embers";
+    const count=Math.max(0,Math.min(1200,Math.round(state.rainAmount*(rain?12:5))));
+    while (drops.length<count) drops.push(newDrop(true));
+    if (drops.length>count) drops.length=count;
+    const wind=state.rainWind, time=performance.now()*.001;
+    const w=innerWidth+300, h=innerHeight+80;
+    const seconds=dt*state.weatherSpeed/100;
+    for (const d of drops) {
+        const speed=rain ? 700+900*d.z : rising ? 45+110*d.z : 28+80*d.z;
+        const drift=rain ? 0 : Math.sin(time*1.8+d.z*61)*24;
+        d.x+=(wind*speed+drift)*seconds;
+        d.y+=(rising?-1:1)*speed*seconds;
+        if (d.y>h-40 || d.y< -40) {
+            d.x=Math.random()*w-150;
+            d.y=rising ? h-40 : -40;
         }
-
-        if (d.x > innerWidth + 150) d.x -= w;
-        else if (d.x < -150) d.x += w;
+        if (d.x>innerWidth+150) d.x-=w;
+        else if (d.x< -150) d.x+=w;
     }
-
-    for (let pass = 0; pass < 2; pass++) {
-
-        const near = pass === 1;
-
-        ctx.beginPath();
-
-        for (let i = 0; i < drops.length; i++) {
-
-            const d = drops[i];
-
-            if ((d.z >= .5) !== near) continue;
-
-            const l = len * (.5 + d.z);
-
-            ctx.moveTo(d.x, d.y);
-            ctx.lineTo(d.x - wind * l, d.y - l);
+    // Two batched paths, with no per-particle gradients or DOM nodes.
+    ctx.save();
+    try {
+        ctx.fillStyle=ctx.strokeStyle=state.rainColor;
+        for (let pass=0;pass<2;pass++) {
+            const near=pass===1;
+            ctx.beginPath();
+            for (const d of drops) {
+                if ((d.z>=.5)!==near) continue;
+                if (rain) {
+                    const len=state.rainLen*(.5+d.z);
+                    ctx.moveTo(d.x,d.y);
+                    ctx.lineTo(d.x-wind*len,d.y-len);
+                } else {
+                    const r=state.weatherSize*(.35+d.z*.65);
+                    ctx.moveTo(d.x+r,d.y);
+                    ctx.arc(d.x,d.y,r,0,Math.PI*2);
+                }
+            }
+            ctx.globalAlpha=(near?1:.5)*state.weatherOpacity*.01;
+            if (rain) { ctx.lineWidth=near?1.5:1; ctx.stroke(); }
+            else ctx.fill();
         }
-
-        ctx.strokeStyle = near
-            ? "rgba(255,255,255,.4)"
-            : "rgba(255,255,255,.2)";
-
-        ctx.lineWidth = near ? 1.5 : 1;
-        ctx.stroke();
-    }
+    } finally { ctx.restore(); }
 }
 
 /* Movement calculator. A mark stores the original hit and its optional lip.
@@ -21275,7 +21503,7 @@ function drawFovCircle(fovDeg) {
 
     if (fovDeg <= 0 || fovDeg >= 89) return;
 
-    const cam = game?.camera;
+    const cam = overlayCamera();
     const m11 = cam?.projectionMatrix?.elements?.[5] || (1 / Math.tan(((cam?.fov || 60) * Math.PI) / 360));
     const focalLen = (window.innerHeight / 2) * m11;
     const radius = focalLen * Math.tan((fovDeg * Math.PI) / 180);
@@ -21300,14 +21528,38 @@ function drawFovCircle(fovDeg) {
     ctx.restore();
 }
 
+let worldFilter=null;
+function clearWorldFilter() {
+    if (!worldFilter) return;
+    const {node,base,priority,applied}=worldFilter;
+    if (node.style.filter===applied) node.style.setProperty("filter",base,priority);
+    worldFilter=null;
+}
+function updateWorldFilter() {
+    const node=game.renderer?.domElement;
+    if (!state.colorCorrection || !node?.style || game.state!=="playing" || game._switchingMap)
+        return clearWorldFilter();
+    if (node!==worldFilter?.node || node.style.filter!==worldFilter.applied) {
+        clearWorldFilter();
+        worldFilter={node,base:node.style.filter,priority:node.style.getPropertyPriority("filter")};
+    }
+    const f=worldFilter;
+    if (f.b===state.worldBrightness && f.c===state.worldContrast && f.s===state.worldSaturation) return;
+    f.b=state.worldBrightness;
+    f.c=state.worldContrast;
+    f.s=state.worldSaturation;
+    const prefix=f.base && f.base!=="none" ? f.base+" " : "";
+    node.style.setProperty("filter",prefix+"brightness("+f.b+"%) contrast("+f.c+"%) saturate("+f.s+"%)",f.priority);
+    f.applied=node.style.filter;
+}
 function vignetteUpdate() {
-
-    if (state.vignette === lastVig) return;
-
-    lastVig = state.vignette;
-
-    vig.style.opacity = state.vignette;
-    vig.style.display = state.vignette > 0 ? "" : "none";
+    if (lastVig===state.vignette && vig._color===state.vignetteColor && vig._radius===state.vignetteRadius) return;
+    lastVig=state.vignette;
+    vig._color=state.vignetteColor;
+    vig._radius=state.vignetteRadius;
+    vig.style.background="radial-gradient(ellipse at center,transparent "+vig._radius+"%,"+vig._color+" 100%)";
+    vig.style.opacity=lastVig;
+    vig.style.display=lastVig>0 ? "" : "none";
 }
 
 let lastHudBg = -1;
@@ -22358,6 +22610,8 @@ function reportVisualError(feature, error) {
 function loop(now) {
 
     if (destroyed) return;
+    if(thirdRig && (!state.thirdPerson || game.state!=="playing" || thirdRig.scene!==game.scene ||
+        thirdRig.team!==game.player?.team)) thirdClear();
     if (combatLastInput && (game.state!=="playing" || !game.player?.alive || game.weapons!==combatLastManager ||
         game.input!==combatLastInput || nativeCombat())) combatCancel();
     if (state.menu && state.tab==="aim") {try {combatStatus(now);} catch {}}
@@ -22401,6 +22655,10 @@ function loop(now) {
     }
     mrWatch(now);
     watchMatchLoad(now);
+    if (game.state!=="playing" || game._starting || game._switchingMap) {
+        try { removeFog(); skyRestore(); clearWorldFilter(); if (vmOwner) vmRelease(); }
+        catch (e) { reportVisualError("world cleanup",e); }
+    }
     if(game.state!=="playing") { if(psHook) psDetach(); else if(flyKeys.size || flySpaceAt!==-Infinity) flyStop(); }
     if (game._starting && game.state !== "playing") {
         lastTime = now;
@@ -22470,13 +22728,14 @@ function loop(now) {
     try { inputLocksUpdate(); } catch {}
     try { movementUpdate(dt); } catch {}
     try { recorderUpdate(dt); } catch {}
-    try { whiteUpdate(now); } catch {}
+    try { vmMaintenance(now); } catch (e) { reportVisualError("viewmodel cache",e); }
     try { ensureSkinHooks(); } catch {}
     try { skinRoundSyncTick(now); } catch {}
     try { customSkinUpdate(); } catch {}
     try { chamsUpdate(now); } catch {}
-    try { fogUpdate(); } catch {}
-    try { skyUpdate(now); } catch {}
+    try { fogUpdate(); } catch (e) { reportVisualError("fog",e); }
+    try { skyUpdate(now); } catch (e) { reportVisualError("sky",e); }
+    try { updateWorldFilter(); } catch (e) { reportVisualError("color correction",e); }
     try { shakeUpdate(now); } catch {}
     try { drawOverlay(dt); } catch {}
     try { vignetteUpdate(); } catch {}
@@ -22925,6 +23184,7 @@ function destroy() {
 
     try { releaseLegitStrafeKeys(); } catch {}
     try { ebClearPredict(); } catch {}
+    thirdClear();
     try { game.renderer.render = originalRender; } catch {}
     try { game.playerShoot = originalPlayerShoot; } catch {}
     if (onlineProtoRef) {
@@ -22948,7 +23208,8 @@ function destroy() {
             delete bulletPathProtoRef._phasePenHooked;
         } catch {}
     }
-    try { restoreWhite(); } catch {}
+    try { vmRelease(); } catch {}
+    try { clearWorldFilter(); } catch {}
     try { psDetach(); } catch {}
     try { restoreNullStrafeHook(); } catch {}
     if (ljCrouchInjected) {
@@ -23168,12 +23429,12 @@ try {
 requestAnimationFrame(loop);
 
 console.log(
-    "%c[PHASE v4.8.39] LOADED",
+    "%c[PHASE v4.8.41] LOADED",
     "color:#a78bfa;font-weight:bold;font-size:15px"
 );
 
 console.log(
-    "Numpad+ Menu | H Bhop | M Surf | N JumpBug | J EdgeBug | C Silent | U White VM | O Fog | I Rain"
+    "Numpad+ Menu | H Bhop | M Surf | N JumpBug | J EdgeBug | C Silent | U Viewmodel Chams | O Fog | I Weather"
 );
 
 }
