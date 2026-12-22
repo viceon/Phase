@@ -367,7 +367,7 @@ const defaults = {
     // movement & combat audio / fx (botox & botox-cs2 style)
     fxOn: false,
     fxStyle: "shock",
-    fxPack: "arena_switch",
+    fxPack: "skeet.wav",
     fxBhop: true,
     fxSurf: true,
     fxGlide: true,
@@ -393,12 +393,12 @@ const defaults = {
     hitMarkerOutlineColor: "#000000",
 
     hitSound: false,
-    hitSoundType: "arena_switch",
+    hitSoundType: "arena_switch_press_02.wav",
     hitSoundVol: 0.75,
     hitSoundCustomName: "",
 
     killSound: false,
-    killSoundType: "bell",
+    killSoundType: "bell.wav",
     killSoundVol: 0.8,
     killSoundCustomName: "",
 
@@ -4116,7 +4116,6 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
 <label class="sub-row sub-hidden" title="Reverse direction instead of turning when the path is blocked.">Bounce off End Wall <input data-bool="surfBounce" type="checkbox"></label>
 <label class="sub-row sub-hidden">Detection Sound <select data-select="surfSound" style="width:155px">
 <option value="fx">Use Effects</option><option value="off">Off</option>
-<option value="ping">Ping</option><option value="chime">Chime</option><option value="coin">Coin</option><option value="pop">Pop</option>
 </select></label>
 <label class="sub-row sub-hidden">Sound Volume <input data-range="surfVol" type="range" min="0" max="1" step=".05"></label>
 <label title="Glide along vertical walls. Pixel Surf takes priority while both are active.">Wall Glide <input data-bool="wallGlide" type="checkbox"></label>
@@ -4662,6 +4661,7 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
 <label class="sub-row sub-hidden">Rise Speed <input data-range="damageNumbersSpeed" type="range" min="5" max="120" step="5" data-suffix=" px/s"></label>
 </div>
 <div class="card">
+<label>Sound Pack (GitHub) <span class="ctl"><span id="sm-gh-sounds-status" class="note" style="margin:0;">Loading…</span><button class="xbtn" id="sm-gh-sounds-refresh" type="button">Refresh</button></span></label>
 <label>Hit Sound <input data-bool="hitSound" type="checkbox"></label>
 <label class="sub-row sub-hidden">Sound <span class="ctl"><select data-select="hitSoundType" id="sm-hit-sound-type" style="width:140px"></select><button class="xbtn" id="sm-hit-sound-play">Play</button></span></label>
 <label class="sub-row sub-hidden" id="sm-hit-custom-row">Custom File <span class="ctl"><button class="cfg-action-btn" id="sm-hit-custom-btn" type="button">Upload WAV/MP3</button><button class="xbtn" id="sm-hit-custom-clear" type="button">Clear</button></span></label>
@@ -4700,7 +4700,7 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
 <label class="sub-row sub-hidden">On Jump Bug <input data-bool="fxJB" type="checkbox"></label>
 <label class="sub-row sub-hidden">On Edge Bug <input data-bool="fxEB" type="checkbox"></label>
 <label>Trick Sound <input data-bool="fxSound" type="checkbox"></label>
-<label class="sub-row sub-hidden">Tone Profile <span class="ctl"><select id="sm-fx-pack"></select><button class="xbtn" id="sm-fx-play" type="button">Play</button></span></label>
+<label class="sub-row sub-hidden">Sound <span class="ctl"><select id="sm-fx-pack" style="width:140px"></select><button class="xbtn" id="sm-fx-play" type="button">Play</button></span></label>
 <label class="sub-row sub-hidden" id="sm-fx-custom-row">Custom File <span class="ctl"><button class="cfg-action-btn" id="sm-fx-custom-btn" type="button">Upload WAV/MP3</button><button class="xbtn" id="sm-fx-custom-clear" type="button">Clear</button></span></label>
 <label class="sub-row sub-hidden">Trick Volume <input data-range="fxVol" type="range" min=".02" max="1.5" step=".02"></label>
 </div>
@@ -5904,7 +5904,7 @@ try { initConfigTabEvents(); } catch (e) { console.warn("[PHASE CONFIG] init err
     }
     setRowVisible("[data-bool=surfDuck]",glideActive);
     setRowVisible("[data-select=surfSound]",surfActive);
-    setRowVisible("[data-range=surfVol]",surfActive && !["fx","off"].includes(state.surfSound));
+    setRowVisible("[data-range=surfVol]",surfActive && state.surfSound==="fx");
 
     const ebActive = !!state.edgeBug || !!state.binds?.edgeBug || state.bindModes?.edgeBug === "always";
     setRowVisible("[data-select=edgeBugMode]", ebActive);
@@ -19704,41 +19704,107 @@ function fillSelect(el, entries, cur) {
     }
 }
 
-const BOTOX_SND_NAMES = {
-    arena_switch: "Arena Switch",
-    button: "Button",
-    money: "Money",
-    beep: "Beep",
-    bell: "Bell",
-    blip: "Blip",
-    power_switch: "Power Switch",
-    skeet: "Skeet",
-    custom: "Custom File"
-};
-
-const SND_NAMES = {
-    ...BOTOX_SND_NAMES,
-    chime: "Crystal Chime",
-    laser: "Laser Zap",
-    bass: "Bass Drop",
-    whoosh: "Whoosh",
-    coin: "Coin Ding",
-    glitch: "Glitch Burst",
-    ping: "Sonar Ping",
-    impact: "Impact (layered)",
-    pop: "Pop (classic)",
-    random: "Random"
-};
+const GH_HITSOUNDS_API = "https://api.github.com/repos/viceon/Phase/contents/hitsounds?ref=main";
+const GH_HITSOUNDS_RAW = "https://raw.githubusercontent.com/viceon/Phase/main/hitsounds/";
+const GH_HITSOUNDS_CACHE_KEY = "phase_gh_hitsounds_index_v1";
+const GH_AUDIO_EXT_RE = /\.(wav|mp3|ogg|m4a)$/i;
+const GH_INDEX_TTL_MS = 15 * 60 * 1000;
 
 const fxStyleEl = menu.querySelector("#sm-fx-style");
 const fxPackEl = menu.querySelector("#sm-fx-pack");
 const hitSoundTypeEl = menu.querySelector("#sm-hit-sound-type");
 const killSoundTypeEl = menu.querySelector("#sm-kill-sound-type");
+const ghSoundsStatusEl = menu.querySelector("#sm-gh-sounds-status");
+const ghSoundsRefreshEl = menu.querySelector("#sm-gh-sounds-refresh");
+
+let ghSoundFiles = [];
+const ghAudioCache = new Map();
+const ghAudioPending = new Map();
+
+function formatGhSoundLabel(filename) {
+    return String(filename || "").replace(GH_AUDIO_EXT_RE, "").replace(/_/g, " ");
+}
+
+function getSoundOptionEntries() {
+    const entries = ghSoundFiles.map(name => [name, formatGhSoundLabel(name)]);
+    entries.push(["custom", "Custom File"]);
+    return entries;
+}
+
+function resolveValidSoundKey(val, fallback) {
+    if (val === "custom") return "custom";
+    if (ghSoundFiles.includes(val)) return val;
+    if (GH_AUDIO_EXT_RE.test(String(val || "")) && !ghSoundFiles.length) return val;
+    if (ghSoundFiles.includes(fallback)) return fallback;
+    return ghSoundFiles[0] || fallback || "custom";
+}
+
+function populateSoundSelects() {
+    const entries = getSoundOptionEntries();
+    if (entries.length === 1) {
+        for (const k of new Set([state.fxPack, state.hitSoundType, state.killSoundType])) {
+            if (k && k !== "custom" && GH_AUDIO_EXT_RE.test(k)) entries.unshift([k, formatGhSoundLabel(k)]);
+        }
+    }
+    state.fxPack = resolveValidSoundKey(state.fxPack, defaults.fxPack);
+    state.hitSoundType = resolveValidSoundKey(state.hitSoundType, defaults.hitSoundType);
+    state.killSoundType = resolveValidSoundKey(state.killSoundType, defaults.killSoundType);
+    if (fxPackEl) fillSelect(fxPackEl, entries, state.fxPack);
+    if (hitSoundTypeEl) fillSelect(hitSoundTypeEl, entries, state.hitSoundType);
+    if (killSoundTypeEl) fillSelect(killSoundTypeEl, entries, state.killSoundType);
+    for (const el of [fxPackEl, hitSoundTypeEl, killSoundTypeEl].filter(Boolean)) {
+        const inst = typeof allGlassSelects !== "undefined" ? allGlassSelects.get(el) : null;
+        inst?.renderOptions?.();
+        inst?.syncLabel?.();
+    }
+    syncFx();
+}
+
+function readCachedGhSoundIndex() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(GH_HITSOUNDS_CACHE_KEY) || "null");
+        if (raw && Array.isArray(raw.files) && raw.files.length) return raw;
+    } catch {}
+    return null;
+}
+
+async function loadGithubHitsounds(force = false) {
+    const cached = readCachedGhSoundIndex();
+    if (cached && !ghSoundFiles.length) {
+        ghSoundFiles = cached.files.filter(n => typeof n === "string" && GH_AUDIO_EXT_RE.test(n));
+        populateSoundSelects();
+        if (ghSoundsStatusEl) ghSoundsStatusEl.textContent = ghSoundFiles.length + " cached";
+    }
+    if (!force && cached && Date.now() - (cached.at || 0) < GH_INDEX_TTL_MS && ghSoundFiles.length) return ghSoundFiles;
+    if (ghSoundsStatusEl) ghSoundsStatusEl.textContent = "Fetching…";
+    try {
+        const res = await fetch(GH_HITSOUNDS_API);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const list = await res.json();
+        if (!Array.isArray(list)) throw new Error("Invalid response");
+        const files = list
+            .filter(item => item && item.type === "file" && typeof item.name === "string" && GH_AUDIO_EXT_RE.test(item.name))
+            .map(item => item.name)
+            .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+        ghSoundFiles = files;
+        try { localStorage.setItem(GH_HITSOUNDS_CACHE_KEY, JSON.stringify({ at: Date.now(), files })); } catch {}
+        if (ghSoundsStatusEl) ghSoundsStatusEl.textContent = files.length + " sounds";
+        populateSoundSelects();
+        if (typeof syncMenu === "function") syncMenu();
+    } catch (err) {
+        if (ghSoundsStatusEl) ghSoundsStatusEl.textContent = ghSoundFiles.length ? ghSoundFiles.length + " cached" : "Unavailable";
+        console.warn("[PHASE] Failed to fetch hitsounds from GitHub:", err);
+    }
+    return ghSoundFiles;
+}
 
 fillSelect(fxStyleEl, Object.entries(FX_STYLES), state.fxStyle);
-fillSelect(fxPackEl, Object.entries(SND_NAMES), state.fxPack);
-if (hitSoundTypeEl) fillSelect(hitSoundTypeEl, Object.entries(BOTOX_SND_NAMES), state.hitSoundType);
-if (killSoundTypeEl) fillSelect(killSoundTypeEl, Object.entries(BOTOX_SND_NAMES), state.killSoundType);
+populateSoundSelects();
+ghSoundsRefreshEl?.addEventListener("click", () => {
+    ghAudioCache.clear();
+    loadGithubHitsounds(true);
+});
+loadGithubHitsounds(false);
 
 function syncFx() {
     if (fxStyleEl) fxStyleEl.value = state.fxStyle;
@@ -19765,7 +19831,8 @@ fxStyleEl.addEventListener("change", () => {
 fxPackEl.addEventListener("change", () => {
     state.fxPack = fxPackEl.value;
     save();
-    fxBeep("TEST");
+    syncMenu();
+    playCustomOrPresetSound("fx", state.fxPack, state.fxVol);
 });
 
 if (hitSoundTypeEl) hitSoundTypeEl.addEventListener("change", () => {
@@ -19873,224 +19940,72 @@ function getAudio() {
     return audio;
 }
 
-/* each pack gets the helper kit h: tone / noise / sweep + pitch multiplier m for the movement */
+function playDecodedBuffer(buf, volume) {
+    if (!buf) return;
+    try {
+        const A = getAudio();
+        const src = A.createBufferSource();
+        const g = A.createGain();
+        src.buffer = buf;
+        g.gain.value = Math.max(.001, Math.min(2, Number(volume) || 0.5));
+        src.connect(g);
+        g.connect(A.destination);
+        src.start(0);
+    } catch {}
+}
 
-const SND = {
-    // Botox / Botox-CS2 built-in sound emulations (trick_sound.cpp)
-    arena_switch(h) {
-        h.noise(.014, .42, 2200);
-        h.tone("triangle", 1900 * h.m, 640 * h.m, .048, .55);
-        h.tone("sine", 340 * h.m, 140 * h.m, .055, .35);
-    },
-    button(h) {
-        h.noise(.01, .28, 3200);
-        h.tone("square", 1250 * h.m, 780 * h.m, .035, .28);
-        h.tone("sine", 620 * h.m, 410 * h.m, .045, .35);
-    },
-    money(h) {
-        h.tone("sine", 1318 * h.m, 1318 * h.m, .07, .45);
-        h.tone("sine", 2637 * h.m, 2632 * h.m, .22, .4, .055);
-        h.tone("triangle", 3951 * h.m, 3940 * h.m, .16, .18, .055);
-    },
-    beep(h) {
-        h.tone("sine", 1760 * h.m, 1760 * h.m, .075, .5);
-    },
-    bell(h) {
-        [1046, 2093, 2794].forEach((f, i) =>
-            h.tone("sine", f * h.m, f * h.m * .997, .42 - i * .09, [.52, .28, .14][i]));
-    },
-    blip(h) {
-        h.tone("sine", 1680 * h.m, 2480 * h.m, .065, .48);
-        h.tone("triangle", 840 * h.m, 1240 * h.m, .055, .2);
-    },
-    power_switch(h) {
-        h.noise(.018, .48, 1600);
-        h.tone("sawtooth", 540 * h.m, 210 * h.m, .045, .32);
-        h.tone("sine", 1220 * h.m, 1640 * h.m, .055, .4, .016);
-    },
-    skeet(h) {
-        h.noise(.012, .55, 2800);
-        h.tone("triangle", 2200 * h.m, 1100 * h.m, .036, .62);
-    },
-
-    chime(h) {
-        [880, 1320, 1760, 2640].forEach((f, i) =>
-            h.tone("sine", f * h.m, f * h.m * .996, .95 - i * .15, [.5, .3, .18, .1][i], i * .012));
-    },
-
-    laser(h) {
-        h.tone("sawtooth", 2400 * h.m, 180 * h.m, .22, .32);
-        h.tone("square", 1200 * h.m, 90 * h.m, .22, .12);
-        h.noise(.03, .2, 6000);
-    },
-
-    bass(h) {
-        h.tone("sine", 200 * h.m, 36, .5, 1);
-        h.tone("triangle", 100 * h.m, 32, .5, .5);
-        h.noise(.05, .25, 1200);
-    },
-
-    whoosh(h) {
-        const down = h.type === "EB";
-        h.sweep(.4, .55, down ? 5000 : 300, down ? 300 : 5000, 1.2);
-    },
-
-    coin(h) {
-        h.tone("square", 988 * h.m, 988 * h.m, .07, .22);
-        h.tone("square", 1319 * h.m, 1319 * h.m, .25, .22, .07);
-    },
-
-    glitch(h) {
-        for (let i = 0; i < 7; i++)
-            h.tone(i % 2 ? "square" : "sawtooth",
-                (200 + Math.random() * 1600) * h.m, (100 + Math.random() * 800) * h.m,
-                .035, .22, i * .03);
-        h.noise(.12, .18, 2500);
-    },
-
-    ping(h) {
-        h.tone("sine", 1500 * h.m, 1490 * h.m, .8, .6);
-        h.tone("sine", 3000 * h.m, 2980 * h.m, .4, .15);
-    },
-
-    impact(h) {
-        switch (h.type) {
-            case "BHOP": h.tone("sine", 140, 60, .12, .9); h.noise(.05, .25, 3000); h.tone("triangle", 600, 900, .08, .25, .02); break;
-            case "WG": case "PS":   h.tone("sawtooth", 200, 480, .35, .18); h.noise(.3, .15, 5000); break;
-            case "JB":   h.tone("sine", 90, 40, .25, 1); h.tone("square", 500, 1400, .12, .2, .01); h.noise(.08, .3, 2000); break;
-            case "EB":   h.tone("sine", 70, 35, .3, 1); h.noise(.15, .4, 800); h.tone("triangle", 1200, 300, .2, .2); break;
-            default:     h.tone("sine", 500, 900, .12, .6); h.tone("triangle", 1000, 1500, .1, .3, .05);
-        }
-    },
-
-    pop(h) {
-        h.tone("sine", 600 * h.m, 180 * h.m, .08, .8);
-    }
-};
-
-const SND_KEYS = Object.keys(SND);
+function fetchGithubSoundBuffer(filename) {
+    if (!filename || filename === "custom") return Promise.resolve(null);
+    if (ghAudioCache.has(filename)) return Promise.resolve(ghAudioCache.get(filename));
+    if (ghAudioPending.has(filename)) return ghAudioPending.get(filename);
+    const url = GH_HITSOUNDS_RAW + encodeURIComponent(filename);
+    const p = fetch(url)
+        .then(res => {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.arrayBuffer();
+        })
+        .then(arr => getAudio().decodeAudioData(arr))
+        .then(buf => {
+            ghAudioCache.set(filename, buf);
+            return buf;
+        })
+        .catch(err => {
+            console.warn("[PHASE] Failed to load sound:", filename, err);
+            return null;
+        })
+        .finally(() => ghAudioPending.delete(filename));
+    ghAudioPending.set(filename, p);
+    return p;
+}
 
 function playDecodedCustomSlot(slot, volume) {
     const cached = customAudioBufferCache.get(slot);
     if (cached) {
-        try {
-            const A = getAudio();
-            const src = A.createBufferSource();
-            const g = A.createGain();
-            src.buffer = cached;
-            g.gain.value = Math.max(.001, Math.min(2, volume));
-            src.connect(g);
-            g.connect(A.destination);
-            src.start(0);
-            return true;
-        } catch {}
+        playDecodedBuffer(cached, volume);
+        return true;
     }
-    decodeCustomAudioSlot(slot).then(buf => {
-        if (!buf) return;
-        try {
-            const A = getAudio();
-            const src = A.createBufferSource();
-            const g = A.createGain();
-            src.buffer = buf;
-            g.gain.value = Math.max(.001, Math.min(2, volume));
-            src.connect(g);
-            g.connect(A.destination);
-            src.start(0);
-        } catch {}
-    });
+    decodeCustomAudioSlot(slot).then(buf => playDecodedBuffer(buf, volume));
     return false;
 }
 
-function playCustomOrPresetSound(slot, packName, volume, eventType = "TEST") {
+function playCustomOrPresetSound(slot, packName, volume) {
     if (packName === "custom") {
         if (customAudioBufferCache.has(slot) || localStorage.getItem(CUSTOM_SND_PREFIX + slot)) {
             playDecodedCustomSlot(slot, volume);
-            return;
         }
-        packName = "arena_switch";
+        return;
     }
-    fxBeep(eventType, packName, volume);
+    const file = resolveValidSoundKey(packName, slot === "hit" ? defaults.hitSoundType : slot === "kill" ? defaults.killSoundType : defaults.fxPack);
+    if (!file || file === "custom") return;
+    if (ghAudioCache.has(file)) {
+        playDecodedBuffer(ghAudioCache.get(file), volume);
+    } else {
+        fetchGithubSoundBuffer(file).then(buf => playDecodedBuffer(buf, volume));
+    }
 }
 
-function fxBeep(type, packOverride, volume=state.fxVol) {
-
-    try {
-
-        let pack = packOverride || state.fxPack;
-        if (pack === "custom" && !packOverride) {
-            if (localStorage.getItem(CUSTOM_SND_PREFIX + "fx")) {
-                playDecodedCustomSlot("fx", volume);
-                return;
-            }
-            pack = "arena_switch";
-        }
-
-        const A = getAudio();
-        const t0 = A.currentTime;
-        const master = A.createGain();
-
-        master.gain.value = Math.max(.001, Math.min(2, volume));
-        master.connect(A.destination);
-
-        const tone = (wave, f0, f1, dur, gain, delay = 0) => {
-            const o = A.createOscillator();
-            const g = A.createGain();
-            o.type = wave;
-            o.frequency.setValueAtTime(f0, t0 + delay);
-            o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + delay + dur);
-            g.gain.setValueAtTime(gain, t0 + delay);
-            g.gain.exponentialRampToValueAtTime(.001, t0 + delay + dur);
-            o.connect(g);
-            g.connect(master);
-            o.start(t0 + delay);
-            o.stop(t0 + delay + dur + .02);
-        };
-
-        const noiseBuf = dur => {
-            const len = Math.floor(A.sampleRate * dur);
-            const buf = A.createBuffer(1, len, A.sampleRate);
-            const d = buf.getChannelData(0);
-            for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-            const s = A.createBufferSource();
-            s.buffer = buf;
-            return s;
-        };
-
-        const noise = (dur, gain, hp, delay = 0) => {
-            const s = noiseBuf(dur);
-            const f = A.createBiquadFilter();
-            f.type = "highpass";
-            f.frequency.value = hp;
-            const g = A.createGain();
-            g.gain.value = gain;
-            s.connect(f);
-            f.connect(g);
-            g.connect(master);
-            s.start(t0 + delay);
-        };
-
-        const sweep = (dur, gain, f0, f1, q = 2, delay = 0) => {
-            const s = noiseBuf(dur);
-            const f = A.createBiquadFilter();
-            f.type = "bandpass";
-            f.Q.value = q;
-            f.frequency.setValueAtTime(f0, t0 + delay);
-            f.frequency.exponentialRampToValueAtTime(f1, t0 + delay + dur);
-            const g = A.createGain();
-            g.gain.value = gain;
-            s.connect(f);
-            f.connect(g);
-            g.connect(master);
-            s.start(t0 + delay);
-        };
-
-        if (pack === "random") pack = SND_KEYS[(Math.random() * SND_KEYS.length) | 0];
-
-        const m = ({ BHOP: 1, PS: .8, WG: .9, JB: 1.3, EB: .65 })[type] || 1;
-
-        (SND[pack] || SND.arena_switch)({ tone, noise, sweep, m, type });
-
-    } catch {}
+function fxBeep(type, packOverride, volume = state.fxVol) {
+    playCustomOrPresetSound("fx", packOverride || state.fxPack, volume);
 }
 
 /* screen shake (CSS transform on the game canvas) */
@@ -20189,9 +20104,8 @@ function triggerFx(type, force) {
         const typeOk = (type !== "BHOP" || state.fxBhop) && (type !== "PS" || state.fxSurf) &&
             (type !== "WG" || state.fxGlide) && (type !== "JB" || state.fxJB) && (type !== "EB" || state.fxEB);
         if (!typeOk) return;
-        if (type==="PS" && !["fx","off"].includes(state.surfSound) && state.surfVol>0)
-            fxBeep("PS",state.surfSound,state.surfVol);
-        else if (state.fxSound && (type!=="PS" || state.surfSound==="fx")) fxBeep(type);
+        if (state.fxSound && (type !== "PS" || state.surfSound === "fx"))
+            fxBeep(type, state.fxPack, type === "PS" ? state.surfVol : state.fxVol);
         if (!state.fxOn) return;
     } else {
         fxLast[type] = now;
