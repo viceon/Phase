@@ -317,6 +317,7 @@ const defaults = {
     skipReload: false,
     noFreezeTime: false,
     forceSpectating: false,
+    plantEverywhere: false,
     wallPenetration: false,
     multiBullet: false,
     multiBulletCount: 3,
@@ -352,17 +353,145 @@ const defaults = {
     includeCS2: true,
     skinInv: { items: [], equipped: {} },
     glassBlur: false,
+    lightMode: false,
+    menuAccent: "#0a84ff",
 
-    // esp / wallhack
+    // visuals / esp / chams / glow / world / sound
     esp: false,
     espLeak: false,
+    espTargetEnemies: true,
+    espTargetTeammates: false,
+    espTargetLocal: false,
+    espVisCheck: "all", // "all" | "visible" | "occluded"
+    espMaxDist: 0, // meters, 0 = unlimited
+    espDormant: true,
+    espDormantTime: 2.5, // seconds (0.5 - 5.0)
+
+    // 1. Players (2D/3D Overlays)
     espBox: true,
-    espTracer: false,
-    espHealth: true,
-    espName: true,
+    espBoxStyle: "full", // "full" | "corner" | "box3d"
+    espBoxFill: false,
+    espBoxFillAlpha: 18,
+    espBoxOutline: true,
+    espBoxThick: 1.5,
+    espCornerLen: 25,
     espColor: "#ffffff",
+    espOccludedColor: "#ff453a",
+
+    espSkeleton: false,
+    espSkelMode: "full", // "full" | "upper" | "head"
+    espSkelThick: 1.5,
+    espSkelMatchBox: true,
+    espSkelColor: "#ffffff",
+    espSkelOccColor: "#ff9f0a",
+
+    espHealth: true,
+    espHpPos: "left", // "left" | "right" | "top" | "bottom"
+    espHpColorMode: "dynamic", // "static" | "dynamic"
+    espHpColor: "#30d158",
+    espHpText: "low", // "always" | "low" | "off"
+    espArmor: false,
+    espArmorPos: "nested", // "nested" | "opposite"
+    espArmorColor: "#0a84ff",
+
+    espName: true,
+    espNamePos: "top", // "top" | "bottom"
+    espNameColor: "#ffffff",
+    espNameMaxLen: 16,
+    espWeapon: false,
+    espWeaponMode: "text", // "text" | "icon" | "both"
+    espWeaponPos: "bottom", // "bottom" | "top"
+    espAmmo: false,
+    espAmmoColor: "#64d2ff",
+    espAmmoLowColor: "#ff453a",
+    espFlags: false,
+    espFlagScoped: true,
+    espFlagReloading: true,
+    espFlagFlashed: true,
+    espFlagKit: true,
+    espFlagMoney: true,
+
+    espTracer: false,
+    espSnapOrigin: "bottom", // "bottom" | "top" | "crosshair"
+    espSnapTarget: "feet", // "feet" | "chest" | "head"
+    espSnapThick: 1.2,
+    espSnapAlpha: 75,
+    espSnapColor: "#ffffff",
+    espSnapOccColor: "#ff453a",
+
+    espOffscreen: false,
+    espOffRadius: 160,
+    espOffSize: 12,
+    espOffStyle: "triangle", // "triangle" | "chevron"
+    espOffPulse: true,
+    espOffColorMode: "static", // "static" | "distance"
+    espOffColor: "#ff453a",
+
+    // 2. Chams & Ragdoll Chams
     chams: false,
+    chamsMaterial: "flat", // "flat" | "textured" | "wireframe" | "metallic" | "glass"
+    chamsVisOnly: false,
     chamsColor: "#ff1744",
+    chamsOpacity: 100,
+    chamsOccColor: "#ff9f0a",
+    chamsOccOpacity: 65,
+    chamsOverlay: "none", // "none" | "wireframe" | "glow"
+    chamsOverlayColor: "#ffffff",
+    chamsTargetEnemies: true,
+    chamsTargetTeammates: false,
+    chamsTargetArms: false,
+    chamsTargetDrops: false,
+
+    ragdollChams: false,
+    ragdollChamsMaterial: "flat",
+    ragdollChamsVisOnly: false,
+    ragdollChamsColor: "#ff9f0a",
+    ragdollChamsOpacity: 85,
+    ragdollChamsOccColor: "#8e8e93",
+    ragdollChamsOccOpacity: 55,
+    ragdollChamsOverlay: "none",
+    ragdollChamsOverlayColor: "#ffffff",
+    ragdollChamsTargetEnemies: true,
+    ragdollChamsTargetTeammates: false,
+
+    // 3. World & Objects
+    espDrops: false,
+    dropFilterPrimary: true,
+    dropFilterSecondary: true,
+    dropFilterGrenades: true,
+    dropFilterKit: true,
+    dropShowName: true,
+    dropShowIcon: true,
+    dropShowBox: false,
+    dropShowAmmo: true,
+    dropMaxDist: 45,
+    dropColorMode: "category", // "category" | "single"
+    dropColor: "#ffffff",
+    dropColorPrimary: "#ffd60a",
+    dropColorSecondary: "#64d2ff",
+    dropColorGrenades: "#30d158",
+    dropColorKit: "#0a84ff",
+
+    espBomb: false,
+    bombShowCarrier: true,
+    bombShowWorld: true,
+    bombShowTimer: true,
+    bombShowFeasibility: true,
+    bombShowDmgWarn: true,
+
+    // 4. Sound & Indicators
+    espSound: false,
+    sndFootsteps: true,
+    sndGunshots: true,
+    sndReloads: true,
+    sndThrows: true,
+    sndStyle: "ring", // "ring" | "ping" | "radar"
+    sndRingSize: 0.9,
+    sndDuration: 1.2,
+    sndColorFootstep: "#ffffff",
+    sndColorGunshot: "#ff453a",
+    sndColorReload: "#ffd60a",
+    sndColorThrow: "#64d2ff",
 
     // movement & combat audio / fx (botox & botox-cs2 style)
     fxOn: false,
@@ -406,14 +535,6 @@ const defaults = {
     damageNumbersColor: "#ffffff",
     damageNumbersDuration: 1.1,
     damageNumbersSpeed: 40,
-
-    healthshotEffect: false,
-    healthshotOnKill: true,
-    healthshotOnEB: true,
-    healthshotOnPS: false,
-    healthshotOnJB: false,
-    healthshotDuration: 0.9,
-    healthshotColor: "#00d4ff",
 
     killEffects: false,
     killEffectStyle: "soul",
@@ -618,6 +739,10 @@ const defaults = {
         rain: null,
         esp: null,
         chams: null,
+        ragdollChams: null,
+        espDrops: null,
+        espBomb: null,
+        espSound: null,
         fxCycle: null,
         calcAdd: null, calcSolve: null, calcUndo: null, calcClear: null,
         recToggleRecord: null,
@@ -629,6 +754,7 @@ const defaults = {
         skipReload: null,
         noFreezeTime: null,
         forceSpectating: null,
+        plantEverywhere: null,
         wallPenetration: null,
         multiBullet: null,
         customFireRate: null
@@ -674,7 +800,11 @@ const bindNames = {
     rain: "Weather",
     nightMode:"Night Mode",
     esp: "ESP",
-    chams: "Wallhack (chams)",
+    chams: "Chams",
+    ragdollChams: "Ragdoll Chams",
+    espDrops: "Dropped Weapons ESP",
+    espBomb: "Bomb ESP",
+    espSound: "Sound ESP",
     fxCycle: "Cycle Effect",
     calcAdd:"Mark Point", calcSolve:"Calculate Route", calcUndo:"Remove Last Point", calcClear:"Clear Route",
     recToggleRecord: "Record / Stop",
@@ -686,6 +816,7 @@ const bindNames = {
     skipReload: "Skip Reload",
     noFreezeTime: "No Freeze-Time",
     forceSpectating: "Force Spectating",
+    plantEverywhere: "Plant Everywhere",
     wallPenetration: "Wall Penetration",
     multiBullet: "Multi-Bullet",
     customFireRate: "Custom Fire Rate"
@@ -768,7 +899,7 @@ document.head.appendChild(fontLink);
 const style = document.createElement("style");
 
 style.textContent = `
-#sm-layout-bar, #sm-menu, #sm-mini, #sm-hud, #sm-keybinds, #sm-rec-hud, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover, .glass-select-popover {
+#sm-layout-bar, #sm-menu, #sm-mini, #sm-hud, #sm-keybinds, #sm-rec-hud, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover, #sm-esp-popover, .glass-select-popover {
     --sys-glass: rgba(24, 24, 28, 0.76);
     --sys-sidebar: rgba(14, 14, 18, 0.48);
     --sys-platter: rgba(255, 255, 255, 0.055);
@@ -783,6 +914,7 @@ style.textContent = `
     --label-tertiary: rgba(235, 235, 245, 0.38);
 
     --apple-blue: #0A84FF;
+    --menu-accent: #0A84FF;
     --apple-green: #30D158;
     --apple-red: #FF453A;
     --apple-orange: #FF9F0A;
@@ -799,7 +931,7 @@ style.textContent = `
     box-sizing: border-box;
 }
 
-#sm-menu *, #sm-mini *, #sm-hud *, #sm-keybinds *, #sm-cp-popover *, #sm-bind-popover *, #sm-keys-popover *, #sm-motion-popover *, .glass-select-popover * {
+#sm-menu *, #sm-mini *, #sm-hud *, #sm-keybinds *, #sm-cp-popover *, #sm-bind-popover *, #sm-keys-popover *, #sm-motion-popover *, #sm-esp-popover *, .glass-select-popover * {
     box-sizing: border-box;
 }
 
@@ -1180,9 +1312,9 @@ button.danger:hover, .xbtn.danger:hover {
 }
 .creator-slider-badge {
     font: 600 11px var(--mono);
-    color: var(--apple-blue);
-    background: rgba(10, 132, 255, 0.15);
-    border: 0.5px solid rgba(10, 132, 255, 0.3);
+    color: color-mix(in srgb, var(--menu-accent, #0A84FF) 62%, #fff 38%);
+    background: color-mix(in srgb, var(--menu-accent, #0A84FF) 16%, transparent);
+    border: 0.5px solid color-mix(in srgb, var(--menu-accent, #0A84FF) 36%, transparent);
     padding: 1px 6px;
     border-radius: 5px;
 }
@@ -1196,7 +1328,7 @@ button.danger:hover, .xbtn.danger:hover {
     outline: none;
     cursor: pointer;
     background:
-        linear-gradient(90deg, #0A84FF 0%, #5E5CE6 100%) no-repeat 0 0 / var(--p, 35%) 100%,
+        linear-gradient(90deg, var(--menu-accent, #0A84FF) 0%, color-mix(in srgb, var(--menu-accent, #0A84FF) 72%, #fff 28%) 100%) no-repeat 0 0 / var(--p, 35%) 100%,
         rgba(120, 120, 128, 0.32);
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
     transition: background 0.15s ease;
@@ -1240,31 +1372,62 @@ button.danger:hover, .xbtn.danger:hover {
     color: #ffffff;
 }
 .creator-footer .btn-save {
-    background: linear-gradient(180deg, #0A84FF 0%, #0066CC 100%);
-    border: 0.5px solid rgba(255, 255, 255, 0.3);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--menu-accent, #0A84FF) 82%, #fff 18%) 0%, var(--menu-accent, #0A84FF) 100%);
+    border: 0.5px solid rgba(255, 255, 255, 0.28);
     color: #ffffff;
     border-radius: 9px;
     padding: 7px 18px;
     font: 600 12px var(--sans);
     cursor: pointer;
-    box-shadow: 0 3px 10px rgba(10, 132, 255, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--menu-accent, #0A84FF) 35%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.28);
     transition: all 0.16s ease;
 }
 .creator-footer .btn-save:hover {
-    box-shadow: 0 4px 14px rgba(10, 132, 255, 0.5);
+    box-shadow: 0 3px 12px color-mix(in srgb, var(--menu-accent, #0A84FF) 48%, transparent);
     transform: translateY(-1px);
 }
 .creator-footer .btn-save:active {
     transform: translateY(0);
 }
 
-/* ---------- Config Tab macOS Sequoia / visionOS Liquid Glass Styles ---------- */
-.cfg-active-card {
-    background: linear-gradient(135deg, rgba(255, 159, 10, 0.08) 0%, rgba(255, 255, 255, 0.04) 100%) !important;
-    border: 0.5px solid rgba(255, 159, 10, 0.28) !important;
-    border-radius: 14px;
-    padding: 13px 16px !important;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+/* ---------- Config Tab Styles ---------- */
+.cfg-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 0;
+    border-bottom: 0.5px solid var(--sys-hairline);
+}
+.cfg-active-info {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+.cfg-meta {
+    font: 500 11px var(--sans);
+    color: var(--label-tertiary);
+}
+#sm-cfg-active-name {
+    font: 600 13.5px var(--sans);
+    color: var(--label-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cfg-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+}
+.cfg-create-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0 8px;
 }
 .cfg-search-box {
     position: relative;
@@ -1274,35 +1437,34 @@ button.danger:hover, .xbtn.danger:hover {
 }
 .cfg-search-icon {
     position: absolute;
-    left: 11px;
-    width: 14px;
-    height: 14px;
+    left: 10px;
+    width: 13px;
+    height: 13px;
     stroke: var(--label-tertiary);
     fill: none;
-    stroke-width: 2.2;
+    stroke-width: 2;
     stroke-linecap: round;
     pointer-events: none;
-    transition: stroke 0.18s ease;
+    transition: stroke 0.16s ease;
 }
 .cfg-search-input {
     width: 100%;
-    background: rgba(0, 0, 0, 0.35) !important;
-    border: 0.5px solid rgba(255, 255, 255, 0.14) !important;
-    border-radius: 10px !important;
-    padding: 8px 30px 8px 32px !important;
-    font: 500 12.5px var(--sans) !important;
+    background: var(--sys-well) !important;
+    border: 0.5px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 8px !important;
+    padding: 7px 26px 7px 30px !important;
+    font: 500 12px var(--sans) !important;
     color: var(--label-primary) !important;
     outline: none !important;
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.32) !important;
-    transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1) !important;
+    box-shadow: none !important;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease !important;
 }
 .cfg-search-input:focus {
-    background: rgba(0, 0, 0, 0.48) !important;
-    border-color: var(--apple-blue) !important;
-    box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.3), inset 0 1px 2px rgba(0, 0, 0, 0.4) !important;
+    border-color: var(--menu-accent, #0A84FF) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--menu-accent, #0A84FF) 26%, transparent) !important;
 }
 .cfg-search-input:focus + .cfg-search-icon {
-    stroke: var(--apple-blue);
+    stroke: var(--menu-accent, #0A84FF);
 }
 .cfg-search-input::placeholder {
     color: var(--label-tertiary);
@@ -1310,108 +1472,156 @@ button.danger:hover, .xbtn.danger:hover {
 .cfg-clear-btn {
     display: none;
     position: absolute;
-    right: 9px;
+    right: 7px;
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.12);
     color: var(--label-secondary);
     font-size: 11px;
     cursor: pointer;
     text-align: center;
     line-height: 16px;
     user-select: none;
-    transition: all 0.14s ease;
+    transition: background 0.14s ease, color 0.14s ease;
 }
 .cfg-clear-btn:hover {
-    background: rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.22);
     color: #fff;
 }
+.cfg-list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 38px;
+    padding: 4px 0 6px;
+    border-bottom: 0.5px solid var(--sys-hairline);
+    font: 600 12px var(--sans);
+    color: var(--label-secondary);
+}
+.cfg-count {
+    font-weight: 500;
+    color: var(--label-tertiary);
+}
 .cfg-action-btn {
-    border-radius: 9px !important;
-    padding: 6px 12px !important;
-    font: 600 11.5px var(--sans) !important;
+    border-radius: 8px !important;
+    padding: 5px 11px !important;
+    font: 550 11.5px var(--sans) !important;
     cursor: pointer;
-    transition: all 0.18s cubic-bezier(0.25, 1, 0.5, 1);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25), inset 0 0.5px 0 rgba(255, 255, 255, 0.2);
+    box-shadow: none !important;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
 .cfg-action-btn:hover {
-    transform: translateY(-1px);
+    transform: none;
 }
 .cfg-action-btn:active {
-    transform: translateY(0) scale(0.98);
+    transform: scale(0.97);
 }
 .cfg-btn-primary {
-    background: linear-gradient(180deg, #0A84FF 0%, #0066CC 100%) !important;
-    border: 0.5px solid rgba(255, 255, 255, 0.3) !important;
+    background: var(--menu-accent, #0A84FF) !important;
+    border: 0.5px solid color-mix(in srgb, var(--menu-accent, #0A84FF) 65%, #fff 35%) !important;
     color: #ffffff !important;
-    box-shadow: 0 3px 10px rgba(10, 132, 255, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+    box-shadow: none !important;
 }
 .cfg-btn-primary:hover {
-    box-shadow: 0 4px 14px rgba(10, 132, 255, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+    background: color-mix(in srgb, var(--menu-accent, #0A84FF) 86%, #fff 14%) !important;
+    box-shadow: none !important;
 }
 .cfg-btn-amber {
-    background: linear-gradient(180deg, rgba(255, 159, 10, 0.24) 0%, rgba(255, 149, 0, 0.16) 100%) !important;
-    border: 0.5px solid rgba(255, 159, 10, 0.42) !important;
-    color: #FFB340 !important;
+    background: color-mix(in srgb, var(--menu-accent, #0A84FF) 16%, transparent) !important;
+    border: 0.5px solid color-mix(in srgb, var(--menu-accent, #0A84FF) 42%, transparent) !important;
+    color: color-mix(in srgb, var(--menu-accent, #0A84FF) 58%, #fff 42%) !important;
 }
 .cfg-btn-amber:hover {
-    background: linear-gradient(180deg, rgba(255, 159, 10, 0.36) 0%, rgba(255, 149, 0, 0.24) 100%) !important;
-    border-color: rgba(255, 159, 10, 0.6) !important;
-    color: #FFC066 !important;
+    background: color-mix(in srgb, var(--menu-accent, #0A84FF) 26%, transparent) !important;
+    border-color: color-mix(in srgb, var(--menu-accent, #0A84FF) 62%, transparent) !important;
+    color: #ffffff !important;
 }
 .cfg-btn-danger {
-    background: linear-gradient(180deg, rgba(255, 69, 58, 0.2) 0%, rgba(255, 59, 48, 0.12) 100%) !important;
-    border: 0.5px solid rgba(255, 69, 58, 0.38) !important;
-    color: #FF6961 !important;
+    background: rgba(255, 69, 58, 0.1) !important;
+    border: 0.5px solid rgba(255, 69, 58, 0.28) !important;
+    color: #ff6961 !important;
 }
 .cfg-btn-danger:hover {
-    background: linear-gradient(180deg, rgba(255, 69, 58, 0.3) 0%, rgba(255, 59, 48, 0.2) 100%) !important;
-    border-color: rgba(255, 69, 58, 0.55) !important;
-    color: #FF8079 !important;
+    background: rgba(255, 69, 58, 0.2) !important;
+    border-color: rgba(255, 69, 58, 0.48) !important;
+    color: #ff8a82 !important;
 }
 .cfg-btn-glass {
-    background: rgba(255, 255, 255, 0.07) !important;
-    border: 0.5px solid rgba(255, 255, 255, 0.15) !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 0.5px solid rgba(255, 255, 255, 0.13) !important;
     color: var(--label-primary) !important;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15), inset 0 0.5px 0 rgba(255, 255, 255, 0.18) !important;
+    box-shadow: none !important;
 }
 .cfg-btn-glass:hover {
-    background: rgba(255, 255, 255, 0.14) !important;
-    border-color: rgba(255, 255, 255, 0.25) !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
     color: #ffffff !important;
+}
+#sm-cfg-list {
+    display: flex;
+    flex-direction: column;
+}
+.cfg-empty {
+    text-align: center;
+    padding: 18px 8px;
+    color: var(--label-tertiary);
+    font-size: 12px;
 }
 .cfg-list-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
-    border: 0.5px solid rgba(255, 255, 255, 0.1);
-    border-radius: 12px;
-    padding: 10px 14px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18), inset 0 0.5px 0 rgba(255, 255, 255, 0.1);
-    transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 0;
+    border-bottom: 0.5px solid var(--sys-hairline);
+    background: transparent;
+    box-shadow: none;
+    transition: opacity 0.15s ease;
 }
-.cfg-list-item:hover {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.035) 100%);
-    border-color: rgba(255, 255, 255, 0.18);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28), inset 0 0.5px 0 rgba(255, 255, 255, 0.16);
+.cfg-list-item:last-child {
+    border-bottom: 0;
 }
-.cfg-list-item.active {
-    background: linear-gradient(180deg, rgba(255, 159, 10, 0.14) 0%, rgba(255, 159, 10, 0.05) 100%);
-    border: 0.5px solid rgba(255, 159, 10, 0.42);
-    box-shadow: 0 4px 16px rgba(255, 159, 10, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+.cfg-list-name-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.cfg-list-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--menu-accent, #0A84FF);
+}
+.cfg-list-name {
+    font: 550 13px var(--sans);
+    color: var(--label-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cfg-list-item.active .cfg-list-name {
+    color: #fff;
+    font-weight: 600;
 }
 .cfg-active-badge {
-    font: 700 9px var(--mono);
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #FF9F0A 0%, #FF8C00 100%);
-    color: #1a1002;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    box-shadow: 0 1px 4px rgba(255, 159, 10, 0.45), inset 0 0.5px 0 rgba(255, 255, 255, 0.4);
+    font: 500 10.5px var(--sans);
+    color: color-mix(in srgb, var(--menu-accent, #0A84FF) 62%, #fff 38%);
+    flex: none;
+}
+.cfg-list-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+}
+.cfg-list-actions .cfg-action-btn {
+    padding: 4px 9px !important;
+    font-size: 11px !important;
 }
 
 /* ---------- Main macOS / visionOS Window ---------- */
@@ -1550,10 +1760,10 @@ button.danger:hover, .xbtn.danger:hover {
     border-radius: 6px;
     display: grid;
     place-items: center;
-    background: linear-gradient(180deg, #5AC8FA 0%, #0A84FF 100%);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--menu-accent, #0A84FF) 75%, #ffffff 25%) 0%, var(--menu-accent, #0A84FF) 100%);
     font: 700 11px var(--sans);
     color: #fff;
-    box-shadow: 0 2px 6px rgba(10, 132, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--menu-accent, #0A84FF) 40%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 #sm-menu .brand b {
     font-size: 13.5px;
@@ -1644,19 +1854,11 @@ button.danger:hover, .xbtn.danger:hover {
     box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.22);
 }
 
-/* Apple Settings Colored Squircle Icons when Active */
-#sm-menu .tab[data-group="move"].on .ico { background: linear-gradient(180deg, #32ADE6 0%, #0A84FF 100%); box-shadow: 0 2px 8px rgba(10, 132, 255, 0.45); }
-#sm-menu .tab[data-tab="recorder"].on .ico { background: linear-gradient(180deg, #30D158 0%, #00B4D8 100%); box-shadow: 0 2px 8px rgba(0, 180, 216, 0.45); }
-#sm-menu :is(.tab[data-tab="aim"],.tab[data-group="aim"]).on .ico { background: linear-gradient(180deg, #FF6961 0%, #FF3B30 100%); box-shadow: 0 2px 8px rgba(255, 59, 48, 0.45); }
-#sm-menu .tab[data-group="esp"].on .ico { background: linear-gradient(180deg, #D979FF 0%, #AF52DE 100%); box-shadow: 0 2px 8px rgba(175, 82, 222, 0.45); }
-#sm-menu .tab[data-tab="fx"].on .ico { background: linear-gradient(180deg, #FFB340 0%, #FF9500 100%); box-shadow: 0 2px 8px rgba(255, 149, 0, 0.45); }
-#sm-menu .tab[data-tab="visuals"].on .ico { background: linear-gradient(180deg, #64D2FF 0%, #32ADE6 100%); box-shadow: 0 2px 8px rgba(50, 173, 230, 0.45); }
-#sm-menu .tab[data-tab="misc"].on .ico { background: linear-gradient(180deg, #8E8E93 0%, #636366 100%); box-shadow: 0 2px 8px rgba(142, 142, 147, 0.45); }
-#sm-menu .tab[data-group="skins"].on .ico { background: linear-gradient(180deg, #FF6482 0%, #FF2D55 100%); box-shadow: 0 2px 8px rgba(255, 45, 85, 0.45); }
-#sm-menu .tab[data-tab="custom"].on .ico { background: linear-gradient(180deg, #BF5AF2 0%, #9B51E0 100%); box-shadow: 0 2px 8px rgba(191, 90, 242, 0.45); }
-#sm-menu .tab[data-group="config"].on .ico { background: linear-gradient(180deg, #FF9F0A 0%, #FF6482 100%); box-shadow: 0 2px 8px rgba(255, 159, 10, 0.45); }
-#sm-menu .tab[data-tab="debug"].on .ico { background: linear-gradient(180deg, #30D158 0%, #28CD41 100%); box-shadow: 0 2px 8px rgba(48, 209, 88, 0.45); }
-#sm-menu .tab[data-tab="binds"].on .ico { background: linear-gradient(180deg, #8E8E93 0%, #636366 100%); box-shadow: 0 2px 8px rgba(142, 142, 147, 0.35); }
+/* Unified Accent Squircle Icon when Active */
+#sm-menu .tab.on .ico {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--menu-accent, #0A84FF) 78%, #ffffff 22%) 0%, var(--menu-accent, #0A84FF) 100%);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--menu-accent, #0A84FF) 45%, transparent);
+}
 
 /* Nested pages share the Phase sidebar and disclosure easing. */
 #sm-menu .tab .nav-arrow {
@@ -1717,8 +1919,8 @@ button.danger:hover, .xbtn.danger:hover {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: var(--apple-cyan);
-    box-shadow: 0 0 7px rgba(100,210,255,.55);
+    background: var(--menu-accent, #0A84FF);
+    box-shadow: 0 0 7px color-mix(in srgb, var(--menu-accent, #0A84FF) 55%, transparent);
     transform: scale(.5);
     opacity: 0;
     transition: opacity .15s ease, transform .2s cubic-bezier(.34,1.56,.64,1);
@@ -1854,7 +2056,7 @@ button.danger:hover, .xbtn.danger:hover {
 }
 
 #sm-menu label,
-#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) summary {
+#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1868,7 +2070,7 @@ button.danger:hover, .xbtn.danger:hover {
     transition: color 0.14s ease;
 }
 #sm-menu label:hover,
-#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) summary:hover {
+#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary:hover {
     color: #ffffff;
 }
 #sm-menu .card > label:last-child,
@@ -1956,9 +2158,9 @@ button.danger:hover, .xbtn.danger:hover {
     width: 23px;
 }
 #sm-menu input[type=checkbox]:checked {
-    background: linear-gradient(180deg, #34C759 0%, #30D158 100%);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--menu-accent, #0A84FF) 82%, #ffffff 18%) 0%, var(--menu-accent, #0A84FF) 100%);
     border-color: rgba(255, 255, 255, 0.32);
-    box-shadow: 0 0 12px rgba(48, 209, 88, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--menu-accent, #0A84FF) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 #sm-menu input[type=checkbox]:checked::after {
     transform: translateX(17px);
@@ -2306,14 +2508,14 @@ button.danger:hover, .xbtn.danger:hover {
 }
 #sm-bind-popover .bp-key-btn.capturing,
 #sm-menu :is(#sm-rec,#sm-calc) .feat-bind-tag.listening {
-    background: rgba(10, 132, 255, 0.25);
-    border-color: var(--apple-blue);
-    color: var(--apple-cyan);
+    background: color-mix(in srgb, var(--menu-accent, #0A84FF) 24%, transparent);
+    border-color: var(--menu-accent, #0A84FF);
+    color: color-mix(in srgb, var(--menu-accent, #0A84FF) 58%, #fff 42%);
     animation: bpPulse 1.2s infinite alternate;
 }
 @keyframes bpPulse {
-    from { box-shadow: 0 0 0 1px rgba(10, 132, 255, 0.3); }
-    to { box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.5); }
+    from { box-shadow: 0 0 0 1px color-mix(in srgb, var(--menu-accent, #0A84FF) 30%, transparent); }
+    to { box-shadow: 0 0 0 4px color-mix(in srgb, var(--menu-accent, #0A84FF) 50%, transparent); }
 }
 #sm-bind-popover .bp-clear-btn {
     width: 32px;
@@ -2353,11 +2555,11 @@ button.danger:hover, .xbtn.danger:hover {
     color: #fff !important;
 }
 #sm-bind-popover .bp-mode-btn.on {
-    background: var(--apple-blue) !important;
+    background: var(--menu-accent, #0A84FF) !important;
     border-color: rgba(255, 255, 255, 0.3) !important;
     color: #fff !important;
     font-weight: 600 !important;
-    box-shadow: 0 2px 8px rgba(10, 132, 255, 0.45) !important;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--menu-accent, #0A84FF) 45%, transparent) !important;
 }
 #sm-bind-popover .bp-hint {
     margin-top: 8px;
@@ -2368,7 +2570,7 @@ button.danger:hover, .xbtn.danger:hover {
 }
 
 /* ---------- Input Display Modules Dropdown Popover (Apple Liquid Glass) ---------- */
-#sm-keys-popover, #sm-motion-popover {
+#sm-keys-popover, #sm-motion-popover, #sm-esp-popover {
     position: fixed;
     width: 268px;
     background: linear-gradient(145deg, rgba(34, 34, 46, 0.78) 0%, rgba(18, 18, 26, 0.92) 100%);
@@ -2396,13 +2598,13 @@ button.danger:hover, .xbtn.danger:hover {
         visibility 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     will-change: opacity, transform;
 }
-#sm-keys-popover.open, #sm-motion-popover.open {
+#sm-keys-popover.open, #sm-motion-popover.open, #sm-esp-popover.open {
     visibility: visible;
     opacity: 1;
     pointer-events: auto;
     transform: translateY(0) scale(1);
 }
-#sm-keys-popover .kp-head, #sm-motion-popover .kp-head {
+#sm-keys-popover .kp-head, #sm-motion-popover .kp-head, #sm-esp-popover .kp-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2410,21 +2612,21 @@ button.danger:hover, .xbtn.danger:hover {
     margin-bottom: 4px;
     border-bottom: 0.5px solid var(--sys-hairline);
 }
-#sm-keys-popover .kp-title, #sm-motion-popover .kp-title {
+#sm-keys-popover .kp-title, #sm-motion-popover .kp-title, #sm-esp-popover .kp-title {
     font: 600 11.5px var(--sans);
     color: var(--label-secondary);
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
-#sm-keys-popover .kp-actions, #sm-motion-popover .kp-actions {
+#sm-keys-popover .kp-actions, #sm-motion-popover .kp-actions, #sm-esp-popover .kp-actions {
     display: flex;
     align-items: center;
     gap: 6px;
 }
-#sm-keys-popover .kp-toggle-all, #sm-motion-popover .kp-toggle-all {
+#sm-keys-popover .kp-toggle-all, #sm-motion-popover .kp-toggle-all, #sm-esp-popover .kp-toggle-all {
     border: none !important;
     background: rgba(255, 255, 255, 0.08) !important;
-    color: var(--apple-cyan) !important;
+    color: color-mix(in srgb, var(--menu-accent, #0A84FF) 62%, #fff 38%) !important;
     font: 600 10.5px var(--mono) !important;
     padding: 2.5px 7px !important;
     border-radius: 6px !important;
@@ -2432,15 +2634,15 @@ button.danger:hover, .xbtn.danger:hover {
     cursor: pointer;
     transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
 }
-#sm-keys-popover .kp-toggle-all:hover, #sm-motion-popover .kp-toggle-all:hover {
-    background: rgba(10, 132, 255, 0.25) !important;
+#sm-keys-popover .kp-toggle-all:hover, #sm-motion-popover .kp-toggle-all:hover, #sm-esp-popover .kp-toggle-all:hover {
+    background: color-mix(in srgb, var(--menu-accent, #0A84FF) 26%, transparent) !important;
     color: #fff !important;
     transform: scale(1.03);
 }
-#sm-keys-popover .kp-toggle-all:active, #sm-motion-popover .kp-toggle-all:active {
+#sm-keys-popover .kp-toggle-all:active, #sm-motion-popover .kp-toggle-all:active, #sm-esp-popover .kp-toggle-all:active {
     transform: scale(0.96);
 }
-#sm-keys-popover .kp-close, #sm-motion-popover .kp-close {
+#sm-keys-popover .kp-close, #sm-motion-popover .kp-close, #sm-esp-popover .kp-close {
     width: 19px;
     height: 19px;
     border-radius: 50%;
@@ -2451,15 +2653,15 @@ button.danger:hover, .xbtn.danger:hover {
     cursor: pointer;
     transition: all 0.15s ease;
 }
-#sm-keys-popover .kp-close:hover, #sm-motion-popover .kp-close:hover {
+#sm-keys-popover .kp-close:hover, #sm-motion-popover .kp-close:hover, #sm-esp-popover .kp-close:hover {
     background: rgba(255, 255, 255, 0.22);
     color: #fff;
     transform: scale(1.06);
 }
-#sm-keys-popover .kp-close:active, #sm-motion-popover .kp-close:active {
+#sm-keys-popover .kp-close:active, #sm-motion-popover .kp-close:active, #sm-esp-popover .kp-close:active {
     transform: scale(0.92);
 }
-#sm-keys-popover label, #sm-motion-popover label {
+#sm-keys-popover label, #sm-motion-popover label, #sm-esp-popover label {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2476,20 +2678,20 @@ button.danger:hover, .xbtn.danger:hover {
     cursor: pointer;
     transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
 }
-#sm-keys-popover label:hover, #sm-motion-popover label:hover {
+#sm-keys-popover label:hover, #sm-motion-popover label:hover, #sm-esp-popover label:hover {
     background: rgba(255, 255, 255, 0.08);
     color: var(--label-primary);
 }
-#sm-keys-popover label:active, #sm-motion-popover label:active {
+#sm-keys-popover label:active, #sm-motion-popover label:active, #sm-esp-popover label:active {
     transform: scale(0.98);
     background: rgba(255, 255, 255, 0.12);
 }
-#sm-keys-popover label:has(input:checked), #sm-motion-popover label:has(input:checked) {
+#sm-keys-popover label:has(input:checked), #sm-motion-popover label:has(input:checked), #sm-esp-popover label:has(input:checked) {
     color: #ffffff;
     font-weight: 500;
 }
 /* Liquid Glass Toggle Switches inside Dropdown */
-#sm-keys-popover input[type=checkbox], #sm-motion-popover input[type=checkbox] {
+#sm-keys-popover input[type=checkbox], #sm-motion-popover input[type=checkbox], #sm-esp-popover input[type=checkbox] {
     -webkit-appearance: none;
     appearance: none;
     flex: none;
@@ -2508,7 +2710,7 @@ button.danger:hover, .xbtn.danger:hover {
         box-shadow 0.28s cubic-bezier(0.25, 1, 0.5, 1),
         transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-#sm-keys-popover input[type=checkbox]::after, #sm-motion-popover input[type=checkbox]::after {
+#sm-keys-popover input[type=checkbox]::after, #sm-motion-popover input[type=checkbox]::after, #sm-esp-popover input[type=checkbox]::after {
     content: "";
     position: absolute;
     left: 2px;
@@ -2525,14 +2727,14 @@ button.danger:hover, .xbtn.danger:hover {
         width 0.15s ease,
         box-shadow 0.2s ease;
 }
-#sm-keys-popover input[type=checkbox]:active::after, #sm-motion-popover input[type=checkbox]:active::after {
+#sm-keys-popover input[type=checkbox]:active::after, #sm-motion-popover input[type=checkbox]:active::after, #sm-esp-popover input[type=checkbox]:active::after {
     width: 22px;
 }
-#sm-keys-popover input[type=checkbox]:checked, #sm-motion-popover input[type=checkbox]:checked {
-    background: linear-gradient(180deg, #34C759 0%, #30D158 100%);
+#sm-keys-popover input[type=checkbox]:checked, #sm-motion-popover input[type=checkbox]:checked, #sm-esp-popover input[type=checkbox]:checked {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--menu-accent, #0A84FF) 82%, #ffffff 18%) 0%, var(--menu-accent, #0A84FF) 100%);
     border-color: rgba(255, 255, 255, 0.35);
     box-shadow:
-        0 0 14px rgba(48, 209, 88, 0.55),
+        0 0 14px color-mix(in srgb, var(--menu-accent, #0A84FF) 55%, transparent),
         inset 0 1px 0 rgba(255, 255, 255, 0.35),
         inset 0 1px 2px rgba(0, 0, 0, 0.15);
     animation: switchPulse 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -2542,47 +2744,47 @@ button.danger:hover, .xbtn.danger:hover {
     50% { transform: scale(1.06); }
     100% { transform: scale(1); }
 }
-#sm-keys-popover input[type=checkbox]:checked::after, #sm-motion-popover input[type=checkbox]:checked::after {
+#sm-keys-popover input[type=checkbox]:checked::after, #sm-motion-popover input[type=checkbox]:checked::after, #sm-esp-popover input[type=checkbox]:checked::after {
     transform: translateX(17px);
     box-shadow:
         0 2px 8px rgba(0, 0, 0, 0.35),
         0 0 0 0.5px rgba(0, 0, 0, 0.12);
 }
-#sm-keys-popover input[type=checkbox]:checked:active::after, #sm-motion-popover input[type=checkbox]:checked:active::after {
+#sm-keys-popover input[type=checkbox]:checked:active::after, #sm-motion-popover input[type=checkbox]:checked:active::after, #sm-esp-popover input[type=checkbox]:checked:active::after {
     transform: translateX(14px);
 }
 
 /* Trigger Button Apple Styling */
-#sm-keys-menu-btn, :is(#sm-motion-menu-btn,#sm-chat-menu-btn) {
+#sm-keys-menu-btn, :is(#sm-motion-menu-btn,#sm-chat-menu-btn,.esp-multi-btn) {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     padding: 5px 10px !important;
     border-radius: 8px !important;
     font: 600 11px var(--mono) !important;
-    color: var(--apple-cyan) !important;
-    background: rgba(10, 132, 255, 0.14) !important;
-    border: 0.5px solid rgba(10, 132, 255, 0.4) !important;
+    color: color-mix(in srgb, var(--menu-accent, #0A84FF) 62%, #fff 38%) !important;
+    background: color-mix(in srgb, var(--menu-accent, #0A84FF) 16%, transparent) !important;
+    border: 0.5px solid color-mix(in srgb, var(--menu-accent, #0A84FF) 42%, transparent) !important;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), inset 0 0.5px 0 rgba(255, 255, 255, 0.2) !important;
     cursor: pointer;
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
-#sm-keys-menu-btn:hover, :is(#sm-motion-menu-btn,#sm-chat-menu-btn):hover {
-    background: rgba(10, 132, 255, 0.24) !important;
-    border-color: rgba(10, 132, 255, 0.6) !important;
+#sm-keys-menu-btn:hover, :is(#sm-motion-menu-btn,#sm-chat-menu-btn,.esp-multi-btn):hover {
+    background: color-mix(in srgb, var(--menu-accent, #0A84FF) 26%, transparent) !important;
+    border-color: color-mix(in srgb, var(--menu-accent, #0A84FF) 62%, transparent) !important;
     color: #fff !important;
     transform: scale(1.02);
 }
-#sm-keys-menu-btn:active, :is(#sm-motion-menu-btn,#sm-chat-menu-btn):active {
+#sm-keys-menu-btn:active, :is(#sm-motion-menu-btn,#sm-chat-menu-btn,.esp-multi-btn):active {
     transform: scale(0.96);
 }
-#sm-keys-menu-btn.on, :is(#sm-motion-menu-btn,#sm-chat-menu-btn).on {
-    background: var(--apple-blue) !important;
+#sm-keys-menu-btn.on, :is(#sm-motion-menu-btn,#sm-chat-menu-btn,.esp-multi-btn).on {
+    background: var(--menu-accent, #0A84FF) !important;
     border-color: rgba(255, 255, 255, 0.35) !important;
     color: #fff !important;
-    box-shadow: 0 2px 10px rgba(10, 132, 255, 0.5), inset 0 0.5px 0 rgba(255, 255, 255, 0.4) !important;
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--menu-accent, #0A84FF) 48%, transparent), inset 0 0.5px 0 rgba(255, 255, 255, 0.4) !important;
 }
-#sm-keys-menu-btn .dropdown-chevron, :is(#sm-motion-menu-btn,#sm-chat-menu-btn) .dropdown-chevron {
+#sm-keys-menu-btn .dropdown-chevron, :is(#sm-motion-menu-btn,#sm-chat-menu-btn,.esp-multi-btn) .dropdown-chevron {
     width: 9px;
     height: 9px;
     stroke: currentColor;
@@ -2591,7 +2793,7 @@ button.danger:hover, .xbtn.danger:hover {
     stroke-linecap: round;
     transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-#sm-keys-menu-btn.on .dropdown-chevron, :is(#sm-motion-menu-btn,#sm-chat-menu-btn).on .dropdown-chevron {
+#sm-keys-menu-btn.on .dropdown-chevron, :is(#sm-motion-menu-btn,#sm-chat-menu-btn,.esp-multi-btn).on .dropdown-chevron {
     transform: rotate(180deg);
 }
 
@@ -2601,7 +2803,7 @@ button.danger:hover, .xbtn.danger:hover {
  display:flex;align-items:center;gap:8px;min-height:34px;font:600 12px var(--sans);color:var(--label-secondary);
 }
 #sm-menu #sm-shot-route {font:650 14px var(--sans);color:var(--label-primary)}
-#sm-menu .shot-line button {padding:4px 10px;font:600 11px var(--sans);color:#94d2ff;min-height:24px}
+#sm-menu .shot-line button {padding:4px 10px;font:600 11px var(--sans);color:color-mix(in srgb, var(--menu-accent, #0A84FF) 62%, #fff 38%);min-height:24px}
 #sm-menu .shot-line button:first-of-type,#sm-counters,#sm-menu #sm-profile-source {margin-right:auto}
 #sm-menu .shot-line button:first-of-type,#sm-counters {margin-right:0;margin-left:auto}
 #sm-menu #sm-counters {font:550 11px var(--mono);text-align:right}
@@ -2737,9 +2939,9 @@ button.danger:hover, .xbtn.danger:hover {
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 #sm-menu input[type=text]:focus {
-    border-color: var(--apple-blue);
+    border-color: var(--menu-accent, #0A84FF);
     background: rgba(0, 0, 0, 0.6);
-    box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.35);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--menu-accent, #0A84FF) 35%, transparent);
 }
 #sm-menu label, #sm-menu .row {
     position: relative;
@@ -2754,9 +2956,9 @@ button.danger:hover, .xbtn.danger:hover {
     margin-right: 0;
     padding: 1.5px 6px;
     border-radius: 5px;
-    background: rgba(10, 132, 255, 0.18);
-    border: 0.5px solid rgba(10, 132, 255, 0.45);
-    color: var(--apple-cyan);
+    background: color-mix(in srgb, var(--menu-accent, #0A84FF) 18%, transparent);
+    border: 0.5px solid color-mix(in srgb, var(--menu-accent, #0A84FF) 45%, transparent);
+    color: color-mix(in srgb, var(--menu-accent, #0A84FF) 62%, #fff 38%);
     font: 600 10px var(--mono);
     text-transform: uppercase;
     vertical-align: middle;
@@ -2767,14 +2969,14 @@ button.danger:hover, .xbtn.danger:hover {
 }
 .feat-bind-tag:hover,
 #sm-menu button.feat-bind-tag:hover {
-    background: rgba(10, 132, 255, 0.32);
-    border-color: var(--apple-blue);
+    background: color-mix(in srgb, var(--menu-accent, #0A84FF) 32%, transparent);
+    border-color: var(--menu-accent, #0A84FF);
     color: #fff;
 }
 .feat-bind-tag.tag-always {
-    background: rgba(48, 209, 88, 0.18);
-    border-color: rgba(48, 209, 88, 0.45);
-    color: #30D158;
+    background: color-mix(in srgb, var(--menu-accent, #0A84FF) 34%, transparent);
+    border-color: var(--menu-accent, #0A84FF);
+    color: #fff;
 }
 
 /* ---------- Neverlose-Style Skinchanger: All Weapons Grid & Picker ---------- */
@@ -3447,7 +3649,7 @@ button.danger:hover, .xbtn.danger:hover {
     box-shadow: 0 2px 10px rgba(10, 132, 255, 0.5), inset 0 0.5px 0 rgba(255, 255, 255, 0.4);
 }
 .glass-select-trigger .dropdown-chevron,
-:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) summary .dropdown-chevron {
+:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary .dropdown-chevron {
     width: 9px;
     height: 9px;
     stroke: currentColor;
@@ -3458,7 +3660,7 @@ button.danger:hover, .xbtn.danger:hover {
     flex-shrink: 0;
 }
 .glass-select-trigger.open .dropdown-chevron,
-:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) details[open] > summary .dropdown-chevron {
+:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) details[open] > summary .dropdown-chevron {
     transform: rotate(180deg);
 }
 
@@ -3809,7 +4011,7 @@ button.danger:hover, .xbtn.danger:hover {
 #sm-menu :is(#sm-label-editor,#sm-chat-editor) summary { font-size:12px; color:var(--label-secondary); }
 #sm-motion-popover [data-tag] { display:inline-block; vertical-align:bottom; max-width:178px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 #sm-label-tools { display:flex; gap:6px; margin:5px 0 10px; flex-wrap:wrap; }
-#sm-menu #sm-label-tools button[aria-pressed=true] { background:rgba(10,132,255,.28); border-color:rgba(100,210,255,.6); color:#ace3ff; }
+#sm-menu #sm-label-tools button[aria-pressed=true] { background:color-mix(in srgb, var(--menu-accent, #0A84FF) 28%, transparent); border-color:color-mix(in srgb, var(--menu-accent, #0A84FF) 62%, #fff 38%); color:color-mix(in srgb, var(--menu-accent, #0A84FF) 45%, #fff 55%); }
 :is(#sm-label-grid,#sm-chat-grid) { display:grid; grid-template-columns:repeat(auto-fit,minmax(196px,1fr)); gap:5px 16px; align-items:center; padding-bottom:12px; }
 #sm-menu :is(#sm-label-grid,#sm-chat-grid) label { font-size:12px; gap:6px; padding:2px 0; border:none; min-height:30px; }
 #sm-menu :is(#sm-label-grid,#sm-chat-grid) input { width:47%; min-width:0; }
@@ -3834,7 +4036,7 @@ button.danger:hover, .xbtn.danger:hover {
 [data-sm-sizing][data-sm-dragging][data-sm-edit] { cursor:nwse-resize!important; }
 /* Recorder layout. Controls use the same styles as the other Phase pages. */
 #sm-menu #sm-rec [hidden], #sm-rec-hud[hidden] { display: none !important; }
-#sm-rec button:focus-visible, :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) summary:focus-visible {
+#sm-rec button:focus-visible, :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary:focus-visible {
     outline: 2px solid var(--apple-blue);
     outline-offset: 1px;
 }
@@ -3893,17 +4095,17 @@ button.danger:hover, .xbtn.danger:hover {
 #sm-menu #sm-rec-empty { border: 0; }
 #sm-rec #sm-rec-selected { font-size: 12px; color: var(--label-secondary); }
 #sm-misc details:last-child .rec-options { padding: 0 2px 12px; }
-:is(#sm-misc,#sm-move-visuals) .rec-options > label:not(.sub-hidden):not(:has(~ label:not(.sub-hidden))) { border-bottom: 0; }
+:is(#sm-misc,#sm-move-visuals,#sm-esp) .rec-options > label:not(.sub-hidden):not(:has(~ label:not(.sub-hidden))) { border-bottom: 0; }
 #sm-menu #sm-rec .rec-files { justify-content: flex-start; }
-#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) summary { list-style: none; cursor: pointer; border: 0; }
-:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) summary::-webkit-details-marker { display: none; }
-:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) summary .dropdown-chevron { color: var(--label-secondary); margin-right: 6px; }
-:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) details + details { border-top: .5px solid var(--sys-hairline); }
-#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) .rec-options > :last-child, #sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) .rec-options > :has(+ [hidden]:last-child) { border-bottom: 0; }
-:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) .rec-options { padding-left: 12px; }
-:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) details[open] .rec-options { animation: smCreatorSlide .2s cubic-bezier(.16,1,.3,1); }
+#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary { list-style: none; cursor: pointer; border: 0; }
+:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary::-webkit-details-marker { display: none; }
+:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary .dropdown-chevron { color: var(--label-secondary); margin-right: 6px; }
+:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) details + details { border-top: .5px solid var(--sys-hairline); }
+#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) .rec-options > :last-child, #sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) .rec-options > :has(+ [hidden]:last-child) { border-bottom: 0; }
+:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) .rec-options { padding-left: 12px; }
+:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) details[open] .rec-options { animation: smCreatorSlide .2s cubic-bezier(.16,1,.3,1); }
 @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
-    :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) details::details-content {
+    :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) details::details-content {
         interpolate-size: allow-keywords;
         block-size: 0;
         overflow: clip;
@@ -3912,8 +4114,8 @@ button.danger:hover, .xbtn.danger:hover {
         transition: block-size .28s cubic-bezier(.16,1,.3,1), opacity .24s cubic-bezier(.16,1,.3,1),
                     transform .28s cubic-bezier(.16,1,.3,1), content-visibility .28s allow-discrete;
     }
-    :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) details[open]::details-content { block-size: auto; opacity: 1; transform: translateY(0) scale(1); }
-    :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-combat-config-card) details[open] .rec-options { animation: none; }
+    :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) details[open]::details-content { block-size: auto; opacity: 1; transform: translateY(0) scale(1); }
+    :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) details[open] .rec-options { animation: none; }
 }
 #sm-menu #sm-macro-editor-card { display: none; animation: smCreatorSlide .2s cubic-bezier(.16,1,.3,1); }
 #sm-menu #sm-macro-editor-card.open { display: block; }
@@ -3947,11 +4149,11 @@ button.danger:hover, .xbtn.danger:hover {
 }
 #sm-layout-bar:not([hidden]) { display:flex; }
 #sm-layout-bar span { padding:0 6px; }
-#sm-layout-bar button.on { background:var(--apple-blue); border-color:transparent; }
-#sm-layout-bar button.on:hover { filter:brightness(1.15); }
+#sm-layout-bar button.on { background:var(--menu-accent, #0A84FF); border-color:transparent; color:#fff; }
+#sm-layout-bar button.on:hover { filter:brightness(1.12); }
 #sm-move-visuals .layout-row { color:var(--label-secondary); font-size:12px; }
 #sm-graph-grip { position:fixed; pointer-events:none; z-index:2147482300; border-radius:14px; }
-#sm-graph-grip svg { position:absolute; inset:8px 10px; width:calc(100% - 20px); height:calc(100% - 16px); color:#64D2FF; }
+#sm-graph-grip svg { position:absolute; inset:8px 10px; width:calc(100% - 20px); height:calc(100% - 16px); color:color-mix(in srgb, var(--menu-accent, #0A84FF) 68%, #fff 32%); }
 :is(#sm-keys,#sm-hud,#sm-keybinds,#sm-rec-hud)[data-sm-placed] {
     --drag-scale:var(--ks,var(--motion-scale,var(--hud-scale,1)));
     --pad-x:min(50%, calc(5px + var(--half-width,0px) * var(--drag-scale)));
@@ -3968,12 +4170,12 @@ button.danger:hover, .xbtn.danger:hover {
 }
 [data-sm-edit] > * { pointer-events:none!important; }
 [data-sm-edit]:is(:hover,[data-sm-dragging]) {
-    outline:1px solid #64D2FF!important; box-shadow:0 0 0 4px #0a84ff26!important;
+    outline:1px solid color-mix(in srgb, var(--menu-accent, #0A84FF) 75%, #fff 25%)!important; box-shadow:0 0 0 4px color-mix(in srgb, var(--menu-accent, #0A84FF) 20%, transparent)!important;
 }
 [data-sm-edit][data-sm-dragging] { cursor:grabbing!important; z-index:2147483600!important; }
 #sm-layout-bar { max-width:calc(100vw - 32px); flex-wrap:wrap; justify-content:center; width:max-content; }
 #sm-layout-bar button:disabled { opacity:.38; cursor:default; transform:none; }
-#sm-layout-bar :is(#sm-snap,#sm-overlap)[aria-pressed=true] { background:rgba(10,132,255,.28); border-color:rgba(100,210,255,.6); color:#ace3ff; }
+#sm-layout-bar :is(#sm-snap,#sm-overlap)[aria-pressed=true] { background:color-mix(in srgb, var(--menu-accent, #0A84FF) 28%, transparent); border-color:color-mix(in srgb, var(--menu-accent, #0A84FF) 62%, #fff 38%); color:color-mix(in srgb, var(--menu-accent, #0A84FF) 45%, #fff 55%); }
 #sm-layout-bar :is(#sm-snap,#sm-overlap)::before { content:""; display:inline-block; width:6px; height:6px; margin-right:6px; border:1px solid currentColor; border-radius:50%; vertical-align:1px; }
 #sm-layout-bar :is(#sm-snap,#sm-overlap)[aria-pressed=true]::before { background:currentColor; }
 #sm-pointer-shield[data-grid] {
@@ -3994,24 +4196,268 @@ document.head.appendChild(style);
 /* performance: backdrop-filter blur over a live WebGL canvas is expensive, so it is off unless enabled */
 
 const perfStyle = document.createElement("style");
-
 document.head.appendChild(perfStyle);
+const accentStyle = document.createElement("style");
+document.head.appendChild(accentStyle);
 
 let lastGlass = null;
+let lastMenuAccent = null;
+let lastLightMode = null;
+
+function accentUpdate() {
+    const col = /^#[0-9a-f]{6}$/i.test(state.menuAccent || "") ? state.menuAccent : "#0a84ff";
+    const light = !!state.lightMode;
+    if (col === lastMenuAccent && light === lastLightMode) return;
+    lastMenuAccent = col;
+    lastLightMode = light;
+    const base = `#sm-layout-bar, #sm-menu, #sm-mini, #sm-hud, #sm-keybinds, #sm-rec-hud, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover, #sm-esp-popover, .glass-select-popover { --menu-accent: ${col}; }`;
+    accentStyle.textContent = light ? base + `
+#sm-layout-bar, #sm-menu, #sm-mini, #sm-hud, #sm-keybinds, #sm-rec-hud, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover, #sm-esp-popover, .glass-select-popover {
+    --sys-glass: rgba(244, 244, 248, 0.86);
+    --sys-sidebar: rgba(232, 232, 238, 0.68);
+    --sys-platter: rgba(255, 255, 255, 0.72);
+    --sys-platter-hover: rgba(255, 255, 255, 0.90);
+    --sys-well: rgba(0, 0, 0, 0.06);
+    --sys-hairline: rgba(0, 0, 0, 0.10);
+    --sys-rim: rgba(0, 0, 0, 0.14);
+    --sys-specular: rgba(255, 255, 255, 0.85);
+    --label-primary: rgba(20, 20, 24, 0.96);
+    --label-secondary: rgba(60, 60, 67, 0.74);
+    --label-tertiary: rgba(60, 60, 67, 0.48);
+    color-scheme: light;
+}
+#sm-menu {
+    box-shadow: 0 22px 48px -12px rgba(0, 0, 0, 0.24), inset 0 1px 0 0 rgba(255, 255, 255, 0.9), inset 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+#sm-menu .title {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.2) 100%);
+}
+#sm-menu .light-dummy {
+    background: rgba(0, 0, 0, 0.12);
+    border-color: rgba(0, 0, 0, 0.08);
+}
+#sm-menu .ver {
+    background: rgba(0, 0, 0, 0.05);
+    border-color: rgba(0, 0, 0, 0.1);
+}
+#sm-resize svg {
+    stroke: rgba(0, 0, 0, 0.45);
+}
+#sm-menu .tab .ico {
+    background: rgba(0, 0, 0, 0.07);
+    color: var(--label-primary);
+    box-shadow: none;
+}
+#sm-menu .tab.on .ico {
+    color: #fff;
+}
+#sm-menu .tab:hover {
+    background: rgba(0, 0, 0, 0.05);
+    color: var(--label-primary);
+}
+#sm-menu .tab.on {
+    color: var(--label-primary);
+    background: rgba(0, 0, 0, 0.08);
+    box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.6);
+}
+#sm-menu .subtab:hover {
+    background: rgba(0, 0, 0, 0.05);
+}
+#sm-menu .subtab.on {
+    background: rgba(0, 0, 0, 0.075);
+    color: var(--label-primary);
+}
+#sm-menu .card {
+    border-color: rgba(0, 0, 0, 0.08);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+#sm-menu .card:hover {
+    border-color: rgba(0, 0, 0, 0.13);
+}
+#sm-menu label:hover,
+#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary:hover {
+    color: #000;
+}
+#sm-menu button:not(.tab):not(.subtab):not(.cfg-btn-primary):not(.cfg-btn-danger):not(.cfg-btn-amber):not(.danger):not(.bp-mode-btn.on):not(#sm-keys-menu-btn):not(#sm-motion-menu-btn):not(#sm-chat-menu-btn):not(.esp-multi-btn):not(.feat-bind-tag):not(#sm-custom-tab-add):not(#sm-close):not(.glass-select-option):not(.mc-option):not(.on),
+#sm-menu .xbtn:not(.danger):not(#sm-custom-tab-add) {
+    background: rgba(0, 0, 0, 0.055);
+    border-color: rgba(0, 0, 0, 0.12);
+    color: var(--label-primary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), inset 0 0.5px 0 rgba(255, 255, 255, 0.75);
+}
+#sm-menu button:not(.tab):not(.subtab):not(.cfg-btn-primary):not(.cfg-btn-danger):not(.cfg-btn-amber):not(.danger):not(.bp-mode-btn.on):not(#sm-keys-menu-btn):not(#sm-motion-menu-btn):not(#sm-chat-menu-btn):not(.esp-multi-btn):not(.feat-bind-tag):not(#sm-custom-tab-add):not(#sm-close):not(.glass-select-option):not(.mc-option):not(.on):hover,
+#sm-menu .xbtn:not(.danger):not(#sm-custom-tab-add):hover {
+    background: rgba(0, 0, 0, 0.1);
+    border-color: rgba(0, 0, 0, 0.18);
+    color: #000;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+}
+#sm-menu input[type=text], #sm-menu select, #sm-cp-popover .cp-hex, #sm-skin-search {
+    background: rgba(255, 255, 255, 0.85);
+    border-color: rgba(0, 0, 0, 0.14);
+    color: var(--label-primary);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+#sm-menu input[type=text]:focus {
+    background: #fff;
+}
+#sm-menu input[type=range] {
+    background: linear-gradient(90deg, var(--menu-accent, #0A84FF) 0%, var(--menu-accent, #0A84FF) 100%) no-repeat 0 0 / var(--p, 50%) 100%, rgba(0, 0, 0, 0.14);
+    border-color: rgba(0, 0, 0, 0.08);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+#sm-menu input[type=checkbox]:not(:checked),
+#sm-keys-popover input[type=checkbox]:not(:checked),
+#sm-motion-popover input[type=checkbox]:not(:checked),
+#sm-esp-popover input[type=checkbox]:not(:checked) {
+    background: rgba(120, 120, 128, 0.28);
+    border-color: rgba(0, 0, 0, 0.08);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+#sm-menu .color-well-wrap {
+    background: rgba(255, 255, 255, 0.86);
+    border-color: rgba(0, 0, 0, 0.14);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+#sm-menu .color-well-swatch {
+    border-color: rgba(0, 0, 0, 0.18);
+}
+#sm-menu .seg {
+    background: rgba(0, 0, 0, 0.065);
+    border-color: rgba(0, 0, 0, 0.06);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+#sm-menu .seg button:hover {
+    background: rgba(0, 0, 0, 0.04);
+    color: var(--label-primary);
+}
+#sm-menu .seg button.on {
+    background: #fff;
+    color: #000;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+}
+#sm-menu .ftr {
+    background: rgba(0, 0, 0, 0.035);
+}
+#sm-menu .ftr i {
+    background: rgba(0, 0, 0, 0.06);
+    border-color: rgba(0, 0, 0, 0.1);
+    color: var(--label-primary);
+}
+#sm-menu .cfg-list-item.active .cfg-list-name {
+    color: #000;
+}
+#sm-menu .cfg-clear-btn {
+    background: rgba(0, 0, 0, 0.1);
+    color: var(--label-secondary);
+}
+#sm-menu .cfg-btn-glass {
+    background: rgba(0, 0, 0, 0.055) !important;
+    border-color: rgba(0, 0, 0, 0.13) !important;
+    color: var(--label-primary) !important;
+}
+#sm-menu .cfg-btn-glass:hover {
+    background: rgba(0, 0, 0, 0.1) !important;
+    color: #000 !important;
+}
+#sm-menu .cfg-btn-danger,
+#sm-menu button.danger {
+    color: #c62828 !important;
+}
+#sm-menu .cfg-active-badge,
+#sm-menu .feat-bind-tag:not(.tag-always),
+#sm-menu .feat-bind-tag.listening,
+#sm-keys-menu-btn:not(.on),
+#sm-motion-menu-btn:not(.on),
+#sm-chat-menu-btn:not(.on),
+#sm-menu .esp-multi-btn:not(.on),
+#sm-keys-popover .kp-toggle-all,
+#sm-motion-popover .kp-toggle-all,
+#sm-esp-popover .kp-toggle-all,
+#sm-menu .creator-slider-badge,
+#sm-menu .shot-line button,
+#sm-menu #sm-label-tools button[aria-pressed=true],
+#sm-layout-bar :is(#sm-snap,#sm-overlap)[aria-pressed=true] {
+    color: color-mix(in srgb, var(--menu-accent, #0A84FF) 78%, #000 22%) !important;
+}
+#sm-menu .feat-bind-tag.tag-always {
+    color: color-mix(in srgb, var(--menu-accent, #0A84FF) 72%, #000 28%);
+    background: color-mix(in srgb, var(--menu-accent, #0A84FF) 22%, transparent);
+}
+#sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover, #sm-esp-popover, .glass-select-popover {
+    background: rgba(246, 246, 250, 0.94);
+    border-color: rgba(0, 0, 0, 0.12);
+    box-shadow: 0 18px 44px -8px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    color: var(--label-primary);
+}
+#sm-cp-popover .cp-close, #sm-bind-popover .bp-close, #sm-keys-popover .kp-close, #sm-motion-popover .kp-close, #sm-esp-popover .kp-close {
+    background: rgba(0, 0, 0, 0.07);
+    color: var(--label-secondary);
+}
+#sm-cp-popover .cp-close:hover, #sm-bind-popover .bp-close:hover, #sm-keys-popover .kp-close:hover, #sm-motion-popover .kp-close:hover, #sm-esp-popover .kp-close:hover {
+    background: rgba(0, 0, 0, 0.14);
+    color: #000;
+}
+#sm-bind-popover .bp-title,
+#sm-bind-popover .bp-key-btn:not(.capturing),
+#sm-keys-popover label:has(input:checked),
+#sm-motion-popover label:has(input:checked),
+#sm-esp-popover label:has(input:checked) {
+    color: var(--label-primary);
+}
+#sm-bind-popover .bp-key-btn:not(.capturing) {
+    background: rgba(0, 0, 0, 0.06);
+    border-color: rgba(0, 0, 0, 0.13);
+}
+#sm-bind-popover .bp-mode-btn:not(.on) {
+    background: rgba(0, 0, 0, 0.05) !important;
+    border-color: rgba(0, 0, 0, 0.11) !important;
+    color: var(--label-secondary) !important;
+}
+#sm-bind-popover .bp-mode-btn:not(.on):hover {
+    background: rgba(0, 0, 0, 0.09) !important;
+    color: #000 !important;
+}
+#sm-keys-popover label:hover,
+#sm-motion-popover label:hover,
+#sm-esp-popover label:hover {
+    background: rgba(0, 0, 0, 0.06);
+    color: #000;
+}
+.glass-select-option, #sm-menu .rec-choice.glass-select-option {
+    color: var(--label-secondary) !important;
+}
+.glass-select-option:hover {
+    background: rgba(0, 0, 0, 0.06) !important;
+    color: #000 !important;
+}
+.glass-select-option.selected, #sm-menu .rec-choice.glass-select-option.selected {
+    color: #000 !important;
+}
+.glass-select-option .opt-check {
+    stroke: var(--menu-accent, #0A84FF);
+}
+.glass-select-popover::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.18);
+}
+` : base;
+}
 
 function perfUpdate() {
+    accentUpdate();
+    const light = !!state.lightMode;
+    const glassKey = (state.glassBlur ? "1" : "0") + (light ? "L" : "D");
+    if (glassKey === lastGlass) return;
 
-    if (state.glassBlur === lastGlass) return;
-
-    lastGlass = state.glassBlur;
+    lastGlass = glassKey;
 
     perfStyle.textContent = state.glassBlur ? "" : `
-#sm-menu, #sm-mini, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover, .glass-select-popover, .wpn-col-head {
+#sm-menu, #sm-mini, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover, #sm-esp-popover, .glass-select-popover, .wpn-col-head {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }
-#sm-menu, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover {
-    --sys-glass: rgba(24, 24, 28, 0.94) !important;
+#sm-menu, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover, #sm-esp-popover {
+    --sys-glass: ${light ? "rgba(244, 244, 248, 0.96)" : "rgba(24, 24, 28, 0.94)"} !important;
 }`;
 }
 
@@ -4337,6 +4783,25 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
 
 </div>
 </details>
+<details>
+<summary class="row">Effects<svg aria-hidden="true" class="dropdown-chevron" viewBox="0 0 10 10"><path d="M2 3.5L5 6.5L8 3.5"/></svg></summary>
+<div class="rec-options">
+<label>Trick Visual FX <input data-bool="fxOn" type="checkbox"></label>
+<label class="sub-row sub-hidden">Effect Style <select id="sm-fx-style"></select></label>
+<label class="sub-row sub-hidden">Screen Shake <input data-bool="shake" type="checkbox"></label>
+<label class="sub-row sub-hidden">Accent Color <input data-color="fxColor" type="color"></label>
+<div class="seg" style="margin: 6px 0;"><button id="sm-fx-cycle" type="button">Cycle Style</button><button id="sm-fx-test" type="button">Preview Trick FX</button></div>
+<label class="sub-row sub-hidden">On Bunny Hop <input data-bool="fxBhop" type="checkbox"></label>
+<label class="sub-row sub-hidden">On Pixel Surf <input data-bool="fxSurf" type="checkbox"></label>
+<label class="sub-row sub-hidden">On Wall Glide <input data-bool="fxGlide" type="checkbox"></label>
+<label class="sub-row sub-hidden">On Jump Bug <input data-bool="fxJB" type="checkbox"></label>
+<label class="sub-row sub-hidden">On Edge Bug <input data-bool="fxEB" type="checkbox"></label>
+<label>Trick Sound <input data-bool="fxSound" type="checkbox"></label>
+<label class="sub-row sub-hidden">Sound <span class="ctl"><select id="sm-fx-pack" style="width:140px"></select><button class="xbtn" id="sm-fx-play" type="button">Play</button></span></label>
+<label class="sub-row sub-hidden" id="sm-fx-custom-row">Custom File <span class="ctl"><button class="cfg-action-btn" id="sm-fx-custom-btn" type="button">Upload WAV/MP3</button><button class="xbtn" id="sm-fx-custom-clear" type="button">Clear</button></span></label>
+<label class="sub-row sub-hidden">Trick Volume <input data-range="fxVol" type="range" min=".02" max="1.5" step=".02"></label>
+</div>
+</details>
 </div>
 </div>
 
@@ -4630,18 +5095,222 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
 <div class="note" id="sm-combat-note" role="status" hidden></div>
 </div></div>
 
-<div class="page" data-page="esp">
+<div class="page" data-page="esp" id="sm-esp">
 <div class="card">
-<label>Enable ESP <input data-bool="esp" type="checkbox"></label>
-<label class="sub-row sub-hidden">Out-of-PVS Leak ESP (Shots / Last Seen) <input data-bool="espLeak" type="checkbox"></label>
-<label>Bounding Boxes <input data-bool="espBox" type="checkbox"></label>
-<label>Snaplines <input data-bool="espTracer" type="checkbox"></label>
-<label>Health Indicators <input data-bool="espHealth" type="checkbox"></label>
+<label>Enable Visuals <input data-bool="esp" type="checkbox"></label>
+<label class="sub-row sub-hidden">Enemies <input data-bool="espTargetEnemies" type="checkbox"></label>
+<label class="sub-row sub-hidden">Teammates <input data-bool="espTargetTeammates" type="checkbox"></label>
+<label class="sub-row sub-hidden">Local Player <input data-bool="espTargetLocal" type="checkbox"></label>
+<label class="sub-row sub-hidden">Visibility Check <select data-select="espVisCheck" style="width:155px">
+    <option value="all">All</option>
+    <option value="visible">Visible Only</option>
+    <option value="occluded">Occluded Only</option>
+</select></label>
+<label class="sub-row sub-hidden">Max Distance <input data-range="espMaxDist" type="range" min="0" max="200" step="5" data-suffix=" m"></label>
+<label class="sub-row sub-hidden">Dormant / Fade Out <input data-bool="espDormant" type="checkbox"></label>
+<label class="sub-row sub-hidden">Fade Duration <input data-range="espDormantTime" type="range" min="0.5" max="5" step="0.1" data-suffix=" s"></label>
+<label class="sub-row sub-hidden">Out-of-PVS Leak ESP <input data-bool="espLeak" type="checkbox"></label>
+</div>
+
+<div class="card">
+<details open>
+<summary class="row">Players (2D / 3D Overlays)<svg aria-hidden="true" class="dropdown-chevron" viewBox="0 0 10 10"><path d="M2 3.5L5 6.5L8 3.5"/></svg></summary>
+<div class="rec-options">
+<label>Box ESP <input data-bool="espBox" type="checkbox"></label>
+<label class="sub-row sub-hidden">Style <select data-select="espBoxStyle" style="width:155px">
+    <option value="full">2D Full</option>
+    <option value="corner">2D Cornered</option>
+    <option value="box3d">3D Bounding Box</option>
+</select></label>
+<label class="sub-row sub-hidden">Fill <input data-bool="espBoxFill" type="checkbox"></label>
+<label class="sub-row sub-hidden">Fill Opacity <input data-range="espBoxFillAlpha" type="range" min="0" max="100" step="1" data-suffix="%"></label>
+<label class="sub-row sub-hidden">Outline <input data-bool="espBoxOutline" type="checkbox"></label>
+<label class="sub-row sub-hidden">Thickness <input data-range="espBoxThick" type="range" min="0.5" max="4" step="0.25" data-suffix=" px"></label>
+<label class="sub-row sub-hidden">Corner Length <input data-range="espCornerLen" type="range" min="10" max="45" step="1" data-suffix="%"></label>
+<label class="sub-row sub-hidden">Visible Color <input data-color="espColor" type="color"></label>
+<label class="sub-row sub-hidden">Occluded Color <input data-color="espOccludedColor" type="color"></label>
+
+<label>Skeleton / Bone ESP <input data-bool="espSkeleton" type="checkbox"></label>
+<label class="sub-row sub-hidden">Mode <select data-select="espSkelMode" style="width:155px">
+    <option value="full">Full Skeleton</option>
+    <option value="upper">Upper Body Only</option>
+    <option value="head">Head Dot</option>
+</select></label>
+<label class="sub-row sub-hidden">Thickness <input data-range="espSkelThick" type="range" min="1" max="3" step="0.25" data-suffix=" px"></label>
+<label class="sub-row sub-hidden">Match Box Color <input data-bool="espSkelMatchBox" type="checkbox"></label>
+<label class="sub-row sub-hidden">Visible Color <input data-color="espSkelColor" type="color"></label>
+<label class="sub-row sub-hidden">Occluded Color <input data-color="espSkelOccColor" type="color"></label>
+
+<label>Health Bar <input data-bool="espHealth" type="checkbox"></label>
+<label class="sub-row sub-hidden">Position <select data-select="espHpPos" style="width:140px">
+    <option value="left">Left</option>
+    <option value="right">Right</option>
+    <option value="top">Top</option>
+    <option value="bottom">Bottom</option>
+</select></label>
+<label class="sub-row sub-hidden">Color Mode <select data-select="espHpColorMode" style="width:140px">
+    <option value="dynamic">Dynamic</option>
+    <option value="static">Static</option>
+</select></label>
+<label class="sub-row sub-hidden">HP Color <input data-color="espHpColor" type="color"></label>
+<label class="sub-row sub-hidden">Show HP Text <select data-select="espHpText" style="width:155px">
+    <option value="always">Always</option>
+    <option value="low">Only When &lt; 100</option>
+    <option value="off">Off</option>
+</select></label>
+
+<label>Armor Bar <input data-bool="espArmor" type="checkbox"></label>
+<label class="sub-row sub-hidden">Position <select data-select="espArmorPos" style="width:140px">
+    <option value="nested">Next to HP</option>
+    <option value="opposite">Opposite Side</option>
+</select></label>
+<label class="sub-row sub-hidden">Armor Color <input data-color="espArmorColor" type="color"></label>
+
 <label>Player Names <input data-bool="espName" type="checkbox"></label>
-<label>Overlay Tint <input data-color="espColor" type="color"></label>
-<div class="note" style="margin-top: 6px;">Renders player models through solid geometry with a custom material tint.</div>
-<label>Chams Through Walls <input data-bool="chams" type="checkbox"></label>
-<label>Material Tint <input data-color="chamsColor" type="color"></label>
+<label class="sub-row sub-hidden">Position <select data-select="espNamePos" style="width:140px">
+    <option value="top">Top</option>
+    <option value="bottom">Bottom</option>
+</select></label>
+<label class="sub-row sub-hidden">Name Color <input data-color="espNameColor" type="color"></label>
+<label class="sub-row sub-hidden">Max Length <input data-range="espNameMaxLen" type="range" min="4" max="32" step="1"></label>
+
+<label>Weapon ESP <input data-bool="espWeapon" type="checkbox"></label>
+<label class="sub-row sub-hidden">Display <select data-select="espWeaponMode" style="width:140px">
+    <option value="text">Text</option>
+    <option value="icon">Icon</option>
+    <option value="both">Both</option>
+</select></label>
+<label class="sub-row sub-hidden">Position <select data-select="espWeaponPos" style="width:140px">
+    <option value="bottom">Bottom</option>
+    <option value="top">Top</option>
+</select></label>
+
+<label>Ammo Bar / Count <input data-bool="espAmmo" type="checkbox"></label>
+<label class="sub-row sub-hidden">Ammo Color <input data-color="espAmmoColor" type="color"></label>
+<label class="sub-row sub-hidden">Low Ammo Color <input data-color="espAmmoLowColor" type="color"></label>
+
+<label>Player Flags <input data-bool="espFlags" type="checkbox"></label>
+<label class="sub-row sub-hidden" id="sm-esp-flags-row">Selected Tags <button type="button" class="esp-multi-btn" data-esp-multi="flags"><span data-esp-count="flags">5 Active</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
+
+<label>Snaplines <input data-bool="espTracer" type="checkbox"></label>
+<label class="sub-row sub-hidden">Origin <select data-select="espSnapOrigin" style="width:150px">
+    <option value="bottom">Bottom Center</option>
+    <option value="top">Top Center</option>
+    <option value="crosshair">Crosshair</option>
+</select></label>
+<label class="sub-row sub-hidden">Target Point <select data-select="espSnapTarget" style="width:140px">
+    <option value="feet">Feet</option>
+    <option value="chest">Chest</option>
+    <option value="head">Head</option>
+</select></label>
+<label class="sub-row sub-hidden">Thickness <input data-range="espSnapThick" type="range" min="0.5" max="4" step="0.25" data-suffix=" px"></label>
+<label class="sub-row sub-hidden">Opacity <input data-range="espSnapAlpha" type="range" min="10" max="100" step="5" data-suffix="%"></label>
+<label class="sub-row sub-hidden">Visible Color <input data-color="espSnapColor" type="color"></label>
+<label class="sub-row sub-hidden">Occluded Color <input data-color="espSnapOccColor" type="color"></label>
+
+<label>Off-Screen Arrows <input data-bool="espOffscreen" type="checkbox"></label>
+<label class="sub-row sub-hidden">Radius <input data-range="espOffRadius" type="range" min="60" max="420" step="10" data-suffix=" px"></label>
+<label class="sub-row sub-hidden">Arrow Size <input data-range="espOffSize" type="range" min="6" max="28" step="1" data-suffix=" px"></label>
+<label class="sub-row sub-hidden">Style <select data-select="espOffStyle" style="width:140px">
+    <option value="triangle">Triangle</option>
+    <option value="chevron">Chevron</option>
+</select></label>
+<label class="sub-row sub-hidden">Pulse / Blink <input data-bool="espOffPulse" type="checkbox"></label>
+<label class="sub-row sub-hidden">Color Mode <select data-select="espOffColorMode" style="width:140px">
+    <option value="static">Static</option>
+    <option value="distance">Distance-based</option>
+</select></label>
+<label class="sub-row sub-hidden">Color <input data-color="espOffColor" type="color"></label>
+</div>
+</details>
+
+<details>
+<summary class="row">Chams<svg aria-hidden="true" class="dropdown-chevron" viewBox="0 0 10 10"><path d="M2 3.5L5 6.5L8 3.5"/></svg></summary>
+<div class="rec-options">
+<label>Chams <input data-bool="chams" type="checkbox"></label>
+<label class="sub-row sub-hidden">Material <select data-select="chamsMaterial" style="width:165px">
+    <option value="flat">Flat</option>
+    <option value="textured">Textured</option>
+    <option value="wireframe">Wireframe</option>
+    <option value="metallic">Metallic / Pearlescent</option>
+    <option value="glass">Glass</option>
+</select></label>
+<label class="sub-row sub-hidden">Visible Only <input data-bool="chamsVisOnly" type="checkbox"></label>
+<label class="sub-row sub-hidden">Visible Color <input data-color="chamsColor" type="color"></label>
+<label class="sub-row sub-hidden">Visible Opacity <input data-range="chamsOpacity" type="range" min="10" max="100" step="5" data-suffix="%"></label>
+<label class="sub-row sub-hidden">Occluded Color <input data-color="chamsOccColor" type="color"></label>
+<label class="sub-row sub-hidden">Occluded Opacity <input data-range="chamsOccOpacity" type="range" min="10" max="100" step="5" data-suffix="%"></label>
+<label class="sub-row sub-hidden">Overlay Pass <select data-select="chamsOverlay" style="width:150px">
+    <option value="none">None</option>
+    <option value="wireframe">Wireframe</option>
+    <option value="glow">Glow</option>
+</select></label>
+<label class="sub-row sub-hidden">Overlay Color <input data-color="chamsOverlayColor" type="color"></label>
+<label class="sub-row sub-hidden" id="sm-esp-chams-targets-row">Targets <button type="button" class="esp-multi-btn" data-esp-multi="chamsTargets"><span data-esp-count="chamsTargets">1 Active</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
+
+<label>Ragdoll Chams <input data-bool="ragdollChams" type="checkbox"></label>
+<label class="sub-row sub-hidden">Material <select data-select="ragdollChamsMaterial" style="width:165px">
+    <option value="flat">Flat</option>
+    <option value="textured">Textured</option>
+    <option value="wireframe">Wireframe</option>
+    <option value="metallic">Metallic / Pearlescent</option>
+    <option value="glass">Glass</option>
+</select></label>
+<label class="sub-row sub-hidden">Visible Only <input data-bool="ragdollChamsVisOnly" type="checkbox"></label>
+<label class="sub-row sub-hidden">Visible Color <input data-color="ragdollChamsColor" type="color"></label>
+<label class="sub-row sub-hidden">Visible Opacity <input data-range="ragdollChamsOpacity" type="range" min="10" max="100" step="5" data-suffix="%"></label>
+<label class="sub-row sub-hidden">Occluded Color <input data-color="ragdollChamsOccColor" type="color"></label>
+<label class="sub-row sub-hidden">Occluded Opacity <input data-range="ragdollChamsOccOpacity" type="range" min="10" max="100" step="5" data-suffix="%"></label>
+<label class="sub-row sub-hidden">Overlay Pass <select data-select="ragdollChamsOverlay" style="width:150px">
+    <option value="none">None</option>
+    <option value="wireframe">Wireframe</option>
+    <option value="glow">Glow</option>
+</select></label>
+<label class="sub-row sub-hidden">Overlay Color <input data-color="ragdollChamsOverlayColor" type="color"></label>
+<label class="sub-row sub-hidden" id="sm-esp-ragdoll-targets-row">Targets <button type="button" class="esp-multi-btn" data-esp-multi="ragdollTargets"><span data-esp-count="ragdollTargets">1 Active</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
+</div>
+</details>
+
+<details>
+<summary class="row">World &amp; Objects<svg aria-hidden="true" class="dropdown-chevron" viewBox="0 0 10 10"><path d="M2 3.5L5 6.5L8 3.5"/></svg></summary>
+<div class="rec-options">
+<label>Dropped Weapons &amp; Utility <input data-bool="espDrops" type="checkbox"></label>
+<label class="sub-row sub-hidden" id="sm-esp-drop-filter-row">Filter <button type="button" class="esp-multi-btn" data-esp-multi="dropFilters"><span data-esp-count="dropFilters">4 Active</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
+<label class="sub-row sub-hidden" id="sm-esp-drop-display-row">Display <button type="button" class="esp-multi-btn" data-esp-multi="dropDisplay"><span data-esp-count="dropDisplay">3 Active</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
+<label class="sub-row sub-hidden">Max Distance <input data-range="dropMaxDist" type="range" min="0" max="150" step="5" data-suffix=" m"></label>
+<label class="sub-row sub-hidden">Color Mode <select data-select="dropColorMode" style="width:140px">
+    <option value="category">Per-Category</option>
+    <option value="single">Single Color</option>
+</select></label>
+<label class="sub-row sub-hidden">Color <input data-color="dropColor" type="color"></label>
+<label class="sub-row sub-hidden">Primary Color <input data-color="dropColorPrimary" type="color"></label>
+<label class="sub-row sub-hidden">Secondary Color <input data-color="dropColorSecondary" type="color"></label>
+<label class="sub-row sub-hidden">Grenades Color <input data-color="dropColorGrenades" type="color"></label>
+<label class="sub-row sub-hidden">Defuse Kit Color <input data-color="dropColorKit" type="color"></label>
+
+<label>Bomb (C4) ESP &amp; Timer <input data-bool="espBomb" type="checkbox"></label>
+<label class="sub-row sub-hidden" id="sm-esp-bomb-opts-row">Options <button type="button" class="esp-multi-btn" data-esp-multi="bombOpts"><span data-esp-count="bombOpts">5 Active</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
+</div>
+</details>
+
+<details>
+<summary class="row">Sound &amp; Indicators<svg aria-hidden="true" class="dropdown-chevron" viewBox="0 0 10 10"><path d="M2 3.5L5 6.5L8 3.5"/></svg></summary>
+<div class="rec-options">
+<label>Sound / Footstep ESP <input data-bool="espSound" type="checkbox"></label>
+<label class="sub-row sub-hidden" id="sm-esp-snd-triggers-row">Triggers <button type="button" class="esp-multi-btn" data-esp-multi="sndTriggers"><span data-esp-count="sndTriggers">4 Active</span> <svg viewBox="0 0 10 10" class="dropdown-chevron"><path d="M2 3.5L5 6.5L8 3.5"/></svg></button></label>
+<label class="sub-row sub-hidden">Style <select data-select="sndStyle" style="width:165px">
+    <option value="ring">3D Expanding Ring</option>
+    <option value="ping">2D Screen Ping</option>
+    <option value="radar">Radar Blip</option>
+</select></label>
+<label class="sub-row sub-hidden">Ring Size <input data-range="sndRingSize" type="range" min="0.3" max="3" step="0.1" data-suffix=" m"></label>
+<label class="sub-row sub-hidden">Duration <input data-range="sndDuration" type="range" min="0.5" max="2" step="0.1" data-suffix=" s"></label>
+<label class="sub-row sub-hidden">Footstep Color <input data-color="sndColorFootstep" type="color"></label>
+<label class="sub-row sub-hidden">Gunshot Color <input data-color="sndColorGunshot" type="color"></label>
+<label class="sub-row sub-hidden">Reload Color <input data-color="sndColorReload" type="color"></label>
+<label class="sub-row sub-hidden">Throw Color <input data-color="sndColorThrow" type="color"></label>
+</div>
+</details>
 </div>
 </div>
 
@@ -4661,7 +5330,6 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
 <label class="sub-row sub-hidden">Rise Speed <input data-range="damageNumbersSpeed" type="range" min="5" max="120" step="5" data-suffix=" px/s"></label>
 </div>
 <div class="card">
-<label>Sound Pack (GitHub) <span class="ctl"><span id="sm-gh-sounds-status" class="note" style="margin:0;">Loading…</span><button class="xbtn" id="sm-gh-sounds-refresh" type="button">Refresh</button></span></label>
 <label>Hit Sound <input data-bool="hitSound" type="checkbox"></label>
 <label class="sub-row sub-hidden">Sound <span class="ctl"><select data-select="hitSoundType" id="sm-hit-sound-type" style="width:140px"></select><button class="xbtn" id="sm-hit-sound-play">Play</button></span></label>
 <label class="sub-row sub-hidden" id="sm-hit-custom-row">Custom File <span class="ctl"><button class="cfg-action-btn" id="sm-hit-custom-btn" type="button">Upload WAV/MP3</button><button class="xbtn" id="sm-hit-custom-clear" type="button">Clear</button></span></label>
@@ -4672,37 +5340,13 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
 <label class="sub-row sub-hidden">Kill Volume <input data-range="killSoundVol" type="range" min="0.05" max="1.5" step="0.05"></label>
 </div>
 <div class="card">
-<label>Healthshot Effect <input data-bool="healthshotEffect" type="checkbox"></label>
-<label class="sub-row sub-hidden">Trigger on Kill <input data-bool="healthshotOnKill" type="checkbox"></label>
-<label class="sub-row sub-hidden">Trigger on Edge Bug <input data-bool="healthshotOnEB" type="checkbox"></label>
-<label class="sub-row sub-hidden">Trigger on Pixel Surf <input data-bool="healthshotOnPS" type="checkbox"></label>
-<label class="sub-row sub-hidden">Trigger on Jump Bug <input data-bool="healthshotOnJB" type="checkbox"></label>
-<label class="sub-row sub-hidden">Duration <input data-range="healthshotDuration" type="range" min="0.2" max="3" step="0.1" data-suffix=" s"></label>
-<label class="sub-row sub-hidden">Tint Color <input data-color="healthshotColor" type="color"></label>
 <label>Kill Effects <input data-bool="killEffects" type="checkbox"></label>
-<label class="sub-row sub-hidden">Style <select data-select="killEffectStyle" style="width:150px"><option value="soul">Soul</option><option value="explode">Explode</option><option value="smoke">Smoke Puff</option><option value="mc_crit">MC Crit</option><option value="fade">Screen Fade</option></select></label>
+<label class="sub-row sub-hidden">Style <select data-select="killEffectStyle" style="width:150px"><option value="soul">Soul</option><option value="explode">Explode</option><option value="smoke">Smoke Puff</option><option value="mc_crit">MC Crit</option><option value="fade">Screen Fade</option><option value="healthshot">Healthshot</option></select></label>
 <label class="sub-row sub-hidden">Particle Amount <input data-range="killEffectAmount" type="range" min="4" max="36" step="2"></label>
 <label class="sub-row sub-hidden">Particle Size <input data-range="killEffectSize" type="range" min="0.4" max="3" step="0.1" data-suffix="x"></label>
 <label class="sub-row sub-hidden">Lifetime <input data-range="killEffectLife" type="range" min="0.5" max="4" step="0.1" data-suffix=" s"></label>
 <label class="sub-row sub-hidden">Color <input data-color="killEffectColor" type="color"></label>
 <label class="sub-row sub-hidden">Multicolor <input data-bool="killEffectMulticolor" type="checkbox"></label>
-<div class="seg" style="margin: 6px 0;"><button id="sm-kfx-test" type="button">Preview Hit / Kill</button></div>
-</div>
-<div class="card">
-<label>Trick Visual FX <input data-bool="fxOn" type="checkbox"></label>
-<label class="sub-row sub-hidden">Effect Style <select id="sm-fx-style"></select></label>
-<label class="sub-row sub-hidden">Screen Shake <input data-bool="shake" type="checkbox"></label>
-<label class="sub-row sub-hidden">Accent Color <input data-color="fxColor" type="color"></label>
-<div class="seg" style="margin: 6px 0;"><button id="sm-fx-cycle" type="button">Cycle Style</button><button id="sm-fx-test" type="button">Preview Trick FX</button></div>
-<label class="sub-row sub-hidden">On Bunny Hop <input data-bool="fxBhop" type="checkbox"></label>
-<label class="sub-row sub-hidden">On Pixel Surf <input data-bool="fxSurf" type="checkbox"></label>
-<label class="sub-row sub-hidden">On Wall Glide <input data-bool="fxGlide" type="checkbox"></label>
-<label class="sub-row sub-hidden">On Jump Bug <input data-bool="fxJB" type="checkbox"></label>
-<label class="sub-row sub-hidden">On Edge Bug <input data-bool="fxEB" type="checkbox"></label>
-<label>Trick Sound <input data-bool="fxSound" type="checkbox"></label>
-<label class="sub-row sub-hidden">Sound <span class="ctl"><select id="sm-fx-pack" style="width:140px"></select><button class="xbtn" id="sm-fx-play" type="button">Play</button></span></label>
-<label class="sub-row sub-hidden" id="sm-fx-custom-row">Custom File <span class="ctl"><button class="cfg-action-btn" id="sm-fx-custom-btn" type="button">Upload WAV/MP3</button><button class="xbtn" id="sm-fx-custom-clear" type="button">Clear</button></span></label>
-<label class="sub-row sub-hidden">Trick Volume <input data-range="fxVol" type="range" min=".02" max="1.5" step=".02"></label>
 </div>
 </div>
 
@@ -4793,6 +5437,8 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
 <details>
 <summary class="row">Appearance<svg aria-hidden="true" class="dropdown-chevron" viewBox="0 0 10 10"><path d="M2 3.5L5 6.5L8 3.5"/></svg></summary>
 <div class="rec-options">
+<label>Light Mode <input data-bool="lightMode" type="checkbox"></label>
+<label>Accent Color <input data-color="menuAccent" type="color"></label>
 <label>Glass Blur (uses more GPU) <input data-bool="glassBlur" type="checkbox"></label>
 </div>
 </details>
@@ -4800,6 +5446,7 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
 <summary class="row">Game &amp; Script<svg aria-hidden="true" class="dropdown-chevron" viewBox="0 0 10 10"><path d="M2 3.5L5 6.5L8 3.5"/></svg></summary>
 <div class="rec-options">
 <label>Toggle Menu Key <span class="ctl"><button class="cfg-action-btn" id="sm-menu-bind-btn" type="button" style="min-width:96px;">Insert</button><button class="xbtn" id="sm-menu-bind-reset" type="button" title="Reset to Insert">Reset</button></span></label>
+<label>Sound Pack (GitHub) <span class="ctl"><span id="sm-gh-sounds-status" class="note" style="margin:0;">Loading…</span><button class="xbtn" id="sm-gh-sounds-refresh" type="button">Refresh</button></span></label>
 <button class="danger warning-btn" id="sm-reset-game" style="width: 100%; margin-top: 6px;">Reset Skins &amp; Game Progress…</button>
 <button class="danger" id="sm-destroy" style="width: 100%;">Unload Phase…</button>
 </div>
@@ -4888,7 +5535,7 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
                 <button type="button" data-side="T" class="t">T</button>
                 <button type="button" data-side="both">Both</button>
             </div>
-            <button id="sm-custom-tab-add" class="xbtn" style="flex:1; background:linear-gradient(180deg, #32ADE6 0%, #0A84FF 100%); color:#fff; font-weight:600; padding:7px 12px;">+ Add Custom Texture</button>
+            <button id="sm-custom-tab-add" class="xbtn" style="flex:1; background:var(--menu-accent, #0A84FF); border-color:color-mix(in srgb, var(--menu-accent, #0A84FF) 65%, #fff 35%); color:#fff; font-weight:600; padding:7px 12px;">+ Add Custom Texture</button>
             <button type="button" id="sm-custom-zip" class="xbtn" title="Import one or more Skinweb ZIPs">Import .zip</button>
             <input id="sm-custom-zip-file" type="file" multiple accept=".zip,application/zip,application/x-zip-compressed" hidden style="display:none">
             <button id="sm-custom-tab-export" class="xbtn" style="padding:7px 11px;" title="Extract and download the active viewmodel color texture as PNG">Export PNG</button>
@@ -5004,43 +5651,37 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
 </div>
 
 <div class="page" data-page="config">
-    <div class="sec">Active Profile &amp; Quick Actions</div>
-    <div class="card cfg-active-card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-            <div style="display:flex; flex-direction:column; gap:3px;">
-                <span style="font-size:10.5px; color:rgba(255, 179, 64, 0.9); text-transform:uppercase; letter-spacing:0.06em; font-weight:700;">ACTIVE PROFILE</span>
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <span id="sm-cfg-active-name" style="font-size:16px; font-weight:700; color:#fff; letter-spacing:-0.015em;">Default</span>
-                    <span class="cfg-active-badge">CURRENT</span>
-                </div>
+    <div class="card">
+        <div class="cfg-head-row">
+            <div class="cfg-active-info">
+                <span class="cfg-meta">Active</span>
+                <span id="sm-cfg-active-name">Default</span>
             </div>
-            <div style="display:flex; gap:8px;">
-                <button id="sm-cfg-save-current" class="cfg-action-btn cfg-btn-amber" title="Save current settings to active profile">Save Active</button>
-                <button id="sm-cfg-reset-defaults" class="cfg-action-btn cfg-btn-danger" title="Restore entire script to clean defaults">Reset Script</button>
+            <div class="cfg-head-actions">
+                <button id="sm-cfg-save-current" class="cfg-action-btn cfg-btn-glass" type="button" title="Save current settings to active profile">Save</button>
+                <button id="sm-cfg-reset-defaults" class="cfg-action-btn cfg-btn-danger" type="button" title="Restore entire script to defaults">Reset</button>
             </div>
         </div>
-    </div>
-
-    <div class="sec">Create or Search Configuration</div>
-    <div class="card" style="padding:10px 14px;">
-        <div style="display:flex; gap:8px; align-items:center;">
+        <div class="cfg-create-row">
             <div class="cfg-search-box">
                 <svg class="cfg-search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                <input type="text" id="sm-cfg-new-name" class="cfg-search-input" placeholder="Search saved configs or enter name to create..." maxlength="32">
+                <input type="text" id="sm-cfg-new-name" class="cfg-search-input" placeholder="Search or name a new config" maxlength="32">
                 <span id="sm-cfg-search-clear" class="cfg-clear-btn" title="Clear search">&times;</span>
             </div>
-            <button id="sm-cfg-create-btn" class="cfg-action-btn cfg-btn-primary" style="white-space:nowrap; padding:8px 16px !important;">+ Create Config</button>
+            <button id="sm-cfg-create-btn" class="cfg-action-btn cfg-btn-primary" type="button">Create</button>
         </div>
     </div>
 
-    <div class="sec" style="display:flex; justify-content:space-between; align-items:center;">
-        <span>Saved Configurations (<span id="sm-cfg-count">0</span>)</span>
-        <div style="display:flex; gap:6px;">
-            <button id="sm-cfg-import-btn" class="cfg-action-btn cfg-btn-glass" style="font-size:11px !important; padding:4px 10px !important;">Import JSON</button>
-            <button id="sm-cfg-export-all-btn" class="cfg-action-btn cfg-btn-glass" style="font-size:11px !important; padding:4px 10px !important;">Export All</button>
+    <div class="card">
+        <div class="cfg-list-head">
+            <span>Saved <span class="cfg-count">(<span id="sm-cfg-count">0</span>)</span></span>
+            <div class="cfg-head-actions">
+                <button id="sm-cfg-import-btn" class="xbtn" type="button">Import</button>
+                <button id="sm-cfg-export-all-btn" class="xbtn" type="button">Export All</button>
+            </div>
         </div>
+        <div id="sm-cfg-list"></div>
     </div>
-    <div id="sm-cfg-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
 </div>
 
 <div class="page" data-page="debug">
@@ -5059,6 +5700,7 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
 <label>Skip Reload <input data-bool="skipReload" type="checkbox"></label>
 <label>No Freeze-Time <input data-bool="noFreezeTime" type="checkbox"></label>
 <label>Force Spectating <input data-bool="forceSpectating" type="checkbox"></label>
+<label>Plant Everywhere <input data-bool="plantEverywhere" type="checkbox"></label>
 <label>Wall Penetration <input data-bool="wallPenetration" type="checkbox"></label>
 <label>Multi-Bullet <input data-bool="multiBullet" type="checkbox"></label>
 <label class="sub-row sub-hidden">Bullet Count <input data-range="multiBulletCount" type="range" min="1" max="10" step="1" value="3"></label>
@@ -5527,9 +6169,13 @@ menu.addEventListener("mousedown", e => {
     }
     if (typeof keysPopover !== "undefined" && keysPopover.classList.contains("open") && !e.target.closest?.("#sm-keys-modules-row, #sm-keys-menu-btn")) {
         closeKeysDropdown();
+    if (typeof closeEspMultiDropdown === "function") closeEspMultiDropdown();
     }
     if (typeof motionPopover !== "undefined" && motionPopover.classList.contains("open") && !e.target.closest?.("#sm-motion-modules-row, #sm-chat-modules-row")) {
         closeMotionDropdown();
+    }
+    if (typeof espMultiPopover !== "undefined" && espMultiPopover.classList.contains("open") && !e.target.closest?.("[data-esp-multi], #sm-esp-popover")) {
+        closeEspMultiDropdown();
     }
     if (typeof closeHitboxDropdown === "function" && typeof hitboxPopover !== "undefined" && hitboxPopover?.classList.contains("open") && !e.target.closest?.("#sm-hitbox-modules-row, #sm-hitbox-menu-btn, #sm-hitbox-popover")) {
         closeHitboxDropdown();
@@ -5549,6 +6195,7 @@ menu.addEventListener("click", e => {
         e.stopPropagation();
         if (typeof keysPopover !== "undefined" && keysPopover.classList.contains("open")) {
             closeKeysDropdown();
+    if (typeof closeEspMultiDropdown === "function") closeEspMultiDropdown();
         } else if (typeof openKeysDropdown === "function") {
             openKeysDropdown();
         }
@@ -5561,6 +6208,19 @@ menu.addEventListener("click", e => {
         e.stopPropagation();
         if (motionTrigger.querySelector("button").classList.contains("on")) closeMotionDropdown();
         else openMotionDropdown(motionTrigger.id === "sm-chat-modules-row");
+        return;
+    }
+
+    const espMultiBtn = e.target.closest?.("[data-esp-multi]");
+    if (espMultiBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const key = espMultiBtn.dataset.espMulti;
+        if (typeof activeEspMultiKey !== "undefined" && activeEspMultiKey === key && espMultiPopover?.classList.contains("open")) {
+            closeEspMultiDropdown();
+        } else if (typeof openEspMultiDropdown === "function") {
+            openEspMultiDropdown(key, espMultiBtn);
+        }
         return;
     }
 
@@ -5684,6 +6344,7 @@ function showTab(name) {
     closeColorPicker();
     if (typeof closeKeysDropdown === "function") closeKeysDropdown();
     if (typeof closeMotionDropdown === "function") closeMotionDropdown();
+    if (typeof closeEspMultiDropdown === "function") closeEspMultiDropdown();
     if (typeof closeGlassSelect === "function") closeGlassSelect();
     if (typeof closeHitboxDropdown === "function") closeHitboxDropdown();
     if (typeof closeRageHitboxDropdown === "function") closeRageHitboxDropdown();
@@ -5760,6 +6421,7 @@ function syncMenu() {
         el.value = state[el.dataset.color];
         paintColorWell(el);
     });
+    perfUpdate();
 
     menu.querySelectorAll("[data-text]").forEach(el => {
         if (state[el.dataset.text] !== undefined) {
@@ -5842,18 +6504,13 @@ try { initConfigTabEvents(); } catch (e) { console.warn("[PHASE CONFIG] init err
     setRowVisible("#sm-kill-sound-type", !!state.killSound);
     setRowVisible("#sm-kill-custom-btn", !!state.killSound && state.killSoundType==="custom");
     setRowVisible("[data-range=killSoundVol]", !!state.killSound);
-    setRowVisible("[data-bool=healthshotOnKill]", !!state.healthshotEffect);
-    setRowVisible("[data-bool=healthshotOnEB]", !!state.healthshotEffect);
-    setRowVisible("[data-bool=healthshotOnPS]", !!state.healthshotEffect);
-    setRowVisible("[data-bool=healthshotOnJB]", !!state.healthshotEffect);
-    setRowVisible("[data-range=healthshotDuration]", !!state.healthshotEffect);
-    setRowVisible("[data-color=healthshotColor]", !!state.healthshotEffect);
+    const kfxParticle = !!state.killEffects && state.killEffectStyle!=="fade" && state.killEffectStyle!=="healthshot";
     setRowVisible("[data-select=killEffectStyle]", !!state.killEffects);
-    setRowVisible("[data-range=killEffectAmount]", !!state.killEffects && state.killEffectStyle!=="fade");
-    setRowVisible("[data-range=killEffectSize]", !!state.killEffects && state.killEffectStyle!=="fade");
+    setRowVisible("[data-range=killEffectAmount]", kfxParticle);
+    setRowVisible("[data-range=killEffectSize]", kfxParticle);
     setRowVisible("[data-range=killEffectLife]", !!state.killEffects);
-    setRowVisible("[data-color=killEffectColor]", !!state.killEffects && !state.killEffectMulticolor);
-    setRowVisible("[data-bool=killEffectMulticolor]", !!state.killEffects && state.killEffectStyle!=="fade");
+    setRowVisible("[data-color=killEffectColor]", !!state.killEffects && (!state.killEffectMulticolor || !kfxParticle));
+    setRowVisible("[data-bool=killEffectMulticolor]", kfxParticle);
     setRowVisible("[data-range=vmFov]", state.vmMode==="custom");
     setRowVisible("[data-range=vmX]", state.vmMode==="custom");
     setRowVisible("[data-range=vmY]", state.vmMode==="custom");
@@ -5934,7 +6591,89 @@ try { initConfigTabEvents(); } catch (e) { console.warn("[PHASE CONFIG] init err
     setRowVisible("[data-range=ebPredPadSize]", ebVizActive);
     setRowVisible("[data-bool=ebPredVizProjected]", ebVizActive);
 
-    setRowVisible("[data-bool=espLeak]", !!state.esp);
+    const espOn = !!state.esp;
+    for (const sel of ["[data-bool=espTargetEnemies]","[data-bool=espTargetTeammates]","[data-bool=espTargetLocal]","[data-select=espVisCheck]","[data-range=espMaxDist]","[data-bool=espDormant]","[data-bool=espLeak]"])
+        setRowVisible(sel, espOn);
+    setRowVisible("[data-range=espDormantTime]", espOn && !!state.espDormant);
+
+    const boxOn = !!state.espBox;
+    for (const sel of ["[data-select=espBoxStyle]","[data-bool=espBoxFill]","[data-bool=espBoxOutline]","[data-range=espBoxThick]","[data-color=espColor]","[data-color=espOccludedColor]"])
+        setRowVisible(sel, boxOn);
+    setRowVisible("[data-range=espBoxFillAlpha]", boxOn && !!state.espBoxFill);
+    setRowVisible("[data-range=espCornerLen]", boxOn && state.espBoxStyle === "corner");
+
+    const skelOn = !!state.espSkeleton;
+    for (const sel of ["[data-select=espSkelMode]","[data-range=espSkelThick]","[data-bool=espSkelMatchBox]"])
+        setRowVisible(sel, skelOn);
+    setRowVisible("[data-color=espSkelColor]", skelOn && !state.espSkelMatchBox);
+    setRowVisible("[data-color=espSkelOccColor]", skelOn && !state.espSkelMatchBox);
+
+    const hpOn = !!state.espHealth;
+    for (const sel of ["[data-select=espHpPos]","[data-select=espHpColorMode]","[data-select=espHpText]"])
+        setRowVisible(sel, hpOn);
+    setRowVisible("[data-color=espHpColor]", hpOn && state.espHpColorMode === "static");
+
+    const arOn = !!state.espArmor;
+    setRowVisible("[data-select=espArmorPos]", arOn);
+    setRowVisible("[data-color=espArmorColor]", arOn);
+
+    const nmOn = !!state.espName;
+    for (const sel of ["[data-select=espNamePos]","[data-color=espNameColor]","[data-range=espNameMaxLen]"])
+        setRowVisible(sel, nmOn);
+
+    const wpOn = !!state.espWeapon;
+    setRowVisible("[data-select=espWeaponMode]", wpOn);
+    setRowVisible("[data-select=espWeaponPos]", wpOn);
+
+    const amOn = !!state.espAmmo;
+    setRowVisible("[data-color=espAmmoColor]", amOn);
+    setRowVisible("[data-color=espAmmoLowColor]", amOn);
+
+    const flOn = !!state.espFlags;
+    setRowVisible("#sm-esp-flags-row", flOn);
+
+    const snOn = !!state.espTracer;
+    for (const sel of ["[data-select=espSnapOrigin]","[data-select=espSnapTarget]","[data-range=espSnapThick]","[data-range=espSnapAlpha]","[data-color=espSnapColor]","[data-color=espSnapOccColor]"])
+        setRowVisible(sel, snOn);
+
+    const ofOn = !!state.espOffscreen;
+    for (const sel of ["[data-range=espOffRadius]","[data-range=espOffSize]","[data-select=espOffStyle]","[data-bool=espOffPulse]","[data-select=espOffColorMode]"])
+        setRowVisible(sel, ofOn);
+    setRowVisible("[data-color=espOffColor]", ofOn && state.espOffColorMode === "static");
+
+    const chOn = !!state.chams;
+    for (const sel of ["[data-select=chamsMaterial]","[data-bool=chamsVisOnly]","[data-color=chamsColor]","[data-range=chamsOpacity]","[data-select=chamsOverlay]"])
+        setRowVisible(sel, chOn);
+    setRowVisible("#sm-esp-chams-targets-row", chOn);
+    setRowVisible("[data-color=chamsOccColor]", chOn && !state.chamsVisOnly);
+    setRowVisible("[data-range=chamsOccOpacity]", chOn && !state.chamsVisOnly);
+    setRowVisible("[data-color=chamsOverlayColor]", chOn && state.chamsOverlay !== "none");
+
+    const rgOn = !!state.ragdollChams;
+    for (const sel of ["[data-select=ragdollChamsMaterial]","[data-bool=ragdollChamsVisOnly]","[data-color=ragdollChamsColor]","[data-range=ragdollChamsOpacity]","[data-select=ragdollChamsOverlay]"])
+        setRowVisible(sel, rgOn);
+    setRowVisible("#sm-esp-ragdoll-targets-row", rgOn);
+    setRowVisible("[data-color=ragdollChamsOccColor]", rgOn && !state.ragdollChamsVisOnly);
+    setRowVisible("[data-range=ragdollChamsOccOpacity]", rgOn && !state.ragdollChamsVisOnly);
+    setRowVisible("[data-color=ragdollChamsOverlayColor]", rgOn && state.ragdollChamsOverlay !== "none");
+
+    const drOn = !!state.espDrops;
+    setRowVisible("#sm-esp-drop-filter-row", drOn);
+    setRowVisible("#sm-esp-drop-display-row", drOn);
+    for (const sel of ["[data-range=dropMaxDist]","[data-select=dropColorMode]"])
+        setRowVisible(sel, drOn);
+    setRowVisible("[data-color=dropColor]", drOn && state.dropColorMode === "single");
+    for (const sel of ["[data-color=dropColorPrimary]","[data-color=dropColorSecondary]","[data-color=dropColorGrenades]","[data-color=dropColorKit]"])
+        setRowVisible(sel, drOn && state.dropColorMode === "category");
+
+    setRowVisible("#sm-esp-bomb-opts-row", !!state.espBomb);
+
+    const sdOn = !!state.espSound;
+    setRowVisible("#sm-esp-snd-triggers-row", sdOn);
+    for (const sel of ["[data-select=sndStyle]","[data-range=sndRingSize]","[data-range=sndDuration]","[data-color=sndColorFootstep]","[data-color=sndColorGunshot]","[data-color=sndColorReload]","[data-color=sndColorThrow]"])
+        setRowVisible(sel, sdOn);
+
+    if (typeof syncEspMultiCounts === "function") syncEspMultiCounts();
 
     setRowVisible("[data-range=customFireDelay]", !!state.customFireRate);
     setRowVisible("[data-range=multiBulletCount]", !!state.multiBullet);
@@ -6093,6 +6832,7 @@ menu.addEventListener("change", e => {
         state[feat] = el.checked;
         if (feat==="dbgShotStatus") combatStatus(0,true);
         if (feat==="forceSpectating") syncForceSpectating();
+if (feat==="plantEverywhere") syncPlantEverywhere();
 
         // Toggling a feature switch OFF overrides and clears "Always On"
         if (!el.checked && state.bindModes?.[feat] === "always") {
@@ -6110,11 +6850,11 @@ menu.addEventListener("change", e => {
         paintRange(el);
         if (refresh) syncMenu();
     }
-    if (el.dataset.color) { state[el.dataset.color] = el.value; paintColorWell(el); if (el.dataset.color.startsWith("movementChat")) previewMovementChat(); }
+    if (el.dataset.color) { state[el.dataset.color] = el.value; paintColorWell(el); if (el.dataset.color === "menuAccent") accentUpdate(); if (el.dataset.color.startsWith("movementChat")) previewMovementChat(); }
     if (el.dataset.text) { state[el.dataset.text] = el.value; }
     if (el.dataset.select) {
         state[el.dataset.select] = el.value;
-        if (el.dataset.select === "clantagMode" || el.dataset.select === "surfSound" || el.closest("#sm-world") || el.closest('[data-page="fx"]')) syncMenu();
+        if (el.dataset.select === "clantagMode" || el.dataset.select === "surfSound" || el.closest("#sm-world") || el.closest("#sm-esp") || el.closest('[data-page="fx"]')) syncMenu();
     }
 
     save();
@@ -6155,7 +6895,7 @@ menu.addEventListener("input", e => {
         paintRange(el);
         if (refresh) syncMenu();
     }
-    if (el.dataset.color) { state[el.dataset.color] = el.value; paintColorWell(el); if (el.dataset.color.startsWith("movementChat")) previewMovementChat(); }
+    if (el.dataset.color) { state[el.dataset.color] = el.value; paintColorWell(el); if (el.dataset.color === "menuAccent") accentUpdate(); if (el.dataset.color.startsWith("movementChat")) previewMovementChat(); }
     if (el.dataset.text) {
         state[el.dataset.text] = el.value;
         if (el.dataset.text.startsWith("movementChat")) previewMovementChat(el.dataset.messageCode);
@@ -6513,6 +7253,7 @@ keysPopover.addEventListener("change", e => {
 document.addEventListener("mousedown", e => {
     if (keysPopover.classList.contains("open") && !e.target.closest("#sm-keys-popover") && !e.target.closest("#sm-keys-modules-row")) {
         closeKeysDropdown();
+    if (typeof closeEspMultiDropdown === "function") closeEspMultiDropdown();
     }
 });
 
@@ -6567,6 +7308,7 @@ function openMotionDropdown(chat = false) {
     closeColorPicker();
     closeBindPopover();
     closeKeysDropdown();
+    if (typeof closeEspMultiDropdown === "function") closeEspMultiDropdown();
 
     const btn = menu.querySelector(chat ? "#sm-chat-menu-btn" : "#sm-motion-menu-btn");
     motionPopover.querySelector(".kp-title").textContent = chat ? "Print in chat" : "Displayed Keybinds";
@@ -6630,6 +7372,192 @@ document.addEventListener("mousedown", e => {
 });
 
 motionPopover.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    e.stopPropagation();
+});
+
+/* ---- ESP MULTI-SELECT POPOVER (shared by Player Tags, Chams Targets, Drops, Bomb, Sound) ---- */
+
+const ESP_MULTI_GROUPS = {
+    flags: {
+        title: "Player Tags",
+        items: [
+            ["espFlagScoped", "Scoped"],
+            ["espFlagReloading", "Reloading"],
+            ["espFlagFlashed", "Flashed"],
+            ["espFlagKit", "Defuse Kit"],
+            ["espFlagMoney", "Money"]
+        ]
+    },
+    chamsTargets: {
+        title: "Chams Targets",
+        items: [
+            ["chamsTargetEnemies", "Enemies"],
+            ["chamsTargetTeammates", "Teammates"],
+            ["chamsTargetArms", "Local Arms"],
+            ["chamsTargetDrops", "Dropped Weapons"]
+        ]
+    },
+    ragdollTargets: {
+        title: "Ragdoll Targets",
+        items: [
+            ["ragdollChamsTargetEnemies", "Enemies"],
+            ["ragdollChamsTargetTeammates", "Teammates"]
+        ]
+    },
+    dropFilters: {
+        title: "Dropped Filter",
+        items: [
+            ["dropFilterPrimary", "Primary"],
+            ["dropFilterSecondary", "Secondary"],
+            ["dropFilterGrenades", "Grenades"],
+            ["dropFilterKit", "Defuse Kit"]
+        ]
+    },
+    dropDisplay: {
+        title: "Dropped Display",
+        items: [
+            ["dropShowName", "Name"],
+            ["dropShowIcon", "Icon"],
+            ["dropShowBox", "Box"],
+            ["dropShowAmmo", "Ammo Left"]
+        ]
+    },
+    bombOpts: {
+        title: "Bomb (C4) Options",
+        items: [
+            ["bombShowCarrier", "Show Carrier"],
+            ["bombShowWorld", "Planted / Dropped ESP"],
+            ["bombShowTimer", "Plant / Defuse Timer"],
+            ["bombShowFeasibility", "Defuse Feasibility"],
+            ["bombShowDmgWarn", "Damage Warning"]
+        ]
+    },
+    sndTriggers: {
+        title: "Sound Triggers",
+        items: [
+            ["sndFootsteps", "Footsteps"],
+            ["sndGunshots", "Gunshots"],
+            ["sndReloads", "Reloads"],
+            ["sndThrows", "Utility Throws"]
+        ]
+    }
+};
+
+const espMultiPopover = document.createElement("div");
+espMultiPopover.id = "sm-esp-popover";
+espMultiPopover.innerHTML = `
+<div class="kp-head">
+    <span class="kp-title" id="sm-ep-title">Options</span>
+    <div class="kp-actions">
+        <button type="button" class="kp-toggle-all" id="sm-ep-toggle-all">Toggle All</button>
+        <span class="kp-close" id="sm-ep-close" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" style="width:10px;height:10px;"><path d="M5 5l14 14M19 5 5 19"/></svg></span>
+    </div>
+</div>
+<div id="sm-ep-list"></div>
+`;
+espMultiPopover.style.maxHeight = "calc(100vh - 20px)";
+espMultiPopover.style.overflowY = "auto";
+document.body.appendChild(espMultiPopover);
+
+for (const type of ["mousedown", "pointerdown", "click", "dblclick", "contextmenu"])
+    espMultiPopover.addEventListener(type, e => e.stopPropagation());
+
+let activeEspMultiKey = null;
+
+function syncEspMultiCounts() {
+    for (const [groupKey, group] of Object.entries(ESP_MULTI_GROUPS)) {
+        const countEl = menu.querySelector(`[data-esp-count="${groupKey}"]`);
+        if (!countEl) continue;
+        const active = group.items.filter(([k]) => !!state[k]).length;
+        const total = group.items.length;
+        countEl.textContent = active === 0 ? "None" : active === total ? `All (${total})` : `${active} Active`;
+    }
+    if (activeEspMultiKey && espMultiPopover.classList.contains("open")) {
+        for (const input of espMultiPopover.querySelectorAll("[data-bool]")) {
+            input.checked = !!state[input.dataset.bool];
+        }
+    }
+}
+
+function closeEspMultiDropdown() {
+    activeEspMultiKey = null;
+    espMultiPopover.classList.remove("open");
+    for (const btn of menu.querySelectorAll(".esp-multi-btn")) {
+        btn.classList.remove("on");
+        btn.setAttribute("aria-expanded", "false");
+    }
+}
+
+function openEspMultiDropdown(groupKey, btn) {
+    const group = ESP_MULTI_GROUPS[groupKey];
+    if (!group || !btn) return;
+    closeEspMultiDropdown();
+    if (typeof closeMotionDropdown === "function") closeMotionDropdown();
+    if (typeof closeKeysDropdown === "function") closeKeysDropdown();
+    if (typeof closeColorPicker === "function") closeColorPicker();
+    if (typeof closeBindPopover === "function") closeBindPopover();
+
+    activeEspMultiKey = groupKey;
+    const titleEl = espMultiPopover.querySelector("#sm-ep-title");
+    if (titleEl) titleEl.textContent = group.title;
+    const listEl = espMultiPopover.querySelector("#sm-ep-list");
+    if (listEl) {
+        listEl.innerHTML = "";
+        for (const [k, label] of group.items) {
+            const row = document.createElement("label");
+            const span = document.createElement("span");
+            span.textContent = label;
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.dataset.bool = k;
+            input.checked = !!state[k];
+            row.append(span, input);
+            listEl.appendChild(row);
+        }
+    }
+
+    espMultiPopover.classList.add("open");
+    btn.classList.add("on");
+    btn.setAttribute("aria-expanded", "true");
+
+    const rect = btn.getBoundingClientRect();
+    const popW = espMultiPopover.offsetWidth || 200;
+    const popH = espMultiPopover.offsetHeight || 160;
+    const left = Math.max(10, Math.min(rect.right - popW, innerWidth - popW - 10));
+    const below = rect.bottom + 6;
+    const top = Math.max(10, Math.min(innerHeight - popH - 10,
+        below + popH > innerHeight - 10 && rect.top > innerHeight - rect.bottom ? rect.top - popH - 6 : below));
+    espMultiPopover.style.left = left + "px";
+    espMultiPopover.style.top = top + "px";
+}
+
+espMultiPopover.querySelector("#sm-ep-close")?.addEventListener("click", closeEspMultiDropdown);
+espMultiPopover.querySelector("#sm-ep-toggle-all")?.addEventListener("click", e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const group = activeEspMultiKey ? ESP_MULTI_GROUPS[activeEspMultiKey] : null;
+    if (!group) return;
+    const anyOn = group.items.some(([k]) => !!state[k]);
+    const target = !anyOn;
+    for (const [k] of group.items) state[k] = target;
+    save();
+    syncMenu();
+});
+espMultiPopover.addEventListener("change", e => {
+    const el = e.target;
+    if (el.dataset?.bool) {
+        state[el.dataset.bool] = el.checked;
+        save();
+        syncMenu();
+    }
+});
+document.addEventListener("mousedown", e => {
+    if (espMultiPopover.classList.contains("open") && !e.target.closest?.("#sm-esp-popover") && !e.target.closest?.("[data-esp-multi]")) {
+        closeEspMultiDropdown();
+    }
+});
+espMultiPopover.addEventListener("contextmenu", e => {
     e.preventDefault();
     e.stopPropagation();
 });
@@ -6713,6 +7641,7 @@ function createGlassSelect(nativeSelect) {
         closeColorPicker();
         closeBindPopover();
         closeKeysDropdown();
+    if (typeof closeEspMultiDropdown === "function") closeEspMultiDropdown();
         if (typeof closeMotionDropdown === "function") closeMotionDropdown();
         if (typeof closeHitboxDropdown === "function") closeHitboxDropdown();
     if (typeof closeRageHitboxDropdown === "function") closeRageHitboxDropdown();
@@ -9432,6 +10361,77 @@ function recordEspLeak(ent, x, y, z, kind) {
     });
 }
 
+const soundEspEvents = [];
+const MAX_SOUND_ESP = 48;
+let origAudioPlay = null;
+let audioPlayHooked = false;
+let origNetReload = null;
+let netReloadHooked = false;
+
+function pushSoundEsp(kind, x, y, z, label = "") {
+    if (!state.espSound) return;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) || y < -1000) return;
+    if (kind === "footstep" && !state.sndFootsteps) return;
+    if (kind === "gunshot" && !state.sndGunshots) return;
+    if (kind === "reload" && !state.sndReloads) return;
+    if (kind === "throw" && !state.sndThrows) return;
+    const now = performance.now();
+    // Deduplicate bursts at nearly the same point within 90ms
+    const last = soundEspEvents[soundEspEvents.length - 1];
+    if (last && last.kind === kind && now - last.t < 90 && Math.hypot(last.x - x, last.z - z) < 0.8) return;
+    soundEspEvents.push({ kind, x, y, z, t: now, label });
+    if (soundEspEvents.length > MAX_SOUND_ESP) soundEspEvents.shift();
+}
+
+function classifyAudioEsp(name) {
+    const s = String(name || "").toLowerCase();
+    if (!s) return null;
+    if (/^(step|land|fall|ladder|jump)/.test(s) || s.includes("footstep")) return "footstep";
+    if (/reload|mag|clip|bolt|shell|chamber/.test(s)) return "reload";
+    if (/throw|pin|nade|flash|smoke|molotov|he_bounce|decoy|pull/.test(s)) return "throw";
+    if (/fire|shot|shoot|awp|ak47|m4|deagle|glock|usp|ssg|p90|mp9|mp5|mac|galil|famas|sg|aug|scar|g3|nova|xm|mag7|sawed|m249|negev|p250|five|tec|cz|dual|r8|zeus/.test(s)) return "gunshot";
+    return null;
+}
+
+function hookAudioEsp() {
+    if (audioPlayHooked || typeof game?.audio?.play !== "function") return;
+    origAudioPlay = game.audio.play;
+    game.audio.play = function (name, opts) {
+        try {
+            const pos = opts?.pos;
+            if (state.espSound && pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) && Number.isFinite(pos.z)) {
+                const p = game?.player;
+                const isSelf = p && Math.hypot(pos.x - p.x, pos.z - p.z) < 0.35 && Math.abs(pos.y - p.y) < 1.2;
+                if (!isSelf) {
+                    const kind = classifyAudioEsp(name);
+                    if (kind) pushSoundEsp(kind, pos.x, pos.y, pos.z);
+                }
+            }
+        } catch {}
+        return origAudioPlay.apply(this, arguments);
+    };
+    audioPlayHooked = true;
+}
+
+function hookNetReloadEsp() {
+    if (netReloadHooked) return;
+    const sample = (game?.botMgr?.bots || []).find(b => b && typeof b.netReload === "function");
+    const proto = sample ? Object.getPrototypeOf(sample) : null;
+    if (!proto || proto._phaseReloadHooked) { if (proto?._phaseReloadHooked) netReloadHooked = true; return; }
+    origNetReload = proto.netReload;
+    proto._phaseReloadHooked = true;
+    proto.netReload = function () {
+        try {
+            const p = game?.player;
+            if (this && this !== p && this.alive && (!p || this.team !== p.team || state.espTargetTeammates)) {
+                pushSoundEsp("reload", this.x, this._visY ?? this.y ?? 0, this.z, "RELOAD");
+            }
+        } catch {}
+        return origNetReload.apply(this, arguments);
+    };
+    netReloadHooked = true;
+}
+
 function hookNetThrow() {
     if (netThrowHooked || typeof game?.netThrow !== "function") return;
     origNetThrow = game.netThrow;
@@ -9442,6 +10442,7 @@ function hookNetThrow() {
                 const p = this.player;
                 if (ent && ent.alive && (!p || ent.team !== p.team)) {
                     recordEspLeak(ent, e.x, e.y, e.z, "NADE");
+                    pushSoundEsp("throw", e.x, e.y, e.z, "NADE");
                 }
             }
         } catch {}
@@ -9468,6 +10469,7 @@ function hookOnlineProto(onlineObj) {
                 const p = game?.player;
                 if (ent && ent.alive && (!p || ent.team !== p.team) && pkt && pkt.ox != null && pkt.oy != null && pkt.oz != null) {
                     recordEspLeak(ent, pkt.ox, pkt.oy - (ent.eyeH || 1.62), pkt.oz, "SHOT");
+                    pushSoundEsp("gunshot", pkt.ox, pkt.oy - (ent.eyeH || 1.62), pkt.oz, "SHOT");
                 }
             } catch {}
             return origOnlineShotFx.apply(this, arguments);
@@ -18150,16 +19152,12 @@ function renderConfigList() {
         : allConfigs;
 
     if (allConfigs.length === 0) {
-        container.innerHTML = `<div style="text-align:center; padding:20px; color:var(--sys-secondary, #8E8E93); font-size:12px; background:rgba(255,255,255,0.03); border-radius:10px; border:1px dashed rgba(255,255,255,0.08);">
-            No saved configs yet.
-        </div>`;
+        container.innerHTML = `<div class="cfg-empty">No saved configs yet.</div>`;
         return;
     }
 
     if (list.length === 0) {
-        container.innerHTML = `<div style="text-align:center; padding:18px; color:var(--sys-secondary, #8E8E93); font-size:12px; background:rgba(255,255,255,0.02); border-radius:10px; border:1px dashed rgba(255,255,255,0.06);">
-            No configurations matching "${escapeHtml(cfgSearchQuery)}".
-        </div>`;
+        container.innerHTML = `<div class="cfg-empty">No matches for "${escapeHtml(cfgSearchQuery)}".</div>`;
         return;
     }
 
@@ -18170,15 +19168,16 @@ function renderConfigList() {
         item.className = "cfg-list-item" + (isCurrent ? " active" : "");
 
         item.innerHTML = `
-            <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-weight:600; font-size:13.5px; color:#fff; letter-spacing:-0.01em;">${escapeHtml(cfg.name)}</span>
+            <div class="cfg-list-name-wrap">
+                ${isCurrent ? '<span class="cfg-list-dot" aria-hidden="true"></span>' : ''}
+                <span class="cfg-list-name">${escapeHtml(cfg.name)}</span>
                 ${isCurrent ? '<span class="cfg-active-badge">Active</span>' : ''}
             </div>
-            <div style="display:flex; gap:6px; align-items:center;">
-                <button class="cfg-action-btn cfg-btn-primary sm-cfg-load-btn" data-name="${escapeHtml(cfg.name)}" style="font-size:11px !important; padding:4px 10px !important;">Load</button>
-                <button class="cfg-action-btn cfg-btn-glass sm-cfg-save-btn" data-name="${escapeHtml(cfg.name)}" style="font-size:11px !important; padding:4px 9px !important;" title="Overwrite with current settings">Save</button>
-                <button class="cfg-action-btn cfg-btn-glass sm-cfg-export-btn" data-name="${escapeHtml(cfg.name)}" style="font-size:11px !important; padding:4px 9px !important;" title="Export profile to JSON">Export</button>
-                <button class="cfg-action-btn cfg-btn-danger sm-cfg-del-btn" data-name="${escapeHtml(cfg.name)}" style="font-size:11px !important; padding:4px 8px !important;" title="Delete profile">&times;</button>
+            <div class="cfg-list-actions">
+                <button class="cfg-action-btn cfg-btn-primary sm-cfg-load-btn" type="button" data-name="${escapeHtml(cfg.name)}">Load</button>
+                <button class="cfg-action-btn cfg-btn-glass sm-cfg-save-btn" type="button" data-name="${escapeHtml(cfg.name)}" title="Overwrite with current settings">Save</button>
+                <button class="cfg-action-btn cfg-btn-glass sm-cfg-export-btn" type="button" data-name="${escapeHtml(cfg.name)}" title="Export profile to JSON">Export</button>
+                <button class="cfg-action-btn cfg-btn-danger sm-cfg-del-btn" type="button" data-name="${escapeHtml(cfg.name)}" title="Delete profile">&times;</button>
             </div>
         `;
 
@@ -18503,6 +19502,7 @@ function openHitboxDropdown() {
     closeColorPicker();
     closeBindPopover();
     closeKeysDropdown();
+    if (typeof closeEspMultiDropdown === "function") closeEspMultiDropdown();
     closeGlassSelect();
     closeTriggerbotDropdown();
     if (typeof closeRageHitboxDropdown === "function") closeRageHitboxDropdown();
@@ -18604,6 +19604,7 @@ function openRageHitboxDropdown() {
     closeColorPicker();
     closeBindPopover();
     closeKeysDropdown();
+    if (typeof closeEspMultiDropdown === "function") closeEspMultiDropdown();
     closeGlassSelect();
     closeHitboxDropdown();
     closeTriggerbotDropdown();
@@ -18711,6 +19712,7 @@ function openTriggerbotDropdown() {
     closeColorPicker();
     closeBindPopover();
     closeKeysDropdown();
+    if (typeof closeEspMultiDropdown === "function") closeEspMultiDropdown();
     closeGlassSelect();
     closeHitboxDropdown();
 
@@ -19008,8 +20010,8 @@ function syncCombatUI() {
     combatConfigCard.inert=!e.editable;
     combatConfigCard.classList.toggle("inherited",!e.editable);
     combatSource.textContent=(e.editable?"Editing ":"Using ")+combatNames[c.source];
-    combatResetBtn.hidden=!e.editable;
-    combatResetBtn.textContent=e.global?"Reset":"Copy "+combatNames[e.parent.source];
+    combatResetBtn.hidden=!e.editable || e.global;
+    combatResetBtn.textContent=e.global?"":"Copy "+combatNames[e.parent.source];
     combatUndoBtn.hidden=!(combatUndo && combatUndo.key===e.key && combatUndo.section===sec);
     const activeFields=isRage?rageFields:legitFields;
     for (const field of activeFields) {
@@ -19070,7 +20072,7 @@ combatOverrideToggle.onchange=()=>{
 };
 combatResetBtn.onclick=()=>{
     const sec=combatSection(), e=combatEdit(sec);
-    if (!e.editable) return;
+    if (!e.editable || e.global) return;
     combatUndo={section:sec,key:e.key,values:combatValues(e.value,defaults,sec)};
     Object.assign(e.entry,combatValues(e.parent,defaults,sec));
     combatCommit();
@@ -19129,8 +20131,588 @@ for (const [pop,button,close] of [[hitboxPopover,hitboxMenuBtn,closeHitboxDropdo
 }
 
 /* ============================================================
-   ESP + CHAMS (wallhack)
+   VISUALS: ESP + CHAMS + GLOW + WORLD + BOMB + SOUND
    ============================================================ */
+
+const ESP_WEAPON_CATS = {
+    primary: new Set(["ak47","m4a4","m4a1s","awp","ssg08","galil","famas","aug","sg553","scar20","g3sg1","mp9","mp7","mp5sd","mac10","ump45","p90","bizon","nova","xm1014","mag7","sawedoff","m249","negev"]),
+    secondary: new Set(["glock","usps","p2000","p250","fiveseven","tec9","cz75","deagle","r8","dualies"]),
+    grenade: new Set(["he","hegrenade","flash","flashbang","smoke","smokegrenade","molotov","inc","incgrenade","decoy"])
+};
+
+function espWeaponCat(id) {
+    const k = String(id || "").toLowerCase();
+    if (k === "defkit" || k === "defuser") return "kit";
+    if (k === "c4" || k === "bomb") return "c4";
+    if (ESP_WEAPON_CATS.grenade.has(k)) return "grenade";
+    if (ESP_WEAPON_CATS.secondary.has(k)) return "secondary";
+    if (ESP_WEAPON_CATS.primary.has(k) || k) return "primary";
+    return "primary";
+}
+
+function espWeaponLabel(id) {
+    const k = String(id || "").toLowerCase();
+    const map = {
+        ak47:"AK-47", m4a4:"M4A4", m4a1s:"M4A1-S", awp:"AWP", ssg08:"SSG 08",
+        galil:"Galil", famas:"FAMAS", aug:"AUG", sg553:"SG 553", scar20:"SCAR-20", g3sg1:"G3SG1",
+        mp9:"MP9", mp7:"MP7", mp5sd:"MP5-SD", mac10:"MAC-10", ump45:"UMP-45", p90:"P90", bizon:"PP-Bizon",
+        nova:"Nova", xm1014:"XM1014", mag7:"MAG-7", sawedoff:"Sawed-Off", m249:"M249", negev:"Negev",
+        glock:"Glock-18", usps:"USP-S", p2000:"P2000", p250:"P250", fiveseven:"Five-SeveN",
+        tec9:"Tec-9", cz75:"CZ75-Auto", deagle:"Deagle", r8:"R8", dualies:"Dualies",
+        he:"HE", hegrenade:"HE", flash:"Flash", flashbang:"Flash", smoke:"Smoke", smokegrenade:"Smoke",
+        molotov:"Molotov", inc:"Incendiary", incgrenade:"Incendiary", decoy:"Decoy",
+        defkit:"Kit", defuser:"Kit", c4:"C4", knife:"Knife", knife_ct:"Knife", knife_t:"Knife", zeus:"Zeus"
+    };
+    return map[k] || String(id || "").replace(/_/g, " ").toUpperCase();
+}
+
+function espWeaponGlyph(id) {
+    const cat = espWeaponCat(id);
+    if (cat === "c4") return "◈";
+    if (cat === "kit") return "✚";
+    if (cat === "grenade") return "●";
+    if (cat === "secondary") return "▸";
+    return "▬";
+}
+
+function espHexRgba(hex, alpha = 1) {
+    const c = hexToRgb(hex || "#ffffff");
+    return `rgba(${c.r},${c.g},${c.b},${Math.max(0, Math.min(1, alpha))})`;
+}
+
+function espHpColor(hp) {
+    if (state.espHpColorMode === "static") return state.espHpColor || "#30d158";
+    const t = Math.max(0, Math.min(100, hp));
+    return `hsl(${t * 1.2},90%,50%)`;
+}
+
+function espTargetAllowed(bot, p) {
+    if (!bot || !p) return false;
+    if (bot === p) return !!state.espTargetLocal;
+    if (bot.team === p.team) return !!state.espTargetTeammates;
+    return !!state.espTargetEnemies;
+}
+
+const ESP_SEE_THROUGH_MAT = /grate|fence|chain|glass|window|wire|cage|mesh|rail|bars|lattice|foliage|leaf|palm|bush|tree|clip|nodraw|trigger|invisible|sky|barrier|hint|skip|portal|alpha/i;
+const _espIvScratch = [];
+
+function espRayOpaqueClear(eye, pt) {
+    const ph = game.physics;
+    if (!ph) return true;
+    const dx = pt.x - eye.x, dy = pt.y - eye.y, dz = pt.z - eye.z;
+    const d = Math.hypot(dx, dy, dz);
+    if (d < 0.05) return true;
+    const nx = dx / d, ny = dy / d, nz = dz / d;
+
+    // 1. Prefer castIntervals (mask 0x2 = visual/bullet rays) so pass-through
+    //    surfaces, grates, fences, windows, and clip brushes do not falsely occlude.
+    if (typeof ph.castIntervals === "function") {
+        try {
+            ph.castIntervals(eye.x, eye.y, eye.z, nx, ny, nz, d, 0x2, _espIvScratch);
+            let blocked = false;
+            for (let i = 0; i < _espIvScratch.length; i++) {
+                const iv = _espIvScratch[i];
+                if (!iv || iv.exit || iv.t >= d - 0.06 || iv.t < 0.02) continue;
+                const matName = String(iv.mat || iv.b?.mat || "");
+                const mask = iv.b?.mask || 0;
+                if (iv.pass || iv.b?.pass || (mask & 0x40) || (matName && ESP_SEE_THROUGH_MAT.test(matName))) {
+                    continue;
+                }
+                blocked = true;
+                break;
+            }
+            return !blocked;
+        } catch {}
+    }
+
+    // 2. Fallback: stepped raycast advancing past see-through/pass materials
+    if (typeof ph.raycast === "function") {
+        try {
+            let ox = eye.x, oy = eye.y, oz = eye.z, rem = d;
+            for (let step = 0; step < 6 && rem > 0.06; step++) {
+                const hit = ph.raycast(ox, oy, oz, nx, ny, nz, rem, 0x2);
+                if (!hit || !Number.isFinite(hit.t) || hit.t >= rem - 0.06) return true;
+                const matName = String(hit.mat || hit.b?.mat || "");
+                if (hit.pass || hit.b?.pass || (matName && ESP_SEE_THROUGH_MAT.test(matName))) {
+                    const adv = Math.max(0.05, hit.t + 0.04);
+                    ox += nx * adv; oy += ny * adv; oz += nz * adv; rem -= adv;
+                    continue;
+                }
+                return false;
+            }
+            return true;
+        } catch {}
+    }
+
+    if (typeof ph.lineClear === "function") {
+        try { return !!ph.lineClear(eye.x, eye.y, eye.z, pt.x, pt.y, pt.z); } catch {}
+    }
+    return true;
+}
+
+function espPlayerVisible(eye, bx, by, bz, h, bot = null) {
+    const ph = game.physics;
+    if (!ph?.castIntervals && !ph?.raycast && !ph?.lineClear) return true;
+    const pts = [];
+
+    // Sample actual rigged bone positions first so peeking limbs/head through gaps register accurately
+    const bones = (bot?.kx7Agent || bot?.cs2Agent || bot?.agent)?.bones;
+    if (bones && !Array.isArray(bones)) {
+        for (const name of ["head_0","neck_0","spine_2","spine_1","pelvis","arm_upper_L","arm_upper_R","hand_L","hand_R","leg_lower_L","leg_lower_R"]) {
+            const b = bones[name];
+            if (!b?.matrixWorld?.elements) continue;
+            try { b.updateWorldMatrix?.(true, false); } catch {}
+            const e = b.matrixWorld.elements;
+            if (Number.isFinite(e[12] + e[13] + e[14])) {
+                pts.push({ x: e[12], y: e[13], z: e[14] });
+            }
+        }
+    }
+
+    // Always include perpendicular silhouette offsets to catch narrow gaps, doorways, and wall holes
+    const dxh = bx - eye.x, dzh = bz - eye.z;
+    const len = Math.hypot(dxh, dzh) || 1;
+    const rx = -dzh / len * 0.26, rz = dxh / len * 0.26;
+    pts.push(
+        { x: bx, y: by + h * 0.90, z: bz },
+        { x: bx, y: by + h * 0.62, z: bz },
+        { x: bx, y: by + h * 0.35, z: bz },
+        { x: bx, y: by + 0.14, z: bz },
+        { x: bx + rx, y: by + h * 0.72, z: bz + rz },
+        { x: bx - rx, y: by + h * 0.72, z: bz - rz },
+        { x: bx + rx * 0.85, y: by + h * 0.46, z: bz + rz * 0.85 },
+        { x: bx - rx * 0.85, y: by + h * 0.46, z: bz - rz * 0.85 }
+    );
+
+    for (const pt of pts) {
+        if (espRayOpaqueClear(eye, pt)) return true;
+    }
+    return false;
+}
+
+function drawEspBox3D(cam, bx, by, bz, h, color, alpha, thick, fill, fillAlpha, outline) {
+    const r = 0.36;
+    const corners = [
+        worldToScreen(bx - r, by, bz - r, cam),
+        worldToScreen(bx + r, by, bz - r, cam),
+        worldToScreen(bx + r, by, bz + r, cam),
+        worldToScreen(bx - r, by, bz + r, cam),
+        worldToScreen(bx - r, by + h, bz - r, cam),
+        worldToScreen(bx + r, by + h, bz - r, cam),
+        worldToScreen(bx + r, by + h, bz + r, cam),
+        worldToScreen(bx - r, by + h, bz + r, cam)
+    ];
+    if (corners.some(c => !c)) return null;
+    const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+    if (fill && fillAlpha > 0) {
+        ctx.fillStyle = espHexRgba(color, fillAlpha * alpha);
+        const faces = [[0,1,2,3],[4,5,6,7]];
+        for (const f of faces) {
+            ctx.beginPath();
+            ctx.moveTo(corners[f[0]].x, corners[f[0]].y);
+            for (let i = 1; i < f.length; i++) ctx.lineTo(corners[f[i]].x, corners[f[i]].y);
+            ctx.closePath();
+            ctx.fill();
+        }
+    }
+    if (outline) {
+        ctx.strokeStyle = "rgba(0,0,0,0.85)";
+        ctx.lineWidth = thick + 2;
+        ctx.beginPath();
+        for (const [a, b] of edges) { ctx.moveTo(corners[a].x, corners[a].y); ctx.lineTo(corners[b].x, corners[b].y); }
+        ctx.stroke();
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = thick;
+    ctx.beginPath();
+    for (const [a, b] of edges) { ctx.moveTo(corners[a].x, corners[a].y); ctx.lineTo(corners[b].x, corners[b].y); }
+    ctx.stroke();
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const c of corners) {
+        if (c.x < minX) minX = c.x; if (c.x > maxX) maxX = c.x;
+        if (c.y < minY) minY = c.y; if (c.y > maxY) maxY = c.y;
+    }
+    return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+}
+
+function drawEspCornerBox(x, y, w, h, color, thick, cornerPct, outline) {
+    const cl = Math.max(4, Math.min(w * 0.48, h * 0.48, Math.min(w, h) * (cornerPct / 100)));
+    const drawSegs = () => {
+        ctx.beginPath();
+        ctx.moveTo(x, y + cl); ctx.lineTo(x, y); ctx.lineTo(x + cl, y);
+        ctx.moveTo(x + w - cl, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + cl);
+        ctx.moveTo(x + w, y + h - cl); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - cl, y + h);
+        ctx.moveTo(x + cl, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - cl);
+        ctx.stroke();
+    };
+    if (outline) { ctx.strokeStyle = "rgba(0,0,0,0.85)"; ctx.lineWidth = thick + 2; drawSegs(); }
+    ctx.strokeStyle = color; ctx.lineWidth = thick; drawSegs();
+}
+
+const ESP_SKEL_FULL = [
+    ["head_0","neck_0"],["neck_0","spine_2"],["spine_2","spine_1"],["spine_1","pelvis"],
+    ["spine_2","arm_upper_L"],["arm_upper_L","arm_lower_L"],["arm_lower_L","hand_L"],
+    ["spine_2","arm_upper_R"],["arm_upper_R","arm_lower_R"],["arm_lower_R","hand_R"],
+    ["pelvis","leg_upper_L"],["leg_upper_L","leg_lower_L"],["leg_lower_L","ankle_L"],
+    ["pelvis","leg_upper_R"],["leg_upper_R","leg_lower_R"],["leg_lower_R","ankle_R"]
+];
+const ESP_SKEL_UPPER = ESP_SKEL_FULL.slice(0, 10);
+
+function drawEspSkeleton(bot, cam, bx, by, bz, h, color) {
+    const mode = state.espSkelMode || "full";
+    const thick = Number(state.espSkelThick) || 1.5;
+    const bones = (bot?.kx7Agent || bot?.cs2Agent || bot?.agent)?.bones;
+    const bonePos = name => {
+        const b = bones && !Array.isArray(bones) ? bones[name] : null;
+        if (!b?.matrixWorld?.elements) return null;
+        try { b.updateWorldMatrix?.(true, false); } catch {}
+        const e = b.matrixWorld.elements;
+        return worldToScreen(e[12], e[13], e[14], cam);
+    };
+
+    if (mode === "head") {
+        const hs = bonePos("head_0") || worldToScreen(bx, by + h * 0.91, bz, cam);
+        if (!hs) return;
+        const r = Math.max(2.5, Math.min(12, 160 / Math.max(4, Math.hypot(bx - game.player.x, bz - game.player.z))));
+        ctx.fillStyle = color;
+        ctx.strokeStyle = "rgba(0,0,0,0.85)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(hs.x, hs.y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        return;
+    }
+
+    const pairs = mode === "upper" ? ESP_SKEL_UPPER : ESP_SKEL_FULL;
+    let drew = false;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = thick;
+    ctx.beginPath();
+    for (const [aName, bName] of pairs) {
+        const a = bonePos(aName), b = bonePos(bName);
+        if (a && b) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); drew = true; }
+    }
+    if (drew) { ctx.stroke(); return; }
+
+    // Fallback simplified skeleton from world bounds when bone rig is unavailable
+    const head = worldToScreen(bx, by + h * 0.92, bz, cam);
+    const neck = worldToScreen(bx, by + h * 0.78, bz, cam);
+    const pelvis = worldToScreen(bx, by + h * 0.48, bz, cam);
+    const footL = worldToScreen(bx - 0.14, by + 0.04, bz, cam);
+    const footR = worldToScreen(bx + 0.14, by + 0.04, bz, cam);
+    if (!head || !neck || !pelvis) return;
+    ctx.beginPath();
+    ctx.moveTo(head.x, head.y); ctx.lineTo(neck.x, neck.y); ctx.lineTo(pelvis.x, pelvis.y);
+    if (mode === "full" && footL && footR) {
+        ctx.moveTo(pelvis.x, pelvis.y); ctx.lineTo(footL.x, footL.y);
+        ctx.moveTo(pelvis.x, pelvis.y); ctx.lineTo(footR.x, footR.y);
+    }
+    ctx.stroke();
+}
+
+function drawEspBar(pos, x, y, w, h, frac, color, offset, labelText) {
+    const f = Math.max(0, Math.min(1, frac));
+    const thick = 3;
+    ctx.fillStyle = "rgba(0,0,0,0.68)";
+    if (pos === "left" || pos === "right") {
+        const bx = pos === "left" ? x - 4 - thick - offset : x + w + 4 + offset;
+        ctx.fillRect(bx - 0.5, y - 0.5, thick + 1, h + 1);
+        const fh = h * f;
+        ctx.fillStyle = color;
+        ctx.fillRect(bx, y + (h - fh), thick, fh);
+        if (labelText) {
+            ctx.font = "700 9px Inter, Arial, sans-serif";
+            ctx.textAlign = pos === "left" ? "right" : "left";
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText(labelText, pos === "left" ? bx - 2 : bx + thick + 2, y + (h - fh) + 3);
+            ctx.textAlign = "center";
+        }
+    } else {
+        const by = pos === "top" ? y - 4 - thick - offset : y + h + 4 + offset;
+        ctx.fillRect(x - 0.5, by - 0.5, w + 1, thick + 1);
+        const fw = w * f;
+        ctx.fillStyle = color;
+        ctx.fillRect(x, by, fw, thick);
+        if (labelText) {
+            ctx.font = "700 9px Inter, Arial, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText(labelText, x + fw, by + (pos === "top" ? -2 : thick + 9));
+        }
+    }
+}
+
+function drawOffscreenArrow(bot, p, cam, dist, now) {
+    const dx = bot.x - p.x, dz = bot.z - p.z;
+    const yaw = p.yaw || 0;
+    const fwdX = -Math.sin(yaw), fwdZ = -Math.cos(yaw);
+    const rightX = Math.cos(yaw), rightZ = -Math.sin(yaw);
+    const dotF = dx * fwdX + dz * fwdZ;
+    const dotR = dx * rightX + dz * rightZ;
+    const ang = Math.atan2(dotR, dotF) - Math.PI / 2;
+    const r = Number(state.espOffRadius) || 160;
+    const sz = Number(state.espOffSize) || 12;
+    const cx = innerWidth / 2 + Math.cos(ang) * r;
+    const cy = innerHeight / 2 + Math.sin(ang) * r;
+    let color = state.espOffColor || "#ff453a";
+    if (state.espOffColorMode === "distance") {
+        const dt = Math.max(0, Math.min(1, dist / 60));
+        color = `hsl(${dt * 120},90%,55%)`;
+    }
+    let alpha = 0.92;
+    if (state.espOffPulse) {
+        const freq = Math.max(2, 9 - Math.min(6, dist / 8));
+        alpha = 0.38 + 0.62 * (0.5 + 0.5 * Math.sin(now * 0.001 * freq * Math.PI));
+    }
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, cy);
+    ctx.rotate(ang);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = "rgba(0,0,0,0.85)";
+    ctx.lineWidth = 1.4;
+    if (state.espOffStyle === "chevron") {
+        ctx.beginPath();
+        ctx.moveTo(-sz * 0.6, -sz * 0.65);
+        ctx.lineTo(sz * 0.75, 0);
+        ctx.lineTo(-sz * 0.6, sz * 0.65);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = Math.max(2, sz * 0.22);
+        ctx.stroke();
+    } else {
+        ctx.beginPath();
+        ctx.moveTo(sz * 0.85, 0);
+        ctx.lineTo(-sz * 0.65, -sz * 0.6);
+        ctx.lineTo(-sz * 0.35, 0);
+        ctx.lineTo(-sz * 0.65, sz * 0.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+function drawDroppedEsp(cam, p, now) {
+    const drops = game.drops;
+    if (!Array.isArray(drops) || !drops.length || !state.espDrops) return;
+    const maxDist = Number(state.dropMaxDist) || 0;
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "600 10px Inter, Arial, sans-serif";
+    for (const d of drops) {
+        if (!d) continue;
+        const id = d.id || d.weapon || "";
+        const cat = espWeaponCat(id);
+        if (cat === "c4") continue;
+        if (cat === "primary" && !state.dropFilterPrimary) continue;
+        if (cat === "secondary" && !state.dropFilterSecondary) continue;
+        if (cat === "grenade" && !state.dropFilterGrenades) continue;
+        if (cat === "kit" && !state.dropFilterKit) continue;
+        const dx = d.x ?? d.mesh?.position?.x, dy = d.y ?? d.mesh?.position?.y, dz = d.z ?? d.mesh?.position?.z;
+        if (!Number.isFinite(dx + dy + dz)) continue;
+        const dist = Math.hypot(dx - p.x, dy - p.y, dz - p.z);
+        if (maxDist > 0 && dist > maxDist) continue;
+        const sp = worldToScreen(dx, dy + 0.15, dz, cam);
+        if (!sp) continue;
+        const color = state.dropColorMode === "single" ? (state.dropColor || "#ffffff") :
+            cat === "primary" ? state.dropColorPrimary :
+            cat === "secondary" ? state.dropColorSecondary :
+            cat === "grenade" ? state.dropColorGrenades : state.dropColorKit;
+        const boxW = Math.max(16, Math.min(44, 240 / Math.max(4, dist)));
+        const boxH = boxW * 0.65;
+        if (state.dropShowBox) {
+                ctx.strokeStyle = "rgba(0,0,0,0.75)";
+                ctx.lineWidth = 2.6;
+                ctx.strokeRect(sp.x - boxW / 2, sp.y - boxH / 2, boxW, boxH);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.2;
+                ctx.strokeRect(sp.x - boxW / 2, sp.y - boxH / 2, boxW, boxH);
+            }
+            const parts = [];
+            if (state.dropShowIcon) parts.push(espWeaponGlyph(id));
+            if (state.dropShowName) parts.push(espWeaponLabel(id));
+            if (state.dropShowAmmo && Number.isFinite(d.clip) && cat !== "kit" && cat !== "grenade") parts.push(`[${d.clip}]`);
+            if (parts.length) {
+                const txt = parts.join(" ");
+                ctx.fillStyle = "rgba(0,0,0,0.75)";
+                ctx.fillText(txt, sp.x + 1, sp.y - (state.dropShowBox ? boxH / 2 + 4 : 0) + 1);
+                ctx.fillStyle = color;
+                ctx.fillText(txt, sp.x, sp.y - (state.dropShowBox ? boxH / 2 + 4 : 0));
+            }
+    }
+    ctx.restore();
+}
+
+function drawBombEsp(cam, p, now) {
+    const mc = game.modeCtl;
+    if (!mc) return;
+    const planted = mc.planted;
+    const dropped = mc.dropped;
+    const rules = mc.rules || {};
+    const bombTime = Number(rules.bombTime) || 40;
+    const defuseNoKit = Number(rules.defuseTime) || 10;
+    const defuseWithKit = Number(rules.kitTime) || 5;
+    const plantTime = Number(rules.plantTime) || 3.2;
+
+    const worldPos = planted || dropped;
+    if (worldPos && Number.isFinite(worldPos.x + worldPos.y + worldPos.z)) {
+        const dist = Math.hypot(worldPos.x - p.x, worldPos.y - p.y, worldPos.z - p.z);
+        const sp = worldToScreen(worldPos.x, worldPos.y + 0.18, worldPos.z, cam);
+        if (sp && state.espBomb && state.bombShowWorld) {
+            const color = planted ? "#ff453a" : "#ffd60a";
+                ctx.save();
+                ctx.strokeStyle = "rgba(0,0,0,0.85)";
+                ctx.lineWidth = 2.8;
+                ctx.strokeRect(sp.x - 14, sp.y - 10, 28, 20);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.4;
+                ctx.strokeRect(sp.x - 14, sp.y - 10, 28, 20);
+                ctx.textAlign = "center";
+                ctx.font = "700 10px Inter, Arial, sans-serif";
+                ctx.fillStyle = color;
+                ctx.fillText(`◈ C4 ${Math.round(dist)}m`, sp.x, sp.y - 14);
+                ctx.restore();
+        }
+    }
+
+    if (!state.espBomb || !planted) {
+        // Show planting progress bar if someone is actively planting
+        if (state.espBomb && state.bombShowTimer && (mc.plantProgress > 0 || mc._netPlanter)) {
+            const frac = Math.max(0, Math.min(1, Number(mc.plantProgress) || 0));
+            if (frac > 0.01) {
+                const bw = 200, bx = (innerWidth - bw) / 2, by = 78;
+                ctx.save();
+                ctx.fillStyle = "rgba(0,0,0,0.65)";
+                ctx.fillRect(bx, by, bw, 8);
+                ctx.fillStyle = "#ffd60a";
+                ctx.fillRect(bx, by, bw * frac, 8);
+                ctx.textAlign = "center";
+                ctx.font = "700 11px Inter, Arial, sans-serif";
+                ctx.fillStyle = "#ffffff";
+                ctx.fillText(`PLANTING ${(plantTime * (1 - frac)).toFixed(1)}s`, innerWidth / 2, by - 5);
+                ctx.restore();
+            }
+        }
+        return;
+    }
+
+    // Planted C4 timer, defuse feasibility & estimated damage warning
+    const fuseLeft = Number.isFinite(mc.bombTimer) ? Math.max(0, mc.bombTimer)
+        : Number.isFinite(mc.fuseLeft) ? Math.max(0, mc.fuseLeft)
+        : Number.isFinite(mc.plantedAt) ? Math.max(0, bombTime - (game.time - mc.plantedAt))
+        : null;
+
+    if (state.bombShowTimer || state.bombShowFeasibility || state.bombShowDmgWarn) {
+        const bw = 230, bx = (innerWidth - bw) / 2, by = 78;
+        ctx.save();
+        ctx.textAlign = "center";
+        if (fuseLeft !== null && (state.bombShowTimer || state.bombShowFeasibility)) {
+            const frac = Math.max(0, Math.min(1, fuseLeft / bombTime));
+            let barColor = "#30d158";
+            let statusTxt = `C4 · ${fuseLeft.toFixed(1)}s`;
+            if (state.bombShowFeasibility) {
+                if (fuseLeft >= defuseNoKit) { barColor = "#30d158"; statusTxt += " (SAFE)"; }
+                else if (fuseLeft >= defuseWithKit) { barColor = "#ffd60a"; statusTxt += " (KIT REQ)"; }
+                else { barColor = "#ff453a"; statusTxt += " (TOO LATE)"; }
+            }
+            ctx.fillStyle = "rgba(0,0,0,0.68)";
+            ctx.fillRect(bx, by, bw, 9);
+            ctx.fillStyle = barColor;
+            ctx.fillRect(bx, by, bw * frac, 9);
+            ctx.font = "700 11px Inter, Arial, sans-serif";
+            ctx.fillStyle = barColor;
+            ctx.fillText(statusTxt, innerWidth / 2, by - 5);
+        }
+        if (state.bombShowTimer && (mc.defuseProgress > 0 || mc._netDefuser)) {
+            const df = Math.max(0, Math.min(1, Number(mc.defuseProgress || mc._netDefuseFrac) || 0));
+            const dtLeft = mc._netDefuseMs ? (mc._netDefuseMs * (1 - df)) / 1000 : ((mc.playerKit ? defuseWithKit : defuseNoKit) * (1 - df));
+            ctx.fillStyle = "rgba(0,0,0,0.68)";
+            ctx.fillRect(bx, by + 13, bw, 6);
+            ctx.fillStyle = "#64d2ff";
+            ctx.fillRect(bx, by + 13, bw * df, 6);
+            ctx.font = "600 10px Inter, Arial, sans-serif";
+            ctx.fillStyle = "#64d2ff";
+            ctx.fillText(`DEFUSING ${dtLeft.toFixed(1)}s`, innerWidth / 2, by + 30);
+        }
+        if (state.bombShowDmgWarn && p.alive) {
+            const dist = Math.hypot(planted.x - p.x, planted.y - p.y, planted.z - p.z);
+            const R = game.map?.bombRadius || (700 * 0.0254);
+            const sigma = R / 3;
+            const raw = 500 * Math.exp(-Math.pow(dist / sigma, 2));
+            const armor = Number(p.armor) || 0;
+            const dmg = Math.max(0, Math.round(armor > 0 ? Math.max(raw * 0.5, raw - armor) : raw));
+            if (dmg > 0) {
+                const lethal = dmg >= (p.health ?? 100);
+                ctx.font = "700 11px Inter, Arial, sans-serif";
+                ctx.fillStyle = lethal ? "#ff453a" : "#ffd60a";
+                ctx.fillText(lethal ? `BLAST: LETHAL (-${dmg} HP)` : `BLAST: -${dmg} HP`, innerWidth / 2, by + (mc.defuseProgress > 0 ? 44 : 24));
+            }
+        }
+        ctx.restore();
+    }
+}
+
+function drawSoundEsp(cam, p, now) {
+    const durMs = Math.max(500, Math.min(2000, (Number(state.sndDuration) || 1.2) * 1000));
+    const maxR = Math.max(0.3, Math.min(3, Number(state.sndRingSize) || 0.9));
+    for (let i = soundEspEvents.length - 1; i >= 0; i--) {
+        if (now - soundEspEvents[i].t > durMs) soundEspEvents.splice(i, 1);
+    }
+    if (!state.espSound || !soundEspEvents.length) return;
+    const style = state.sndStyle || "ring";
+    ctx.save();
+    for (const ev of soundEspEvents) {
+        const age = (now - ev.t) / durMs;
+        const alpha = Math.max(0, 1 - age);
+        const color = ev.kind === "gunshot" ? state.sndColorGunshot
+            : ev.kind === "reload" ? state.sndColorReload
+            : ev.kind === "throw" ? state.sndColorThrow
+            : state.sndColorFootstep;
+        if (style === "radar") {
+            // Compact screen-top-left radar blip relative to player yaw
+            const rRad = 54, rx = 74, ry = 74;
+            const dx = ev.x - p.x, dz = ev.z - p.z;
+            const yaw = p.yaw || 0;
+            const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+            const rgtX = Math.cos(yaw), rgtZ = -Math.sin(yaw);
+            const px = rx + Math.max(-rRad, Math.min(rRad, (dx * rgtX + dz * rgtZ) * 1.8));
+            const py = ry - Math.max(-rRad, Math.min(rRad, (dx * fx + dz * fz) * 1.8));
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(px, py, 2.5 + age * 4, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (style === "ping") {
+            const sp = worldToScreen(ev.x, ev.y + 0.1, ev.z, cam);
+            if (!sp) continue;
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, 4 + age * (18 * maxR), 0, Math.PI * 2);
+            ctx.stroke();
+        } else {
+            // 3D expanding ground ring projected onto screen
+            const r = 0.12 + age * maxR;
+            const segs = 20;
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.7;
+            ctx.beginPath();
+            let started = false;
+            for (let s = 0; s <= segs; s++) {
+                const a = (s / segs) * Math.PI * 2;
+                const sp = worldToScreen(ev.x + Math.cos(a) * r, ev.y + 0.05, ev.z + Math.sin(a) * r, cam);
+                if (!sp) { started = false; continue; }
+                if (!started) { ctx.moveTo(sp.x, sp.y); started = true; }
+                else ctx.lineTo(sp.x, sp.y);
+            }
+            ctx.stroke();
+        }
+    }
+    ctx.restore();
+}
 
 function drawEsp() {
 
@@ -19141,53 +20723,59 @@ function drawEsp() {
     if (game.online) {
         try { hookOnlineProto(game.online); } catch {}
         try { hookNetThrow(); } catch {}
+        try { hookNetReloadEsp(); } catch {}
     }
+    try { hookAudioEsp(); } catch {}
 
     const now = performance.now();
+    const cam = overlayCamera();
+    const shoulder = cam !== game.camera;
+    const eye = eyePosition();
+    const maxDist = Number(state.espMaxDist) || 0;
+    const dormantMs = Math.max(500, Math.min(5000, (Number(state.espDormantTime) || 2.5) * 1000));
+    const visMode = state.espVisCheck || "all";
     const list = [];
 
-    for (const bot of game.botMgr?.bots || []) {
+    const actors = [...(game.botMgr?.bots || [])];
+    if (state.espTargetLocal && p.alive) actors.push(p);
 
+    for (const bot of actors) {
         if (!bot) continue;
         if (!bot.alive) {
             espLastKnown.delete(bot);
             continue;
         }
-        if (bot.team === p.team) continue;
+        if (!espTargetAllowed(bot, p)) continue;
 
-        const isLimbo = !!bot._netHidden || (bot.y ?? 0) < -1000;
+        const isLimbo = bot !== p && (!!bot._netHidden || (bot.y ?? 0) < -1000);
+        const isEnemy = bot !== p && bot.team !== p.team;
 
         if (!isLimbo) {
             const bx = bot.x;
             const by = bot._visY ?? bot.y;
             const bz = bot.z;
-            if (state.espLeak) {
+            const dist = Math.hypot(bx - p.x, by - p.y, bz - p.z);
+            if (maxDist > 0 && dist > maxDist && bot !== p) continue;
+            if (state.espLeak || state.espDormant) {
                 recordEspLeak(bot, bx, by, bz, "LAST SEEN");
             }
-            list.push({
-                x: bx,
-                y: by,
-                z: bz,
-                height: thirdFrame ? 1.8288 - .4572 * getBotCrouchProgress(bot) : 1.8,
-                hp: bot.health ?? 100,
-                name: bot.name || "ENEMY",
-                alpha: 1,
-                leakTag: null
-            });
-        } else if (state.espLeak) {
+            const height = thirdFrame || bot === p ? 1.8288 - .4572 * getBotCrouchProgress(bot) : 1.8;
+            const visible = bot === p ? true : espPlayerVisible(eye, bx, by, bz, height, bot);
+            if (visMode === "visible" && !visible) continue;
+            if (visMode === "occluded" && visible) continue;
+            list.push({ bot, x: bx, y: by, z: bz, height, dist, visible, isEnemy, alpha: 1, leakTag: null });
+        } else if (state.espLeak || state.espDormant) {
             const leaked = espLastKnown.get(bot);
             if (leaked) {
                 const age = now - leaked.t;
-                if (age < 8000) {
-                    const alpha = Math.max(0.25, 1 - age / 8000);
+                const ttl = state.espLeak ? Math.max(dormantMs, 8000) : dormantMs;
+                if (age < ttl) {
+                    const dist = Math.hypot(leaked.x - p.x, leaked.y - p.y, leaked.z - p.z);
+                    if (maxDist > 0 && dist > maxDist) continue;
+                    const alpha = Math.max(0.18, 1 - age / ttl);
                     list.push({
-                        x: leaked.x,
-                        y: leaked.y,
-                        z: leaked.z,
-                        hp: bot.health ?? leaked.hp ?? 100,
-                        name: bot.name || leaked.name || "ENEMY",
-                        alpha,
-                        leakTag: `${leaked.kind} · ${(age / 1000).toFixed(1)}s`
+                        bot, x: leaked.x, y: leaked.y, z: leaked.z, height: 1.8, dist, visible: false, isEnemy, alpha,
+                        leakTag: state.espLeak ? `${leaked.kind} · ${(age / 1000).toFixed(1)}s` : null
                     });
                 } else {
                     espLastKnown.delete(bot);
@@ -19196,76 +20784,182 @@ function drawEsp() {
         }
     }
 
-    if (!list.length) return;
+    const bombCarrier = game.modeCtl?.carrier || null;
 
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = state.espColor;
-    ctx.fillStyle = state.espColor;
-    ctx.textAlign = "center";
-    ctx.font = "600 11px Inter, Arial, sans-serif";
+    if (state.esp) {
+        for (const e of list) {
+            const bot = e.bot;
+            const hp = Math.max(0, Math.min(100, bot.health ?? 100));
+            const armor = Math.max(0, Math.min(100, bot.armor ?? 0));
+            const top = worldToScreen(e.x, e.y + e.height, e.z, cam);
+            const bottom = worldToScreen(e.x, e.y, e.z, cam);
 
-    const cam = overlayCamera();
-    const shoulder = cam !== game.camera;
-    for (const e of list) {
-        const top = worldToScreen(e.x, e.y + (e.height || 1.8), e.z, cam);
-        const bottom = worldToScreen(e.x, e.y, e.z, cam);
-        if (!top || !bottom) continue;
+            if (!top || !bottom) {
+                if (state.esp && state.espOffscreen && e.isEnemy) {
+                    drawOffscreenArrow(e, p, cam, e.dist, now);
+                }
+                continue;
+            }
 
-        const h = bottom.y - top.y;
-        if (h < 3 || h > innerHeight * 2) continue;
-        let w = h * .45, x = top.x - w / 2;
-        if (shoulder) {
-            // Screen-space height alone shrinks at steep pitch. Project a fixed
-            // shoulder width at both depths and enclose the whole tilted axis.
-            const scale = .2025 * innerWidth * Math.abs(cam.projectionMatrix.elements[0]);
-            const inv = cam.matrixWorldInverse.elements;
-            const depth = -(inv[2]*e.x + inv[6]*e.y + inv[10]*e.z + inv[14]);
-            const footRadius = scale / depth;
-            const headRadius = scale / (depth - inv[6]*(e.height || 1.8));
-            x = Math.min(top.x-headRadius, bottom.x-footRadius);
-            w = Math.max(top.x+headRadius, bottom.x+footRadius)-x;
-            if (!(w>0 && w<innerWidth*2)) continue;
-            top.x = x+w/2;
+            const h = bottom.y - top.y;
+            if (h < 3 || h > innerHeight * 2) continue;
+            let w = h * .45, x = top.x - w / 2, y = top.y;
+            if (shoulder) {
+                const scale = .2025 * innerWidth * Math.abs(cam.projectionMatrix.elements[0]);
+                const inv = cam.matrixWorldInverse.elements;
+                const depth = -(inv[2]*e.x + inv[6]*e.y + inv[10]*e.z + inv[14]);
+                const footRadius = scale / depth;
+                const headRadius = scale / (depth - inv[6]*e.height);
+                x = Math.min(top.x-headRadius, bottom.x-footRadius);
+                w = Math.max(top.x+headRadius, bottom.x+footRadius)-x;
+                if (!(w>0 && w<innerWidth*2)) continue;
+                top.x = x+w/2;
+            }
+
+            ctx.save();
+            ctx.globalAlpha = e.alpha;
+            if (e.leakTag) ctx.setLineDash([4, 3]);
+
+            const boxColor = e.visible ? state.espColor : state.espOccludedColor;
+            const boxThick = Number(state.espBoxThick) || 1.5;
+
+            if (state.esp && state.espBox) {
+                if (state.espBoxStyle === "box3d") {
+                    const b3 = drawEspBox3D(cam, e.x, e.y, e.z, e.height, boxColor, e.alpha, boxThick, state.espBoxFill, (Number(state.espBoxFillAlpha) || 0) / 100, state.espBoxOutline);
+                    if (b3) { x = b3.x; y = b3.y; w = b3.w; }
+                } else {
+                    if (state.espBoxFill && state.espBoxFillAlpha > 0) {
+                        ctx.fillStyle = espHexRgba(boxColor, state.espBoxFillAlpha / 100);
+                        ctx.fillRect(x, y, w, h);
+                    }
+                    if (state.espBoxStyle === "corner") {
+                        drawEspCornerBox(x, y, w, h, boxColor, boxThick, Number(state.espCornerLen) || 25, state.espBoxOutline);
+                    } else {
+                        if (state.espBoxOutline) {
+                            ctx.strokeStyle = "rgba(0,0,0,0.85)";
+                            ctx.lineWidth = boxThick + 2;
+                            ctx.strokeRect(x, y, w, h);
+                        }
+                        ctx.strokeStyle = boxColor;
+                        ctx.lineWidth = boxThick;
+                        ctx.strokeRect(x, y, w, h);
+                    }
+                }
+            }
+
+            ctx.setLineDash([]);
+
+            if (state.esp && state.espSkeleton) {
+                const skColor = state.espSkelMatchBox ? boxColor : (e.visible ? state.espSkelColor : state.espSkelOccColor);
+                drawEspSkeleton(bot, cam, e.x, e.y, e.z, e.height, skColor);
+            }
+
+            if (state.esp && state.espTracer) {
+                const ox = innerWidth / 2;
+                const oy = state.espSnapOrigin === "top" ? 0 : state.espSnapOrigin === "crosshair" ? innerHeight / 2 : innerHeight;
+                const tgtY = state.espSnapTarget === "head" ? e.y + e.height * 0.92 : state.espSnapTarget === "chest" ? e.y + e.height * 0.62 : e.y;
+                const tp = worldToScreen(e.x, tgtY, e.z, cam) || bottom;
+                ctx.save();
+                ctx.globalAlpha = e.alpha * Math.max(0.1, Math.min(1, (Number(state.espSnapAlpha) || 75) / 100));
+                ctx.strokeStyle = e.visible ? state.espSnapColor : state.espSnapOccColor;
+                ctx.lineWidth = Number(state.espSnapThick) || 1.2;
+                ctx.beginPath();
+                ctx.moveTo(ox, oy);
+                ctx.lineTo(tp.x, tp.y);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            const hpPos = state.espHpPos || "left";
+            if (state.esp && state.espHealth) {
+                const hpTxt = state.espHpText === "always" ? String(Math.round(hp)) : (state.espHpText === "low" && hp < 100) ? String(Math.round(hp)) : "";
+                drawEspBar(hpPos, x, y, w, h, hp / 100, espHpColor(hp), 0, hpTxt);
+            }
+            if (state.esp && state.espArmor && armor > 0) {
+                const opp = { left: "right", right: "left", top: "bottom", bottom: "top" }[hpPos] || "right";
+                const aPos = state.espArmorPos === "opposite" ? opp : hpPos;
+                const aOff = (state.espHealth && aPos === hpPos) ? 5 : 0;
+                drawEspBar(aPos, x, y, w, h, armor / 100, state.espArmorColor || "#0a84ff", aOff, "");
+            }
+
+            let topOff = (state.espHealth && hpPos === "top") ? 11 : 4;
+            let botOff = (state.espHealth && hpPos === "bottom") ? 18 : 11;
+            ctx.textAlign = "center";
+            ctx.font = "600 11px Inter, Arial, sans-serif";
+
+            if (state.esp && (state.espName || e.leakTag)) {
+                const maxLen = Number(state.espNameMaxLen) || 16;
+                let nm = bot === p ? (clantagOriginalName || "YOU") : (bot.name || "ENEMY");
+                if (nm.length > maxLen) nm = nm.slice(0, maxLen) + "…";
+                const txt = state.espName ? (e.leakTag ? `${nm} [${e.leakTag}]` : nm) : `[${e.leakTag}]`;
+                const ny = state.espNamePos === "bottom" ? (y + h + botOff) : (y - topOff);
+                if (state.espNamePos === "bottom") botOff += 12; else topOff += 12;
+                ctx.fillStyle = "rgba(0,0,0,0.8)";
+                ctx.fillText(txt, x + w / 2 + 1, ny + 1);
+                ctx.fillStyle = state.espNameColor || "#ffffff";
+                ctx.fillText(txt, x + w / 2, ny);
+            }
+
+            if (state.esp && (state.espWeapon || state.espAmmo)) {
+                const wid = bot === p ? game.weapons?.current : (bot.weapon || "");
+                const wState = bot === p ? game.weapons?.state?.() : null;
+                const wDef = bot === p ? game.weapons?.def?.() : null;
+                const ammo = wState?.ammo ?? bot.clip ?? null;
+                const mag = wDef?.mag ?? bot.mag ?? null;
+                if (state.espWeapon && wid) {
+                    const mode = state.espWeaponMode || "text";
+                    const wTxt = mode === "icon" ? espWeaponGlyph(wid) : mode === "both" ? `${espWeaponGlyph(wid)} ${espWeaponLabel(wid)}` : espWeaponLabel(wid);
+                    const wy = state.espWeaponPos === "top" ? (y - topOff) : (y + h + botOff);
+                    if (state.espWeaponPos === "top") topOff += 12; else botOff += 12;
+                    ctx.font = "600 10px Inter, Arial, sans-serif";
+                    ctx.fillStyle = "rgba(0,0,0,0.8)";
+                    ctx.fillText(wTxt, x + w / 2 + 1, wy + 1);
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillText(wTxt, x + w / 2, wy);
+                }
+                if (state.espAmmo && Number.isFinite(ammo) && Number.isFinite(mag) && mag > 0) {
+                    const frac = Math.max(0, Math.min(1, ammo / mag));
+                    const aCol = frac <= 0.25 ? state.espAmmoLowColor : state.espAmmoColor;
+                    drawEspBar("bottom", x, y, w, h, frac, aCol, botOff - 10, `${ammo}`);
+                }
+            }
+
+            // Side flags: Scoped, Reloading, Flashed, Defuse Kit, Money, C4 Carrier
+            const flags = [];
+            if (state.espBomb && state.bombShowCarrier && (bot.hasBomb || bombCarrier === bot || (bot === p && game.weapons?.slots?.[5] === "c4"))) {
+                flags.push(["C4", "#ff453a"]);
+            }
+            if (state.esp && state.espFlags) {
+                const isScoped = bot === p ? !!game.scoped : !!(bot.scoped || bot.zoomed || bot._zoomed);
+                const isReload = bot === p ? !!game.weapons?.reloading : !!(bot.reloading || bot._reloadCues);
+                const isFlashed = (bot.flashBlindUntil || 0) > (game.time || 0);
+                const hasKit = bot === p ? !!game.modeCtl?.playerKit : !!bot.hasKit;
+                if (state.espFlagScoped && isScoped) flags.push(["SCOPED", "#64d2ff"]);
+                if (state.espFlagReloading && isReload) flags.push(["RELOAD", "#ffd60a"]);
+                if (state.espFlagFlashed && isFlashed) flags.push(["FLASHED", "#ffffff"]);
+                if (state.espFlagKit && hasKit) flags.push(["KIT", "#30d158"]);
+                if (state.espFlagMoney && Number.isFinite(bot.money)) flags.push([`$${bot.money}`, "#30d158"]);
+            }
+            if (flags.length) {
+                const fx = x + w + (state.espHealth && hpPos === "right" ? 10 : 5) + (state.espArmor && (state.espArmorPos === "opposite" ? hpPos === "left" : hpPos === "right") ? 5 : 0);
+                ctx.textAlign = "left";
+                ctx.font = "700 9px Inter, Arial, sans-serif";
+                flags.forEach(([txt, col], idx) => {
+                    const fy = y + 9 + idx * 10;
+                    ctx.fillStyle = "rgba(0,0,0,0.85)";
+                    ctx.fillText(txt, fx + 1, fy + 1);
+                    ctx.fillStyle = col;
+                    ctx.fillText(txt, fx, fy);
+                });
+            }
+
+            ctx.restore();
         }
-
-        ctx.save();
-        ctx.globalAlpha = e.alpha;
-        if (e.leakTag) ctx.setLineDash([4, 3]);
-
-        if (state.espBox) {
-            ctx.strokeStyle = state.espColor;
-            ctx.strokeRect(x, top.y, w, h);
-        }
-
-        if (state.espTracer) {
-            ctx.strokeStyle = state.espColor;
-            ctx.beginPath();
-            ctx.moveTo(innerWidth / 2, innerHeight);
-            ctx.lineTo(bottom.x, bottom.y);
-            ctx.stroke();
-        }
-
-        if (state.espHealth) {
-
-            const hp = Math.max(0, Math.min(100, e.hp));
-
-            ctx.fillStyle = "rgba(0,0,0,.55)";
-            ctx.fillRect(x - 6, top.y, 3, h);
-
-            ctx.fillStyle = `hsl(${hp * 1.2},90%,50%)`;
-            ctx.fillRect(x - 6, top.y + h * (1 - hp / 100), 3, h * hp / 100);
-        }
-
-        if (state.espName) {
-            ctx.fillStyle = state.espColor;
-            ctx.fillText(e.leakTag ? `${e.name} [${e.leakTag}]` : e.name, top.x, top.y - 4);
-        } else if (e.leakTag) {
-            ctx.fillStyle = state.espColor;
-            ctx.fillText(`[${e.leakTag}]`, top.x, top.y - 4);
-        }
-
-        ctx.restore();
     }
+
+    if (state.espDrops) drawDroppedEsp(cam, p, now);
+    if (state.espBomb) drawBombEsp(cam, p, now);
+    if (state.espSound || soundEspEvents.length) drawSoundEsp(cam, p, now);
 
     // Render Clantag Overhead Badge (All-combined backend clantag)
     if (state.clantag) {
@@ -19499,107 +21193,169 @@ function drawHitboxDebug() {
 const chamsOrig = new Map();
 let chamsT = 0;
 
-function chamsMaterial(mat, hex) {
-
+function chamsMaterial(mat, hex, opacity, ignoreZ, matMode, overlayMode, overlayHex) {
     if (!mat) return;
-
     try {
+        const isWire = matMode === "wireframe" || overlayMode === "wireframe";
+        const isGlass = matMode === "glass";
+        const isMetallic = matMode === "metallic";
+        const isFlat = matMode === "flat";
+        const effOpacity = isGlass ? Math.min(opacity, 0.45) : opacity;
 
-        if (
-            mat.depthTest === false &&
-            mat.color?.getHex?.() === hex &&
-            (!mat.emissive || mat.emissive.getHex() === hex)
-        ) return;
+        mat.depthTest = !ignoreZ;
+        mat.depthWrite = !ignoreZ && effOpacity >= 0.99;
+        mat.transparent = effOpacity < 0.99;
+        mat.opacity = effOpacity;
+        if ("wireframe" in mat) mat.wireframe = isWire;
 
-        mat.depthTest = false;
-        mat.depthWrite = false;
-        mat.transparent = false;
-        mat.opacity = 1;
-
-        mat.color?.setHex?.(hex);
-
-        if (mat.emissive) {
-            mat.emissive.setHex(hex);
-            if ("emissiveIntensity" in mat) mat.emissiveIntensity = 1;
+        if (matMode !== "textured") {
+            mat.color?.setHex?.(hex);
         }
-
+        if (mat.emissive) {
+            if (overlayMode === "glow") {
+                mat.emissive.setHex(overlayHex);
+                if ("emissiveIntensity" in mat) mat.emissiveIntensity = 1.6;
+            } else if (isFlat || matMode === "wireframe") {
+                mat.emissive.setHex(hex);
+                if ("emissiveIntensity" in mat) mat.emissiveIntensity = 1;
+            } else if (isMetallic) {
+                mat.emissive.setHex(hex);
+                if ("emissiveIntensity" in mat) mat.emissiveIntensity = 0.35;
+            } else {
+                mat.emissive.setHex(0x000000);
+                if ("emissiveIntensity" in mat) mat.emissiveIntensity = 0;
+            }
+        }
+        if ("metalness" in mat) mat.metalness = isMetallic ? 0.92 : isGlass ? 0.15 : 0.0;
+        if ("roughness" in mat) mat.roughness = isMetallic ? 0.18 : isGlass ? 0.08 : 0.85;
         if ("fog" in mat) mat.fog = false;
-        if ("toneMapped" in mat) mat.toneMapped = false;
-
+        if ("toneMapped" in mat) mat.toneMapped = !isFlat;
         mat.needsUpdate = true;
-
     } catch {}
 }
 
-function applyChams(bot, hex) {
-
-    const root = bot?.kx7Agent?.root || bot?.cs2Agent?.root || bot?.agent?.root || bot?.model || bot?.root;
-
+function applyChamsRoot(root, hex, opacity, ignoreZ, matMode, overlayMode, overlayHex, store = chamsOrig) {
     if (!root) return;
-
     try {
-
         root.traverse(mesh => {
-
             if (!(mesh.isMesh || mesh.isSkinnedMesh) || !mesh.material) return;
-
-            if (!chamsOrig.has(mesh)) {
-
-                chamsOrig.set(mesh, {
+            if (!store.has(mesh)) {
+                store.set(mesh, {
                     material: mesh.material,
                     renderOrder: mesh.renderOrder
                 });
-
                 mesh.material = Array.isArray(mesh.material)
                     ? mesh.material.map(m => m?.clone?.() || m)
                     : (mesh.material.clone?.() || mesh.material);
             }
-
-            for (const m of [].concat(mesh.material)) chamsMaterial(m, hex);
-
-            mesh.renderOrder = 999;
+            for (const m of [].concat(mesh.material)) {
+                chamsMaterial(m, hex, opacity, ignoreZ, matMode, overlayMode, overlayHex);
+            }
+            const orig = store.get(mesh);
+            mesh.renderOrder = ignoreZ ? 999 : (orig?.renderOrder ?? mesh.renderOrder);
         });
-
     } catch {}
 }
 
-function restoreChams() {
+function applyChams(bot, hex, opacity, ignoreZ, matMode, overlayMode, overlayHex) {
+    const root = bot?.kx7Agent?.root || bot?.cs2Agent?.root || bot?.agent?.root || bot?.model || bot?.root;
+    applyChamsRoot(root, hex, opacity, ignoreZ, matMode, overlayMode, overlayHex, chamsOrig);
+}
 
-    for (const [mesh, o] of chamsOrig) {
+const ragdollChamsOrig = new Map();
 
+function restoreChamsMap(store) {
+    for (const [mesh, o] of store) {
         try {
             mesh.material = o.material;
             mesh.renderOrder = o.renderOrder;
         } catch {}
     }
+    store.clear();
+}
 
-    chamsOrig.clear();
+function restoreChams() {
+    restoreChamsMap(chamsOrig);
+    restoreChamsMap(ragdollChamsOrig);
 }
 
 function chamsUpdate(now) {
-
-    if (!state.chams) {
-
-        if (chamsOrig.size) restoreChams();
-
-        return;
-    }
-
-    if (now - chamsT < 250) return;
-
+    if (!state.chams && chamsOrig.size) restoreChamsMap(chamsOrig);
+    if (!state.ragdollChams && ragdollChamsOrig.size) restoreChamsMap(ragdollChamsOrig);
+    if (!state.chams && !state.ragdollChams) return;
+    if (now - chamsT < 160) return;
     chamsT = now;
 
     const p = game.player;
-
     if (!p) return;
+    const eye = eyePosition();
 
-    const hex = hexToRgb(state.chamsColor).n;
+    if (state.chams) {
+        const visHex = hexToRgb(state.chamsColor).n;
+        const occHex = hexToRgb(state.chamsOccColor || state.chamsColor).n;
+        const ovHex = hexToRgb(state.chamsOverlayColor || "#ffffff").n;
+        const visAlpha = Math.max(0.1, Math.min(1, (Number(state.chamsOpacity) || 100) / 100));
+        const occAlpha = Math.max(0.1, Math.min(1, (Number(state.chamsOccOpacity) || 65) / 100));
+        const visOnly = !!state.chamsVisOnly;
+        const ignoreZ = !visOnly;
+        const matMode = state.chamsMaterial || "flat";
+        const ovMode = state.chamsOverlay || "none";
 
-    for (const bot of game.botMgr?.bots || []) {
+        if (state.chamsTargetEnemies || state.chamsTargetTeammates) {
+            for (const bot of game.botMgr?.bots || []) {
+                if (!bot?.alive || bot._netHidden || (bot.y ?? 0) < -1000) continue;
+                const isEnemy = bot.team !== p.team;
+                if (isEnemy && !state.chamsTargetEnemies) continue;
+                if (!isEnemy && !state.chamsTargetTeammates) continue;
+                const isVis = ignoreZ ? espPlayerVisible(eye, bot.x, bot._visY ?? bot.y, bot.z, 1.8, bot) : true;
+                applyChams(bot, isVis ? visHex : occHex, isVis ? visAlpha : occAlpha, ignoreZ, matMode, ovMode, ovHex);
+            }
+        }
+        if (state.chamsTargetArms && game.viewmodel?.root) {
+            applyChamsRoot(game.viewmodel.root, visHex, visAlpha, false, matMode, ovMode, ovHex, chamsOrig);
+        }
+        if (state.chamsTargetDrops && Array.isArray(game.drops)) {
+            for (const d of game.drops) {
+                if (d?.mesh) applyChamsRoot(d.mesh, visHex, visAlpha, ignoreZ, matMode, ovMode, ovHex, chamsOrig);
+            }
+        }
+    }
 
-        if (!bot?.alive || bot._netHidden || (bot.y ?? 0) < -1000 || bot.team === p.team) continue;
+    if (state.ragdollChams) {
+        const rVisHex = hexToRgb(state.ragdollChamsColor).n;
+        const rOccHex = hexToRgb(state.ragdollChamsOccColor || state.ragdollChamsColor).n;
+        const rOvHex = hexToRgb(state.ragdollChamsOverlayColor || "#ffffff").n;
+        const rVisAlpha = Math.max(0.1, Math.min(1, (Number(state.ragdollChamsOpacity) || 85) / 100));
+        const rOccAlpha = Math.max(0.1, Math.min(1, (Number(state.ragdollChamsOccOpacity) || 55) / 100));
+        const rVisOnly = !!state.ragdollChamsVisOnly;
+        const rIgnoreZ = !rVisOnly;
+        const rMatMode = state.ragdollChamsMaterial || "flat";
+        const rOvMode = state.ragdollChamsOverlay || "none";
 
-        applyChams(bot, hex);
+        // 1. Handed-over ragdolls / corpses in game.corpses
+        if (Array.isArray(game.corpses)) {
+            for (const c of game.corpses) {
+                if (!c?.root) continue;
+                const team = c.agent?.team || c.team;
+                const isEnemy = !team || team !== p.team;
+                if (isEnemy && !state.ragdollChamsTargetEnemies) continue;
+                if (!isEnemy && !state.ragdollChamsTargetTeammates) continue;
+                const pos = c.root.position;
+                const isVis = (rIgnoreZ && pos) ? espRayOpaqueClear(eye, { x: pos.x, y: pos.y + 0.35, z: pos.z }) : true;
+                applyChamsRoot(c.root, isVis ? rVisHex : rOccHex, isVis ? rVisAlpha : rOccAlpha, rIgnoreZ, rMatMode, rOvMode, rOvHex, ragdollChamsOrig);
+            }
+        }
+        // 2. Active death-animation ragdolls on dead bots before _handOverCorpse
+        for (const bot of game.botMgr?.bots || []) {
+            if (!bot || bot.alive || !(bot.deathAnimT > 0)) continue;
+            const root = bot.kx7Agent?.root || bot.cs2Agent?.root || bot.agent?.root;
+            if (!root || !root.visible) continue;
+            const isEnemy = bot.team !== p.team;
+            if (isEnemy && !state.ragdollChamsTargetEnemies) continue;
+            if (!isEnemy && !state.ragdollChamsTargetTeammates) continue;
+            const isVis = rIgnoreZ ? espPlayerVisible(eye, bot.x, bot._visY ?? bot.y, bot.z, 1.0, bot) : true;
+            applyChamsRoot(root, isVis ? rVisHex : rOccHex, isVis ? rVisAlpha : rOccAlpha, rIgnoreZ, rMatMode, rOvMode, rOvHex, ragdollChamsOrig);
+        }
     }
 }
 
@@ -20098,7 +21854,6 @@ function triggerFx(type, force) {
     if (!force) {
 
         try { printMovementEvent(type); } catch (error) { console.warn("[PHASE] Local movement chat",error); }
-        if (type === "EB" || type === "PS" || type === "JB") triggerHealthshot(type);
         if (now - (fxLast[type] || 0) < 250) return;
         fxLast[type] = now;
         const typeOk = (type !== "BHOP" || state.fxBhop) && (type !== "PS" || state.fxSurf) &&
@@ -20125,20 +21880,6 @@ menu.querySelector("#sm-fx-test").addEventListener("click", () => triggerFx("TES
 menu.querySelector("#sm-fx-play").addEventListener("click", () => fxBeep("TEST"));
 menu.querySelector("#sm-hit-sound-play")?.addEventListener("click", () => playCustomOrPresetSound("hit", state.hitSoundType, state.hitSoundVol));
 menu.querySelector("#sm-kill-sound-play")?.addEventListener("click", () => playCustomOrPresetSound("kill", state.killSoundType, state.killSoundVol));
-menu.querySelector("#sm-kfx-test")?.addEventListener("click", () => {
-    const p = game?.player;
-    const pos = p ? {
-        x: p.x - Math.sin(p.yaw || 0) * 3,
-        y: (p.y || 0) + 1.2,
-        z: p.z - Math.cos(p.yaw || 0) * 3
-    } : null;
-    if (state.hitMarker) triggerHitMarker(false);
-    if (state.damageNumbers && pos) spawnDamageNumber(100, true, pos);
-    if (state.hitSound) playCustomOrPresetSound("hit", state.hitSoundType, state.hitSoundVol);
-    if (state.killSound) setTimeout(() => playCustomOrPresetSound("kill", state.killSoundType, state.killSoundVol), 90);
-    if (state.healthshotEffect) triggerHealthshot("kill", true);
-    if (state.killEffects) spawnKillEffect(pos);
-});
 
 /* ============================================================
    BOTOX HITMARKER, DAMAGE NUMBERS, HEALTHSHOT & KILL EFFECTS
@@ -20182,22 +21923,15 @@ function spawnDamageNumber(dmg, headshot, pos) {
     });
 }
 
-function triggerHealthshot(reason, force = false) {
-    if (!state.healthshotEffect) return;
-    if (!force) {
-        if (reason === "kill" && !state.healthshotOnKill) return;
-        if (reason === "EB" && !state.healthshotOnEB) return;
-        if (reason === "PS" && !state.healthshotOnPS) return;
-        if (reason === "JB" && !state.healthshotOnJB) return;
-    }
-    healthshotDur = Math.max(100, Math.min(5000, (Number(state.healthshotDuration) || 0.9) * 1000));
-    healthshotUntil = performance.now() + healthshotDur;
-}
-
 function spawnKillEffect(pos) {
     if (!state.killEffects) return;
     const style = state.killEffectStyle || "soul";
     const lifeSec = Math.max(0.4, Math.min(6, Number(state.killEffectLife) || 1.5));
+    if (style === "healthshot") {
+        healthshotDur = Math.max(100, Math.min(6000, lifeSec * 1000));
+        healthshotUntil = performance.now() + healthshotDur;
+        return;
+    }
     if (style === "fade") {
         kfxFadeStart = performance.now();
         kfxFadeDur = lifeSec * 550;
@@ -20360,7 +22094,7 @@ function drawHealthshot(now) {
     const rem = Math.max(0, healthshotUntil - now);
     const norm = rem / Math.max(1, healthshotDur);
     const alpha = Math.pow(norm, 0.7) * 0.55;
-    const c = hexToRgb(state.healthshotColor || "#00d4ff");
+    const c = hexToRgb(state.killEffectColor || "#64d2ff");
     const rgb = `${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)}`;
     const cx = innerWidth / 2, cy = innerHeight / 2, r = Math.hypot(cx, cy);
     ctx.save();
@@ -20436,7 +22170,6 @@ function handleCombatHitFeedback(dmg, headshot, pos) {
 }
 function handleCombatKillFeedback(pos) {
     if (state.killSound) playCustomOrPresetSound("kill", state.killSoundType, state.killSoundVol);
-    if (state.healthshotEffect) triggerHealthshot("kill");
     if (state.killEffects) spawnKillEffect(pos);
 }
 
@@ -22389,9 +24122,10 @@ function drawOverlay(dt) {
     const hasHealthshot = nowFx < healthshotUntil;
     const hasKfx = kfxParticles.length > 0 || (nowFx >= kfxFadeStart && nowFx - kfxFadeStart < kfxFadeDur);
 
+    const hasVisuals = state.esp || state.espDrops || state.espBomb || state.espSound || soundEspEvents.length > 0;
     const need =
         useOverlayWeather() ||
-        state.esp ||
+        hasVisuals ||
         hasDebug ||
         hasFovCircle ||
         hasCalcVisuals ||
@@ -22427,7 +24161,7 @@ function drawOverlay(dt) {
 
     if (useOverlayWeather()) drawRain(dt);
 
-    if (state.esp) drawEsp();
+    if (hasVisuals) drawEsp();
 
     if (hasFovCircle) for (const ang of fovCircles) drawFovCircle(ang);
 
@@ -23996,6 +25730,34 @@ function syncForceSpectating() {
     }
 }
 
+let hookedPlantModeCtl = null, origPlantInSite = null;
+function syncPlantEverywhere() {
+    const mc = game?.modeCtl;
+    if (!mc || typeof mc.inSite !== "function") return;
+    if (mc !== hookedPlantModeCtl || !mc.inSite._phasePlantHooked) {
+        restorePlantEverywhere();
+        hookedPlantModeCtl = mc;
+        origPlantInSite = mc.inSite;
+        const wrapped = function(ent) {
+            const real = origPlantInSite.call(this, ent);
+            if (real) return real;
+            if (state.plantEverywhere && ent === game?.player) {
+                return game?.map?.bombsites?.[0] || { name: "A" };
+            }
+            return null;
+        };
+        wrapped._phasePlantHooked = true;
+        mc.inSite = wrapped;
+    }
+}
+function restorePlantEverywhere() {
+    if (hookedPlantModeCtl && origPlantInSite && hookedPlantModeCtl.inSite?._phasePlantHooked) {
+        try { hookedPlantModeCtl.inSite = origPlantInSite; } catch {}
+    }
+    hookedPlantModeCtl = null;
+    origPlantInSite = null;
+}
+
 function loop(now) {
 
     if (destroyed) return;
@@ -24096,6 +25858,7 @@ function loop(now) {
         realFrozen = false;
     }
     syncForceSpectating();
+    syncPlantEverywhere();
     if (combatPelletDefs.size && (combatInactive() || !state.multiBullet)) restorePellets();
     if (!combatInactive() && state.infiniteAmmo && game?.weapons) {
         const wep = game.weapons;
@@ -24576,6 +26339,12 @@ function destroy() {
     graphGrip.remove();
     restoreMenuPointer();
 
+    try {
+        if (audioPlayHooked && origAudioPlay && game?.audio) {
+            game.audio.play = origAudioPlay;
+            audioPlayHooked = false;
+        }
+    } catch {}
     try { releaseLegitStrafeKeys(); } catch {}
     try { ebClearPredict(); } catch {}
     try {
@@ -24680,6 +26449,7 @@ function destroy() {
     try { bindPopover.remove(); } catch {}
     try { keysPopover.remove(); } catch {}
     try { motionPopover.remove(); } catch {}
+    try { espMultiPopover.remove(); } catch {}
     try { cleanCustomSkinsFromNativeLocker(); } catch {}
     try { skinTexFileInput.remove(); } catch {}
     try { cfgFileInput.remove(); } catch {}
@@ -24691,6 +26461,9 @@ function destroy() {
     } catch {}
     try {
         restoreSkinHooks();
+    } catch {}
+    try {
+        restorePlantEverywhere();
     } catch {}
     try {
         if (typeof allGlassSelects !== "undefined") {
@@ -24705,6 +26478,7 @@ function destroy() {
     try { vig.remove(); } catch {}
     try { style.remove(); } catch {}
     try { perfStyle.remove(); } catch {}
+try { accentStyle.remove(); } catch {}
 
     delete window.__phaseMove;
 
