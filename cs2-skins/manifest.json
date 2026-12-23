@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "baseUrl": "https://raw.githubusercontent.com/viceon/Phase/main/cs2-skins/",
+  "clutcherModelBase": "./models/kx7/",
+  "models": {
+    "glove_bloodhound": {
+      "category": "glove",
+      "source": "bundle",
+      "path": "models/gloves/glove_bloodhound.glb",
+      "clutcherModel": "./models/kx7/glove_bloodhound.glb",
+      "meshes": [
+        "glove_bloodhound.worldmodel",
+        "glove_bloodhound.viewmodel"
+      ],
+      "textures": [
+        "models/gloves/bare_arm_133_color_psd_5b76e0cf.png",
+        "models/gloves/bare_arm_normal_tga_c9fefc2d.png",
+        "models/gloves/bare_arm_133_vmat_g_tambientocclusion_9782fd5c_orm_3158487680.png",
+        "models/gloves/glove_bloodhound_left_vmat_g_tcolor_75546e01.png",
+        "models/gloves/glove_bloodhound_right_vmat_g_tcolor_75546e01.png",
+        "models/gloves/glove_bloodhound_normal_tga_4c199b05.png",
+        "models/gloves/glove_bloodhound_left_vmat_g_tmetalness_f0ed70e0_orm_2173758186.png",
+        "models/gloves/glove_bloodhound_normal_tga_4c199b05_orm_2641076711.png"
+      ],
+      "notes": "glove_bloodhound_left_vmat_g_tcolor_75546e01.png and glove_bloodhound_right_vmat_g_tcolor_75546e01.png are 1x1 placeholder color textures exported by Source 2 Viewer."
+    },
+    "knife_cord": {
+      "category": "knife",
+      "source": "bundle",
+      "path": "models/knives/weapon_knife_cord.glb",
+      "clutcherModel": "./models/kx7/weapon_knife_cord.glb",
+      "meshes": [
+        "weapon_knife_cord.body_legacy"
+      ],
+      "textures": [
+        "models/knives/knife_cord_color_psd_7a7f7a34.png",
+        "models/knives/knife_cord_normal_psd_9fb1ea77.png",
+        "models/knives/knife_cord_ao_psd_bdd79594_orm_1019270013.png"
+      ]
+    }
+  },
+  "skins": {
+    "ak47_jinn_consequence": {
+      "name": "AK-47 | Jinn Consequence",
+      "weapon": "ak47",
+      "category": "gun",
+      "modelSource": "clutcher",
+      "clutcherModel": "./models/kx7/weapon_rif_ak47.glb",
+      "albedo": "textures/ak47_jinn_consequence_albedo_texture_psd_8d2aa749.png",
+      "notes": "2048x2048 PNG (~9.6 MB); uses Clutcher's existing ./models/kx7/weapon_rif_ak47.glb."
+    }
+  }
+}
