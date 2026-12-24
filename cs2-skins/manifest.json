@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "baseUrl": "https://raw.githubusercontent.com/viceon/Phase/main/cs2-skins/",
   "clutcherModelBase": "./models/kx7/",
   "models": {
@@ -146,17 +146,63 @@
         "models/knives/knife_ursus_normal_psd_41a9c5c4.png",
         "models/knives/knife_ursus_ao_psd_c822f961_orm_4277521842.png"
       ]
+    },
+    "glove_bloodhound": {
+      "category": "glove",
+      "source": "bundle",
+      "path": "models/gloves/bloodhound/glove_bloodhound.glb",
+      "clutcherModel": "./models/kx7/glove_bloodhound.glb",
+      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
+    },
+    "glove_brokenfang": {
+      "category": "glove",
+      "source": "bundle",
+      "path": "models/gloves/brokenfang/glove_brokenfang.glb",
+      "clutcherModel": "./models/kx7/glove_brokenfang.glb",
+      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
+    },
+    "glove_driver": {
+      "category": "glove",
+      "source": "bundle",
+      "path": "models/gloves/slick/glove_slick.glb",
+      "clutcherModel": "./models/kx7/glove_slick.glb",
+      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
+    },
+    "glove_handwraps": {
+      "category": "glove",
+      "source": "bundle",
+      "path": "models/gloves/handwrap/glove_handwrap.glb",
+      "clutcherModel": "./models/kx7/glove_handwrap.glb",
+      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
+    },
+    "glove_hydra": {
+      "category": "glove",
+      "source": "bundle",
+      "path": "models/gloves/hydra/glove_hydra.glb",
+      "clutcherModel": "./models/kx7/glove_hydra.glb",
+      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
+    },
+    "glove_moto": {
+      "category": "glove",
+      "source": "bundle",
+      "path": "models/gloves/motorcycle/glove_motorcycle.glb",
+      "clutcherModel": "./models/kx7/glove_motorcycle.glb",
+      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
+    },
+    "glove_specialist": {
+      "category": "glove",
+      "source": "bundle",
+      "path": "models/gloves/specialist/glove_specialist.glb",
+      "clutcherModel": "./models/kx7/glove_specialist.glb",
+      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
+    },
+    "glove_sport": {
+      "category": "glove",
+      "source": "bundle",
+      "path": "models/gloves/sporty/glove_sporty.glb",
+      "clutcherModel": "./models/kx7/glove_sporty.glb",
+      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
     }
-  },
-  "gloveFolders": {
-    "glove_bloodhound": "models/gloves/bloodhound/glove_bloodhound.glb",
-    "glove_brokenfang": "models/gloves/brokenfang/glove_brokenfang.glb",
-    "glove_driver": "models/gloves/slick/glove_slick.glb",
-    "glove_handwraps": "models/gloves/handwrap/glove_handwrap.glb",
-    "glove_hydra": "models/gloves/hydra/glove_hydra.glb",
-    "glove_moto": "models/gloves/motorcycle/glove_motorcycle.glb",
-    "glove_specialist": "models/gloves/specialist/glove_specialist.glb",
-    "glove_sport": "models/gloves/sporty/glove_sporty.glb"
   },
   "skins": {
     "ak47_jinn_consequence": {
