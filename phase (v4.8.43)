@@ -15462,8 +15462,48 @@ const directShaderUniforms = {
     uDirectSkin: { value: null },
     uDirectMask: { value: null },
     uDirectHasMask: { value: 0.0 },
-    uDirectWeaponKind: { value: 0.0 }
+    uDirectWeaponKind: { value: 0.0 },
+    uDirectProj: { value: 0.0 },
+    uDirectAlong: { value: [1.0, 0.0, 0.0] },
+    uDirectUp: { value: [0.0, 1.0, 0.0] },
+    uDirectRange: { value: [0.0, 1.0] },
+    uDirectUpRange: { value: [0.0, 1.0] },
+    uDirectFade0: { value: [0.85, 0.58, 0.16] },
+    uDirectFade1: { value: [0.91, 0.28, 0.47] },
+    uDirectFade2: { value: [0.36, 0.27, 0.78] }
 };
+function cs2ComputeObjAxes(meshes) {
+    let minX = Infinity, minY = Infinity, minZ = Infinity;
+    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    for (const m of meshes) {
+        const g = m?.geometry;
+        if (!g) continue;
+        try {
+            if (!g.boundingBox && typeof g.computeBoundingBox === "function") g.computeBoundingBox();
+            const bb = g.boundingBox;
+            if (!bb) continue;
+            if (bb.min.x < minX) minX = bb.min.x;
+            if (bb.min.y < minY) minY = bb.min.y;
+            if (bb.min.z < minZ) minZ = bb.min.z;
+            if (bb.max.x > maxX) maxX = bb.max.x;
+            if (bb.max.y > maxY) maxY = bb.max.y;
+            if (bb.max.z > maxZ) maxZ = bb.max.z;
+        } catch {}
+    }
+    if (!Number.isFinite(minX)) {
+        return { along: [1, 0, 0], up: [0, 1, 0], range: [0, 1], upRange: [0, 1] };
+    }
+    const mins = [minX, minY, minZ];
+    const maxs = [maxX, maxY, maxZ];
+    const spans = [maxX - minX, maxY - minY, maxZ - minZ];
+    const order = [0, 1, 2].sort((a, b) => spans[b] - spans[a]);
+    const ai = order[0], ui = order[1];
+    const along = [0, 0, 0]; along[ai] = 1;
+    const up = [0, 0, 0]; up[ui] = 1;
+    const lo = mins[ai], hi = maxs[ai] > lo + 1e-4 ? maxs[ai] : lo + 1;
+    const ulo = mins[ui], uhi = maxs[ui] > ulo + 1e-4 ? maxs[ui] : ulo + 1;
+    return { along, up, range: [lo, hi], upRange: [ulo, uhi] };
+}
 const directBodyVisSaved = new Map();
 
 const directBodyLogOnce = new Set();
@@ -15515,18 +15555,33 @@ function patchDirectMaskedMaterial(mat, patchSig, baseTexInfo) {
     mat.__directPrevKey = mat.customProgramCacheKey;
     mat.onBeforeCompile = function (shader, renderer) {
         if (mat.__directPrevCompile) mat.__directPrevCompile.call(this, shader, renderer);
+        const vs = shader.vertexShader || "";
         const fs = shader.fragmentShader || "";
         const anchor = fs.includes("#include <metalnessmap_fragment>")
             ? "#include <metalnessmap_fragment>"
             : (fs.includes("#include <map_fragment>") ? "#include <map_fragment>" : "");
         if (!anchor) return;
         Object.assign(shader.uniforms, directShaderUniforms);
+        if (vs.includes("#include <begin_vertex>") && vs.includes("#include <common>")) {
+            shader.vertexShader = vs
+                .replace("#include <common>", `#include <common>\nvarying vec3 vPhasePos;`)
+                .replace("#include <begin_vertex>", `#include <begin_vertex>\nvPhasePos = transformed;`);
+        }
         shader.fragmentShader = fs
             .replace("#include <common>", `#include <common>
+varying vec3 vPhasePos;
 uniform sampler2D uDirectSkin;
 uniform sampler2D uDirectMask;
 uniform float uDirectHasMask;
-uniform float uDirectWeaponKind;`)
+uniform float uDirectWeaponKind;
+uniform float uDirectProj;
+uniform vec3 uDirectAlong;
+uniform vec3 uDirectUp;
+uniform vec2 uDirectRange;
+uniform vec2 uDirectUpRange;
+uniform vec3 uDirectFade0;
+uniform vec3 uDirectFade1;
+uniform vec3 uDirectFade2;`)
             .replace(anchor, `${anchor}
 #ifdef USE_MAP
 {
@@ -15539,7 +15594,7 @@ uniform float uDirectWeaponKind;`)
     dPm = smoothstep(0.22, 0.72, pmTex.r);
     dAO = pmTex.g;
   } else if (uDirectWeaponKind > 0.5 && uDirectWeaponKind < 1.5) {
-    // Fallback blade-only mask for knives when skinkit mask is unavailable (keep handle/guard/cord stock)
+    // Fallback blade-only mask for knives when mask is unavailable (keep handle/guard/cord stock)
     #ifdef USE_METALNESSMAP
       dPm *= smoothstep(0.32, 0.62, metalnessFactor);
     #else
@@ -15552,20 +15607,36 @@ uniform float uDirectWeaponKind;`)
     #endif
     dPm *= smoothstep(0.16, 0.32, dLum);
   } else if (uDirectWeaponKind > 1.5) {
-    // Scoped / polymer rifles (AWP, SSG08, SCAR-20, G3SG1, AUG, SG553): keep dark rubber/lens stock
+    // Scoped / polymer rifles (AWP, SSG08, SCAR-20, G3SG1, AUG, SG553): keep dark rubber/lens/scope stock
     #ifdef USE_ROUGHNESSMAP
-      dPm *= smoothstep(0.92, 0.68, roughnessFactor);
+      dPm *= smoothstep(0.88, 0.60, roughnessFactor);
     #endif
-    dPm *= smoothstep(0.08, 0.19, dLum);
+    dPm *= smoothstep(0.12, 0.24, dLum);
   }
-  vec4 dSkinCol = texture2D(uDirectSkin, vMapUv);
+  vec3 dSkinRgb;
+  if (uDirectProj > 0.5 && uDirectProj < 1.5) {
+    // Object-space linear Fade gradient along the weapon's longest axis (barrel -> stock / tip -> handle)
+    float al = (dot(vPhasePos, uDirectAlong) - uDirectRange.x) / max(0.0001, uDirectRange.y - uDirectRange.x);
+    al = clamp(al, 0.0, 1.0);
+    // Slight organic edge wobble matching CS2 airbrush Fade
+    dSkinRgb = al < 0.5
+      ? mix(uDirectFade0, uDirectFade1, smoothstep(0.05, 0.52, al))
+      : mix(uDirectFade1, uDirectFade2, smoothstep(0.48, 0.96, al));
+  } else if (uDirectProj > 1.5) {
+    // Object-space planar side projection for Doppler / Gamma Doppler / Marble Fade / Tiger Tooth
+    float uP = (dot(vPhasePos, uDirectAlong) - uDirectRange.x) / max(0.0001, uDirectRange.y - uDirectRange.x);
+    float vP = (dot(vPhasePos, uDirectUp) - uDirectUpRange.x) / max(0.0001, uDirectUpRange.y - uDirectUpRange.x);
+    dSkinRgb = texture2D(uDirectSkin, vec2(clamp(uP, 0.0, 1.0), clamp(vP, 0.0, 1.0))).rgb;
+  } else {
+    dSkinRgb = texture2D(uDirectSkin, vMapUv).rgb;
+  }
   float dShade = clamp(mix(0.62, 1.08, smoothstep(0.05, 0.65, dLum)), 0.62, 1.08);
-  vec3 dFinal = dSkinCol.rgb * mix(1.0, dShade * mix(1.0, dAO, 0.22), 0.38);
+  vec3 dFinal = dSkinRgb * mix(1.0, dShade * mix(1.0, dAO, 0.22), 0.38);
   diffuseColor.rgb = mix(diffuseColor.rgb, dFinal, dPm);
 }
 #endif`);
     };
-    mat.customProgramCacheKey = function () { return "phaseDirectMask_v1"; };
+    mat.customProgramCacheKey = function () { return "phaseDirectMask_v2"; };
     mat.__directMaskPatched = true;
     mat.__directMaskSig = patchSig;
     mat.needsUpdate = true;
@@ -15595,16 +15666,30 @@ function applyDirectRawTexture(skin, img, meshes, info, isKnife, inferredWid = "
     const candidates = collectWeaponMaskCandidates(meshes, inferredWid || skin.weaponKey || "", isKnife);
     const paintMaskInfo = getWeaponPaintMaskSync(candidates, { ...info, flipY: baseFlipY }, isKnife);
     const patchSig = `${skin.id}|${skin.url}|dm|K${weaponKind}|${paintMaskInfo.key || "pbr"}|${mapping}|${img?.width || 0}`;
-    if (inferredWid && !directBodyLogOnce.has("uv|" + inferredWid)) {
-        directBodyLogOnce.add("uv|" + inferredWid);
+    const projMode = style === 5 ? 1.0 : ((isDopplerLike || style === 4 || style === 7) ? 2.0 : 0.0);
+    const axes = projMode > 0.5 ? cs2ComputeObjAxes(meshes) : { along: [1, 0, 0], up: [0, 1, 0], range: [0, 1], upRange: [0, 1] };
+    const cols = Array.isArray(skin.colors) && skin.colors.length ? skin.colors : (me.colors || ["#fcb365", "#f15675", "#6f7bda"]);
+    const toLin = hex => {
+        const rgb = cs2ParseHexRgb(hex, [200, 150, 80]);
+        return rgb.map(v => Math.pow(Math.max(0, Math.min(1, v / 255)), 2.2));
+    };
+    // For Fade (style 5): skip neutral gray/white base color0 if 4 colors are present (use gold -> pink -> purple)
+    const fCols = cols.length >= 4 ? [cols[1], cols[2], cols[3]] : [cols[0], cols[1] || cols[0], cols[2] || cols[1] || cols[0]];
+
+    if (inferredWid && !directBodyLogOnce.has("uv|" + inferredWid + "|" + skin.id)) {
+        directBodyLogOnce.add("uv|" + inferredWid + "|" + skin.id);
         const m0 = meshes[0];
         const mat0 = m0 && (Array.isArray(m0.material) ? m0.material[0] : m0.material);
         console.info("[PHASE CS2] mesh uv", {
             wid: inferredWid,
+            skin: skin.id,
+            style,
+            proj: projMode,
+            hasMask: !!paintMaskInfo.tex,
+            maskKey: paintMaskInfo.key || "",
             mesh: m0?.name || "",
             mat: mat0?.name || "",
             flipY: mat0?.map?.flipY,
-            rep: mat0?.map?.repeat ? [mat0.map.repeat.x, mat0.map.repeat.y] : null,
             hasUv1: !!m0?.geometry?.attributes?.uv1
         });
     }
@@ -15613,6 +15698,14 @@ function applyDirectRawTexture(skin, img, meshes, info, isKnife, inferredWid = "
     directShaderUniforms.uDirectHasMask.value = paintMaskInfo.tex ? 1.0 : 0.0;
     directShaderUniforms.uDirectMask.value = paintMaskInfo.tex || getFallbackWhiteMap(info.ctor) || tex;
     directShaderUniforms.uDirectWeaponKind.value = weaponKind;
+    directShaderUniforms.uDirectProj.value = projMode;
+    directShaderUniforms.uDirectAlong.value = axes.along;
+    directShaderUniforms.uDirectUp.value = axes.up;
+    directShaderUniforms.uDirectRange.value = axes.range;
+    directShaderUniforms.uDirectUpRange.value = axes.upRange;
+    directShaderUniforms.uDirectFade0.value = toLin(fCols[0]);
+    directShaderUniforms.uDirectFade1.value = toLin(fCols[1]);
+    directShaderUniforms.uDirectFade2.value = toLin(fCols[2]);
 
     const active = new Set();
     for (const mesh of meshes) {
@@ -16141,6 +16234,7 @@ function unpatchAllCustomMaterials() {
         directShaderUniforms.uDirectMask.value = null;
         directShaderUniforms.uDirectSkin.value = null;
         directShaderUniforms.uDirectWeaponKind.value = 0.0;
+        directShaderUniforms.uDirectProj.value = 0.0;
         skinBinding=null;
         customActiveSkinId = null;
         customPatchMode = null;
