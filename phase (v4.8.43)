@@ -15226,6 +15226,33 @@ function patchZipBodyLens(mat) {
     mat.needsUpdate = true;
     return true;
 }
+const CLUTCHER_BUILTIN_KNIVES = new Set(["knife_butterfly", "knife_flip", "knife_gut", "knife_karambit", "knife_m9", "knife_huntsman"]);
+const cs2KnifeBaseCache = new Map();
+const cs2KnifeBasePending = new Map();
+function getCs2KnifeBaseTexSync(knifeId, baseTexInfo) {
+    if (!knifeId || !CLUTCHER_BUILTIN_KNIVES.has(knifeId)) return null;
+    if (cs2KnifeBaseCache.has(knifeId)) return cs2KnifeBaseCache.get(knifeId) || null;
+    if (!cs2KnifeBasePending.has(knifeId) && typeof Image === "function" && baseTexInfo?.ctor) {
+        const ghBase = (typeof GH_CS2_SKINS_RAW === "string" ? GH_CS2_SKINS_RAW : "https://raw.githubusercontent.com/viceon/Phase/main/cs2-skins/");
+        const url = ghBase + "textures/knives/" + encodeURIComponent(knifeId + "_base.webp");
+        const p = loadCustomImage(url).then(img => {
+            const tex = new baseTexInfo.ctor(img);
+            tex.wrapS = tex.wrapT = 1000;
+            tex.flipY = false;
+            if ("colorSpace" in tex) tex.colorSpace = "srgb";
+            tex.anisotropy = customSkinFiltering();
+            tex.needsUpdate = true;
+            cs2KnifeBaseCache.set(knifeId, tex);
+            if (!destroyed && resolveActiveCustomTextureTarget()) { customResolvedSig = ""; syncCustomTextureRuntime(true); }
+            return tex;
+        }).catch(() => {
+            cs2KnifeBaseCache.set(knifeId, false);
+            return null;
+        }).finally(() => cs2KnifeBasePending.delete(knifeId));
+        cs2KnifeBasePending.set(knifeId, p);
+    }
+    return null;
+}
 const cs2GunLayoutPending = new Map();
 const cs2GunLayoutFailAt = new Map();
 const cs2GunLayoutKey = (wid, wantLegacy) => `cs2layout:${String(wid || "").toLowerCase()}:${wantLegacy ? "legacy" : "hd"}`;
@@ -15259,7 +15286,7 @@ function loadCs2GunLayout(wid, wantLegacy) {
                 }
                 bakedLayouts.set(key, layout);
                 cs2GunLayoutFailAt.delete(key);
-                if (!destroyed) {
+                if (!destroyed && resolveActiveCustomTextureTarget()) {
                     customResolvedSig = "";
                     syncCustomTextureRuntime(true);
                 }
@@ -15640,6 +15667,8 @@ const directShaderUniforms = {
     uDirectSkin: { value: null },
     uDirectMask: { value: null },
     uDirectHasMask: { value: 0.0 },
+    uDirectBase: { value: null },
+    uDirectHasBase: { value: 0.0 },
     uDirectBodyMode: { value: 0.0 },
     uDirectWeaponKind: { value: 0.0 },
     uDirectProj: { value: 0.0 },
@@ -15775,7 +15804,9 @@ function patchDirectMaskedMaterial(mat, patchSig, baseTexInfo) {
 varying vec3 vPhasePos;
 uniform sampler2D uDirectSkin;
 uniform sampler2D uDirectMask;
+uniform sampler2D uDirectBase;
 uniform float uDirectHasMask;
+uniform float uDirectHasBase;
 uniform float uDirectBodyMode;
 uniform float uDirectWeaponKind;
 uniform float uDirectProj;
@@ -15848,7 +15879,7 @@ uniform vec2 uDirectPatOff;`)
   }
   float dShade = uDirectBodyMode > 0.5 ? 1.0 : clamp(mix(0.62, 1.08, smoothstep(0.05, 0.65, dLum)), 0.62, 1.08);
   vec3 dFinal = dSkinRgb * mix(1.0, dShade * mix(1.0, dAO, 0.22), 0.38);
-  vec3 dBase = uDirectBodyMode > 0.5 ? vec3(0.045, 0.048, 0.052) : diffuseColor.rgb;
+  vec3 dBase = uDirectHasBase > 0.5 ? texture2D(uDirectBase, vMapUv).rgb : (uDirectBodyMode > 0.5 ? vec3(0.045, 0.048, 0.052) : diffuseColor.rgb);
   diffuseColor.rgb = mix(dBase, dFinal, dPm);${anchor === "#include <metalnessmap_fragment>" ? `
   if (uDirectWeaponKind > 0.5 && uDirectWeaponKind < 1.5 && dPm > 0.01) {
     // Keep painted knife blades bright under Clutcher's weak viewmodel envMap while leaving stock guard/handle untouched
@@ -15858,7 +15889,7 @@ uniform vec2 uDirectPatOff;`)
 }
 #endif`);
     };
-    mat.customProgramCacheKey = function () { return "phaseDirectMask_v7"; };
+    mat.customProgramCacheKey = function () { return "phaseDirectMask_v8"; };
     mat.__directMaskPatched = true;
     mat.__directMaskSig = patchSig;
     mat.needsUpdate = true;
@@ -16475,6 +16506,8 @@ function unpatchAllCustomMaterials() {
         }
         directBodyVisSaved.clear();
         directShaderUniforms.uDirectHasMask.value = 0.0;
+        directShaderUniforms.uDirectHasBase.value = 0.0;
+        directShaderUniforms.uDirectBase.value = null;
         directShaderUniforms.uDirectBodyMode.value = 0.0;
         directShaderUniforms.uDirectMask.value = null;
         directShaderUniforms.uDirectSkin.value = null;
@@ -16903,14 +16936,16 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
         if (opts?.runtimeTarget) rememberBinding(opts.runtimeTarget,img,meshes);
         return ok;
     }
-    // CS2 manifest gun finishes: reuse Skinweb's exact readBakedLayout/buildZipBody/bindZipBody UV pipeline
-    // using geometry-only CS2 layouts (cs2-skins/layouts/<gun>_<legacy|hd>.glb), because Clutcher v0.29's
-    // live models/guns/*.glb meshes (newawp_gun, newak_gun, newm1_gun, newm4_gun...) have a custom repacked
-    // UV atlas that does NOT match CS2 UV textures or Valve masks.
-    if (customSkin.isCs2Manifest && !isKnife && customSkin.cat !== "glove") {
-        const cleanGun = String(inferredWid || customSkin.weaponKey || "").toLowerCase();
+    // CS2 manifest gun finishes & Clutcher's 6 built-in knives (butterfly, flip, gut, karambit, m9, huntsman):
+    // reuse Skinweb's exact readBakedLayout/buildZipBody/bindZipBody UV pipeline using geometry-only CS2 layouts
+    // (cs2-skins/layouts/<id>_<legacy|hd>.glb), because Clutcher v0.29's live models/guns/*.glb meshes use a
+    // custom repacked UV atlas that does NOT match CS2 UV textures or Valve blade/part masks.
+    const cleanWidLayout = String(inferredWid || customSkin.weaponKey || "").toLowerCase();
+    const isBuiltinKnifeLayout = isKnife && CLUTCHER_BUILTIN_KNIVES.has(cleanWidLayout);
+    if (customSkin.isCs2Manifest && ((!isKnife && customSkin.cat !== "glove") || isBuiltinKnifeLayout)) {
+        const cleanGun = cleanWidLayout;
         const me = customSkin.manifestEntry || {};
-        const wantLegacy = me.legacy === true;
+        const wantLegacy = isBuiltinKnifeLayout ? true : (me.legacy === true);
         const lKey = cs2GunLayoutKey(cleanGun, wantLegacy);
         const cs2Layout = loadCs2GunLayout(cleanGun, wantLegacy);
         if (cs2Layout) {
@@ -16920,26 +16955,29 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
             const isDopplerLike = !!cs2GetDopplerPalette(customSkin);
             const projMode = style === 5 ? 1.0 : ((isDopplerLike || style === 4 || style === 7) ? 2.0 : 0.0);
             const effImg = isSolid ? cs2GetSolidSurface(customSkin) : (isPattern ? cs2ComposePatternSurface(customSkin, img, seed, projMode > 1.5) : img);
-            const needMask = isSolid || isPattern || projMode > 0.5;
+            const needMask = isBuiltinKnifeLayout || isSolid || isPattern || projMode > 0.5;
             const proxySkin = { ...customSkin, zipMapping: "body", blendMode: "raw" };
             let maskPostPatch = null;
             if (needMask) {
                 const candidates = [cleanGun];
-                const paintMaskInfo = getWeaponPaintMaskSync(candidates, { ...baseTexInfo, flipY: false }, false, wantLegacy);
+                const paintMaskInfo = getWeaponPaintMaskSync(candidates, { ...baseTexInfo, flipY: false }, isBuiltinKnifeLayout, wantLegacy);
+                const knifeBaseTex = isBuiltinKnifeLayout ? getCs2KnifeBaseTexSync(cleanGun, { ...baseTexInfo, flipY: false }) : null;
                 const cols = Array.isArray(customSkin.colors) && customSkin.colors.length ? customSkin.colors : (me.colors || ["#fcb365", "#f15675", "#6f7bda"]);
                 const fadeName = `${customSkin.id || ""} ${customSkin.name || ""} ${me.name || ""}`.toLowerCase();
                 const isClassicFade = style === 5 && /\bfade\b/.test(fadeName) && !/amber|acid|marble|crossfade/.test(fadeName);
                 const fCols = isClassicFade ? ["#c77a14", "#d81860", "#3e2ac8"] : (cols.length >= 4 ? [cols[1], cols[2], cols[3]] : [cols[0], cols[1] || cols[0], cols[2] || cols[1] || cols[0]]);
                 const toLin = hex => cs2ParseHexRgb(hex, [200, 150, 80]).map(v => Math.pow(Math.max(0, Math.min(1, v / 255)), 2.2));
-                const sig = `${customSkin.id}|cs2body|${cleanGun}|${wantLegacy ? "L" : "H"}|P${projMode}|${paintMaskInfo.key || "nomask"}`;
+                const sig = `${customSkin.id}|cs2body|${cleanGun}|${wantLegacy ? "L" : "H"}|P${projMode}|${paintMaskInfo.key || "nomask"}|B${knifeBaseTex ? 1 : 0}`;
                 maskPostPatch = (mat, tex, _slot, bodyMeshes) => {
                     const axes = projMode > 0.5 ? cs2ComputeObjAxes(bodyMeshes) : { along: [1, 0, 0], up: [0, 1, 0], range: [0, 1], upRange: [0, 1] };
                     const patParams = cs2PatternShaderParams(customSkin, axes, seed);
                     directShaderUniforms.uDirectSkin.value = tex;
                     directShaderUniforms.uDirectHasMask.value = paintMaskInfo.tex ? 1.0 : 0.0;
+                    directShaderUniforms.uDirectHasBase.value = knifeBaseTex ? 1.0 : 0.0;
+                    directShaderUniforms.uDirectBase.value = knifeBaseTex || getFallbackWhiteMap(baseTexInfo.ctor) || tex;
                     directShaderUniforms.uDirectBodyMode.value = 1.0;
                     directShaderUniforms.uDirectMask.value = paintMaskInfo.tex || getFallbackWhiteMap(baseTexInfo.ctor) || tex;
-                    directShaderUniforms.uDirectWeaponKind.value = getWeaponShaderKind(cleanGun, false);
+                    directShaderUniforms.uDirectWeaponKind.value = getWeaponShaderKind(cleanGun, isBuiltinKnifeLayout);
                     directShaderUniforms.uDirectProj.value = projMode;
                     directShaderUniforms.uDirectAlong.value = axes.along;
                     directShaderUniforms.uDirectUp.value = axes.up;
@@ -16961,7 +16999,7 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
                     customResolvedSig = sig;
                 };
             }
-            const ok = applyBakedTexture(proxySkin, effImg, meshes, { ...baseTexInfo, flipY: false }, false, { overrideLayoutKey: lKey, maskPostPatch });
+            const ok = applyBakedTexture(proxySkin, effImg, meshes, { ...baseTexInfo, flipY: false }, isBuiltinKnifeLayout, { overrideLayoutKey: lKey, maskPostPatch });
             if (opts?.runtimeTarget) rememberBinding(opts.runtimeTarget, effImg, meshes, lKey);
             return ok;
         }
@@ -17050,10 +17088,12 @@ async function applyCustomSkinToMesh(customSkin, seed = 1, wear = 0.001, opts = 
         const filterRe = norm.nameMatch ? new RegExp(norm.nameMatch, "i") : null;
         const weaponKey = opts?.weaponKey || opts?.knifeKey || norm.weapon || game?.kx7?.rig?.weaponId || game?.weapons?.current || "";
         const isKnife = typeof opts?.isKnife === "boolean" ? opts.isKnife : isKnifeWeaponId(weaponKey);
-        const isCs2Gun = !!norm.isCs2Manifest && !isKnife && norm.cat !== "glove";
-        const cs2LayoutKey = isCs2Gun ? cs2GunLayoutKey(weaponKey, norm.manifestEntry?.legacy === true) : null;
+        const isBuiltinKnife = isKnife && CLUTCHER_BUILTIN_KNIVES.has(String(weaponKey || "").toLowerCase());
+        const isCs2Gun = !!norm.isCs2Manifest && ((!isKnife && norm.cat !== "glove") || isBuiltinKnife);
+        const wantLegacyLayout = isBuiltinKnife ? true : (norm.manifestEntry?.legacy === true);
+        const cs2LayoutKey = isCs2Gun ? cs2GunLayoutKey(weaponKey, wantLegacyLayout) : null;
         if (isCs2Gun) {
-            loadCs2GunLayout(weaponKey, norm.manifestEntry?.legacy === true);
+            loadCs2GunLayout(weaponKey, wantLegacyLayout);
             const lp = cs2GunLayoutPending.get(cs2LayoutKey);
             if (lp) await lp;
         }
