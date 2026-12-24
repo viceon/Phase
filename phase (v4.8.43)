@@ -15429,10 +15429,11 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1) {
     const scale = Math.max(0.5, Math.min(8.0, Math.abs(Number(me.scale) || 1.5)));
     const rotDeg = Number(me.rot) || 0;
     const sNum = Number.isFinite(+seed) ? Math.round(+seed) : 1;
-    const key = `pat2|${skin.id}|${sNum}|${style}|${scale}|${rotDeg}`;
+    const key = `pat3|${skin.id}|${sNum}|${style}|${scale}|${rotDeg}`;
     if (cs2ComposedSurfaceCache.has(key)) return cs2ComposedSurfaceCache.get(key);
 
     const dopPal = cs2GetDopplerPalette(skin);
+    const isTigerTooth = /tiger\s*(?:orange|tooth)/i.test(`${skin?.id || ""} ${skin?.name || ""} ${me.name || ""}`) || /tiger_/i.test(me.pattern || "");
     const cols = Array.isArray(skin.colors) && skin.colors.length ? skin.colors : (me.colors || ["#404040", "#707070", "#909090", "#b0b0b0"]);
     const c0 = dopPal ? dopPal[0] : cs2ParseHexRgb(cols[0], [80, 80, 80]);
     const c1 = dopPal ? dopPal[1] : cs2ParseHexRgb(cols[1], c0);
@@ -15448,9 +15449,9 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1) {
     const ox = hashSeed(sNum * 1.13 + 0.7) * size;
     const oy = hashSeed(sNum * 2.37 + 1.9) * size;
     const rad = rotDeg * Math.PI / 180;
-    // Keep full multi-band swirling smoke visible on Doppler/Marble/Fade instead of zooming into 1 flat color band
-    const isSmokeFinish = !!dopPal || /smoke/i.test(me.pattern || "");
-    const effScale = Math.max(0.65, Math.min(6.0, style === 5 ? 1.0 : (isSmokeFinish ? Math.max(1.15, scale * 0.95) : scale * 0.65)));
+    // Keep full multi-band swirling smoke & stripes visible (never zoom in 2.6x on Tiger Tooth or Doppler)
+    const isSmokeFinish = (!!dopPal && !isTigerTooth) || /smoke/i.test(me.pattern || "");
+    const effScale = isTigerTooth ? 1.0 : (style === 7 ? 1.0 : Math.max(0.65, Math.min(2.0, style === 5 ? 1.0 : (isSmokeFinish ? 1.15 : 1.0))));
 
     try {
         sCtx.fillStyle = cols[0] || "#404040";
@@ -15507,24 +15508,74 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1) {
             }
             sCtx.putImageData(im, 0, 0);
         }
-    } else if (style === 5 || style === 4 || style === 1 || style === 2 || style === 3 || style === 7 || isMask) {
+    } else if (isTigerTooth) {
+        // Valve tiger_7dbb6a26.webp is a G-channel STRIPE mask on black (0 = bright gold blade, G=1 = dark bronze stripes!)
+        for (let i = 0; i < d.length; i += 4) {
+            const stripe = Math.min(1, Math.max(0, (d[i + 1] / 255) * 1.12));
+            const baseR = 248, baseG = 178, baseB = 28;
+            const darkR = 62, darkG = 28, darkB = 4;
+            d[i] = Math.round(baseR * (1 - stripe) + darkR * stripe);
+            d[i + 1] = Math.round(baseG * (1 - stripe) + darkG * stripe);
+            d[i + 2] = Math.round(baseB * (1 - stripe) + darkB * stripe);
+            d[i + 3] = 255;
+        }
+        sCtx.putImageData(im, 0, 0);
+    } else if (style === 7 && !isMask) {
+        // Patina (Case Hardened, Heat Treated, Blue Steel, Damascus Steel, Stained, Rust Coat, XOXO, Ziggy, etc.):
+        // Full-color patina textures ALREADY contain Valve's real RGB colors (do NOT overwrite with grayscale colors[]).
+        let satSum = 0;
+        const pxCount = d.length / 4;
+        for (let i = 0; i < d.length; i += 4) {
+            const mx = Math.max(d[i], d[i + 1], d[i + 2]);
+            const mn = Math.min(d[i], d[i + 1], d[i + 2]);
+            satSum += mx > 0 ? (mx - mn) / mx : 0;
+        }
+        const avgSat = pxCount > 0 ? satSum / pxCount : 0;
+        if (avgSat < 0.10) {
+            // Grayscale patina base (Blue Steel, Damascus Steel, Brass, Stained, Rust Coat): gentle neutral-preserving tint
+            const isSteelOnly = /damascus|stainless|stained/i.test(`${skin?.id || ""} ${skin?.name || ""} ${me.name || ""}`);
+            if (!isSteelOnly) {
+                const c1Bright = (c1[0] + c1[1] + c1[2]) > 710;
+                const tint = c1Bright ? c0 : c1;
+                const tr = (tint[0] * 0.55 + 255 * 0.45) / 255;
+                const tg = (tint[1] * 0.55 + 255 * 0.45) / 255;
+                const tb = (tint[2] * 0.55 + 255 * 0.45) / 255;
+                for (let i = 0; i < d.length; i += 4) {
+                    d[i] = Math.min(255, Math.round(d[i] * tr));
+                    d[i + 1] = Math.min(255, Math.round(d[i + 1] * tg));
+                    d[i + 2] = Math.min(255, Math.round(d[i + 2] * tb));
+                    d[i + 3] = 255;
+                }
+                sCtx.putImageData(im, 0, 0);
+            }
+        }
+    } else if (style === 5 || style === 4 || style === 1 || style === 2 || style === 3 || isMask) {
         // Valve RGB channel palette blend with per-channel contrast normalization
-        // (Valve smoke2/tiger/webs masks often peak at 0.35-0.70 rather than 1.0)
-        let rMax = 0.01, gMax = 0.01, bMax = 0.01;
-        if (style === 4 || style === 5) {
+        // (also detects white-background smoke like smoke_779d5513.webp used by Black Pearl)
+        let rMax = 0.01, gMax = 0.01, bMax = 0.01, lumSum = 0;
+        const pxCount = d.length / 4;
+        if (style === 4 || style === 5 || dopPal) {
             for (let i = 0; i < d.length; i += 4) {
                 if (d[i] > rMax) rMax = d[i];
                 if (d[i + 1] > gMax) gMax = d[i + 1];
                 if (d[i + 2] > bMax) bMax = d[i + 2];
+                lumSum += d[i] + d[i + 1] + d[i + 2];
             }
         }
-        const rGain = (style === 4 || style === 5) && rMax > 20 ? 255 / Math.max(115, rMax) : 1.0;
-        const gGain = (style === 4 || style === 5) && gMax > 20 ? 255 / Math.max(115, gMax) : 1.0;
-        const bGain = (style === 4 || style === 5) && bMax > 20 ? 255 / Math.max(115, bMax) : 1.0;
+        const whiteBgSmoke = !!dopPal && pxCount > 0 && (lumSum / (pxCount * 3 * 255)) > 0.55;
+        const rGain = !whiteBgSmoke && (style === 4 || style === 5) && rMax > 20 ? 255 / Math.max(115, rMax) : 1.0;
+        const gGain = !whiteBgSmoke && (style === 4 || style === 5) && gMax > 20 ? 255 / Math.max(115, gMax) : 1.0;
+        const bGain = !whiteBgSmoke && (style === 4 || style === 5) && bMax > 20 ? 255 / Math.max(115, bMax) : 1.0;
         for (let i = 0; i < d.length; i += 4) {
-            const r = Math.min(1, (d[i] / 255) * rGain);
-            const g = Math.min(1, (d[i + 1] / 255) * gGain);
-            const b = Math.min(1, (d[i + 2] / 255) * bGain);
+            let r = Math.min(1, (d[i] / 255) * rGain);
+            let g = Math.min(1, (d[i + 1] / 255) * gGain);
+            let b = Math.min(1, (d[i + 2] / 255) * bGain);
+            if (whiteBgSmoke) {
+                const rr = Math.max(0, Math.min(1, (r - 0.5 * (g + b)) * 1.9));
+                const gg = Math.max(0, Math.min(1, (g - 0.5 * (r + b)) * 1.9));
+                const bb = Math.max(0, Math.min(1, (b - 0.5 * (r + g)) * 1.9));
+                r = rr; g = gg; b = bb;
+            }
             let cr = c0[0] * (1 - r) + c1[0] * r;
             let cg = c0[1] * (1 - r) + c1[1] * r;
             let cb = c0[2] * (1 - r) + c1[2] * r;
@@ -15534,9 +15585,9 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1) {
             cr = cr * (1 - b) + c3[0] * b;
             cg = cg * (1 - b) + c3[1] * b;
             cb = cb * (1 - b) + c3[2] * b;
-            // Rich marbling contrast for Doppler / Gamma Doppler / Marble Fade / Tiger Tooth / Patina
+            // Rich marbling contrast for Doppler / Gamma Doppler / Marble Fade
             if (dopPal) {
-                // True anodized multicolored smoke blend: dark obsidian base + vivid smoke wisps from R/G/B plumes
+                // True anodized multicolored smoke blend: obsidian base + vivid smoke wisps from R/G/B plumes
                 const rPow = Math.pow(r, 1.15);
                 const gPow = Math.pow(g, 1.10);
                 const bPow = Math.pow(b, 1.10);
@@ -15559,9 +15610,9 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1) {
                 cr = Math.min(255, cr * sheen);
                 cg = Math.min(255, cg * sheen);
                 cb = Math.min(255, cb * sheen);
-            } else if (style === 4 || style === 7) {
+            } else if (style === 4) {
                 const w = 0.299 * r + 0.587 * g + 0.114 * b;
-                const contrast = 0.42 + 0.92 * Math.min(1, w * 1.15);
+                const contrast = 0.90 + 0.18 * Math.min(1, w * 1.15);
                 cr = Math.min(255, cr * contrast);
                 cg = Math.min(255, cg * contrast);
                 cb = Math.min(255, cb * contrast);
@@ -15754,10 +15805,11 @@ uniform vec3 uDirectFade2;`)
       ? mix(uDirectFade0, uDirectFade1, smoothstep(0.05, 0.52, al))
       : mix(uDirectFade1, uDirectFade2, smoothstep(0.48, 0.96, al));
   } else if (uDirectProj > 1.5) {
-    // Object-space planar side projection for Doppler / Gamma Doppler / Marble Fade / Tiger Tooth
-    float uP = (dot(vPhasePos, uDirectAlong) - uDirectRange.x) / max(0.0001, uDirectRange.y - uDirectRange.x);
-    float vP = (dot(vPhasePos, uDirectUp) - uDirectUpRange.x) / max(0.0001, uDirectUpRange.y - uDirectUpRange.x);
-    dSkinRgb = texture2D(uDirectSkin, vec2(clamp(uP, 0.0, 1.0), clamp(vP, 0.0, 1.0))).rgb;
+    // Isotropic 1:1 object-space planar side projection (prevents ~10x lengthwise stretch on knives)
+    float pSpan = max(0.0001, uDirectRange.y - uDirectRange.x);
+    float uP = (dot(vPhasePos, uDirectAlong) - uDirectRange.x) / pSpan;
+    float vP = (dot(vPhasePos, uDirectUp) - 0.5 * (uDirectUpRange.x + uDirectUpRange.y)) / pSpan + 0.5;
+    dSkinRgb = texture2D(uDirectSkin, fract(vec2(uP, vP))).rgb;
   } else {
     dSkinRgb = texture2D(uDirectSkin, vMapUv).rgb;
   }
@@ -15773,7 +15825,7 @@ uniform vec3 uDirectFade2;`)
 }
 #endif`);
     };
-    mat.customProgramCacheKey = function () { return "phaseDirectMask_v5"; };
+    mat.customProgramCacheKey = function () { return "phaseDirectMask_v6"; };
     mat.__directMaskPatched = true;
     mat.__directMaskSig = patchSig;
     mat.needsUpdate = true;
