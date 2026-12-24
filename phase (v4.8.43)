@@ -14523,6 +14523,7 @@ function acquireBakedSlot(key,layout,g,name,body=false,skeleton=null) {
                 slot.mapped=buildZipBody(g,result);
                 slot.channel=0;
                 slot.mode=result.mode;
+                slot.hasLens=!!result.lens;
                 slot.pending=false;
                 return;
             }
@@ -14875,14 +14876,17 @@ function combinedLayout(parts) {
     const pos=new Float32Array(positions),uv=new Float32Array(positions/3*2);
     const idx=new Uint32Array(parts.reduce((n,p)=>n+p.idx.length,0));
     const joints=parts.every(p=>p.joints) ? new Uint32Array(positions/3) : null, jointNames={};
+    const lens=parts.some(p=>p.isLens) ? new Float32Array(positions/3) : null;
     let point=0,corner=0;
     for(const part of parts) {
         if(joints) {joints.set(part.joints,point);Object.assign(jointNames,part.jointNames);}
+        const vCount=part.pos.length/3;
+        if(lens && part.isLens) lens.fill(1,point,point+vCount);
         pos.set(part.pos,3*point);uv.set(part.uv,2*point);
         for(const id of part.idx) idx[corner++]=id+point;
-        point+=part.pos.length/3;
+        point+=vCount;
     }
-    return {idx,pos,uv,joints,jointNames};
+    return lens ? {idx,pos,uv,joints,jointNames,lens} : {idx,pos,uv,joints,jointNames};
 }
 // A packed viewmodel can be split across several draw calls. A small,
 // quantized subset must not be expanded to cover the entire source body.
@@ -14978,9 +14982,11 @@ function zipRigidBones(part,nearest,rig) {
 async function zipBodyMesh({pos,idx,layout,name,rig},step) {
     const parts=[layout,...(layout.others||[])];
     const variants=new Set(parts.map(p=>p.body).filter(Boolean));
-    if(parts.length>1 && variants.size<=1) parts.push(combinedLayout(parts));
+    const combined=parts.length>1 && variants.size<=1 ? combinedLayout(parts) : null;
+    if(combined) parts.push(combined);
     let match=null;
-    for(const part of parts) {
+    const candidates=layout.exactFrame && combined ? [combined] : parts;
+    for(const part of candidates) {
         if(step) await step();
         const fit=alignBakedPositions(part.pos,pos,.06);
         if(!fit) continue;
@@ -15011,6 +15017,7 @@ async function zipBodyMesh({pos,idx,layout,name,rig},step) {
         const t=bodyIdx[i+1];bodyIdx[i+1]=bodyIdx[i+2];bodyIdx[i+2]=t;
     }
     const result={mode:"ZIP model",coords:part.uv,bodyPos:fit.out,bodyIdx};
+    if(part.lens) result.lens=part.lens;
     if(!rig) return result;
     const faces=idx||Uint32Array.from({length:pos.length/3},(_,i)=>i);
     const find=bakedSurface({pos,idx:faces,uv:new Float32Array(2*pos.length/3)});
@@ -15128,6 +15135,7 @@ function buildZipBody(g,result) {
     }
     out.setAttribute("position",floating(result.bodyPos,3));
     out.setAttribute("uv",floating(result.coords,2));
+    if(result.lens) out.setAttribute("aPhaseLens",floating(result.lens,1));
     out.setIndex(Array.from(result.bodyIdx));
     out.setDrawRange(0,result.bodyIdx.length);
     if(result.bones) for(const key of ["skinWeight","skinIndex"]) {
@@ -15177,6 +15185,47 @@ function restoreBakedMesh(mesh,rec) {
     if (rec.mapped && mesh.geometry===rec.mapped) mesh.geometry=rec.original;
     bakedMeshes.delete(mesh);
 }
+const CS2_GLASS_TRIS = {
+    awp_legacy: new Set([48]),
+    g3sg1_legacy: new Set([160]),
+    scar20_legacy: new Set([72]),
+    ssg08_legacy: new Set([144]),
+    aug_hd: new Set([82]),
+    aug_legacy: new Set([480, 30]),
+    sg553_hd: new Set([58]),
+    sg553_legacy: new Set([544]),
+    zeus_hd: new Set([154])
+};
+function patchZipBodyLens(mat) {
+    if (!mat || mat.__phaseLensPatched || mat.type === "ShaderMaterial" || mat.isShaderMaterial) return false;
+    const prevCompile = mat.onBeforeCompile;
+    const prevKey = mat.customProgramCacheKey;
+    mat.onBeforeCompile = function (shader, renderer) {
+        if (prevCompile) prevCompile.call(this, shader, renderer);
+        const vs = shader.vertexShader || "";
+        const fs = shader.fragmentShader || "";
+        if (!vs.includes("#include <common>") || !vs.includes("#include <begin_vertex>") || !fs.includes("#include <common>")) return;
+        if (vs.includes("aPhaseLens")) return;
+        const fragAnchor = fs.includes("#include <emissivemap_fragment>")
+            ? "#include <emissivemap_fragment>"
+            : (fs.includes("#include <lights_fragment_begin>") ? "#include <lights_fragment_begin>" : "");
+        if (!fragAnchor) return;
+        const hasPbr = fs.includes("#include <metalnessmap_fragment>");
+        shader.vertexShader = vs
+            .replace("#include <common>", "#include <common>\nattribute float aPhaseLens;\nvarying float vPhaseLens;")
+            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPhaseLens = aPhaseLens;");
+        const lensFrag = `\nif (vPhaseLens > 0.5) {\n  diffuseColor.rgb = vec3(0.015, 0.02, 0.028);${hasPbr ? "\n  roughnessFactor = 0.08;\n  metalnessFactor = 0.85;" : ""}\n}\n`;
+        shader.fragmentShader = fs
+            .replace("#include <common>", "#include <common>\nvarying float vPhaseLens;")
+            .replace(fragAnchor, `${lensFrag}${fragAnchor}`);
+    };
+    mat.customProgramCacheKey = function () {
+        return (typeof prevKey === "function" ? prevKey.call(this) : "") + "_phaseLens_v1";
+    };
+    mat.__phaseLensPatched = true;
+    mat.needsUpdate = true;
+    return true;
+}
 const cs2GunLayoutPending = new Map();
 const cs2GunLayoutFailAt = new Map();
 const cs2GunLayoutKey = (wid, wantLegacy) => `cs2layout:${String(wid || "").toLowerCase()}:${wantLegacy ? "legacy" : "hd"}`;
@@ -15201,6 +15250,13 @@ function loadCs2GunLayout(wid, wantLegacy) {
                 const layout = readBakedLayout(new Uint8Array(buf), fname);
                 layout.sourceHash = `cs2:${cleanWid}:${suffix}:${buf.byteLength}`;
                 layout.exactFrame = true;
+                const glassTris = CS2_GLASS_TRIS[`${cleanWid}_${suffix}`];
+                if (glassTris) {
+                    const allParts = [layout, ...(layout.others || [])];
+                    for (const part of allParts) {
+                        if (glassTris.has((part.idx?.length || 0) / 3)) part.isLens = true;
+                    }
+                }
                 bakedLayouts.set(key, layout);
                 cs2GunLayoutFailAt.delete(key);
                 if (!destroyed) {
@@ -15280,6 +15336,7 @@ function applyBakedTexture(skin,img,meshes,info,isKnife,opts=null) {
             if(customDirectPatchedMats.get(mat)?.applied!==tex)
                 customDirectPatchedMats.set(mat,{origMap:null,applied:tex});
             if(opts?.maskPostPatch) opts.maskPostPatch(mat,tex,bound.slot,meshes);
+            if(bound.slot?.hasLens) patchZipBodyLens(mat);
             continue;
         }
         for (const m of mats) {
@@ -15345,24 +15402,24 @@ function cs2GetSolidSurface(skin) {
 
 function cs2GetDopplerPalette(skin) {
     const key = `${skin?.id || ""} ${skin?.name || ""} ${skin?.manifestEntry?.name || ""}`.toLowerCase();
-    if (/black\s*pearl|blackpearl/.test(key)) return [[6, 6, 11], [28, 16, 40], [20, 38, 54], [74, 32, 88]];
-    if (/ruby/.test(key)) return [[36, 3, 8], [110, 8, 20], [200, 16, 36], [255, 42, 60]];
-    if (/sapphire/.test(key)) return [[6, 10, 40], [13, 30, 122], [22, 62, 224], [58, 118, 255]];
-    if (/emerald/.test(key)) return [[4, 28, 13], [9, 94, 40], [12, 184, 76], [60, 255, 130]];
+    if (/black\s*pearl|blackpearl/.test(key)) return [[18, 16, 28], [52, 34, 72], [38, 64, 92], [108, 54, 128]];
+    if (/ruby/.test(key)) return [[72, 8, 16], [156, 14, 30], [224, 24, 46], [255, 62, 76]];
+    if (/sapphire/.test(key)) return [[12, 22, 76], [24, 52, 168], [34, 88, 242], [78, 142, 255]];
+    if (/emerald/.test(key)) return [[10, 52, 24], [18, 128, 56], [22, 208, 92], [84, 255, 148]];
     if (/gamma\s*doppler/.test(key)) {
-        if (/phase\s*1/.test(key)) return [[8, 12, 18], [20, 38, 64], [13, 74, 52], [31, 214, 110]];
-        if (/phase\s*2/.test(key)) return [[6, 28, 18], [10, 77, 44], [18, 184, 90], [93, 255, 107]];
-        if (/phase\s*3/.test(key)) return [[8, 20, 32], [12, 70, 84], [24, 196, 216], [32, 216, 100]];
-        if (/phase\s*4/.test(key)) return [[11, 22, 28], [14, 74, 68], [34, 212, 200], [138, 240, 58]];
+        if (/phase\s*1/.test(key)) return [[16, 24, 36], [36, 62, 98], [24, 108, 76], [48, 226, 126]];
+        if (/phase\s*2/.test(key)) return [[12, 48, 30], [20, 112, 64], [28, 208, 108], [108, 255, 122]];
+        if (/phase\s*3/.test(key)) return [[16, 36, 56], [24, 102, 120], [38, 212, 228], [52, 228, 118]];
+        if (/phase\s*4/.test(key)) return [[20, 38, 48], [26, 108, 98], [48, 226, 212], [152, 246, 72]];
     }
     if (/doppler/.test(key)) {
-        if (/phase\s*1/.test(key)) return [[8, 7, 15], [26, 18, 56], [74, 26, 102], [216, 43, 120]];
-        if (/phase\s*2/.test(key)) return [[18, 7, 22], [105, 20, 74], [217, 45, 136], [255, 96, 168]];
-        if (/phase\s*3/.test(key)) return [[7, 10, 18], [19, 38, 82], [16, 73, 70], [42, 104, 216]];
-        if (/phase\s*4/.test(key)) return [[7, 9, 22], [18, 32, 102], [34, 80, 230], [70, 136, 255]];
+        if (/phase\s*1/.test(key)) return [[18, 16, 34], [48, 30, 92], [108, 40, 142], [232, 60, 138]];
+        if (/phase\s*2/.test(key)) return [[34, 14, 44], [136, 30, 98], [230, 58, 150], [255, 114, 182]];
+        if (/phase\s*3/.test(key)) return [[14, 20, 36], [34, 62, 122], [28, 108, 102], [62, 128, 232]];
+        if (/phase\s*4/.test(key)) return [[16, 20, 44], [34, 54, 144], [52, 104, 242], [96, 158, 255]];
     }
-    if (/marble\s*fade/.test(key)) return [[27, 27, 32], [20, 70, 216], [216, 30, 40], [240, 184, 24]];
-    if (/tiger\s*(?:orange|tooth)/.test(key)) return [[61, 30, 4], [143, 74, 8], [224, 150, 18], [255, 200, 46]];
+    if (/marble\s*fade/.test(key)) return [[42, 42, 48], [32, 92, 232], [228, 44, 52], [248, 198, 40]];
+    if (/tiger\s*(?:orange|tooth)/.test(key)) return [[120, 62, 8], [208, 122, 14], [244, 178, 28], [255, 222, 72]];
     return null;
 }
 
@@ -15498,7 +15555,7 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1) {
                     cr = c0[0]; cg = c0[1]; cb = c0[2];
                 }
                 const wisp = Math.max(r, g, b);
-                const sheen = 0.55 + 0.72 * Math.pow(wisp, 0.9);
+                const sheen = 0.82 + 0.36 * Math.pow(wisp, 0.9);
                 cr = Math.min(255, cr * sheen);
                 cg = Math.min(255, cg * sheen);
                 cb = Math.min(255, cb * sheen);
@@ -15707,11 +15764,16 @@ uniform vec3 uDirectFade2;`)
   float dShade = uDirectBodyMode > 0.5 ? 1.0 : clamp(mix(0.62, 1.08, smoothstep(0.05, 0.65, dLum)), 0.62, 1.08);
   vec3 dFinal = dSkinRgb * mix(1.0, dShade * mix(1.0, dAO, 0.22), 0.38);
   vec3 dBase = uDirectBodyMode > 0.5 ? vec3(0.045, 0.048, 0.052) : diffuseColor.rgb;
-  diffuseColor.rgb = mix(dBase, dFinal, dPm);
+  diffuseColor.rgb = mix(dBase, dFinal, dPm);${anchor === "#include <metalnessmap_fragment>" ? `
+  if (uDirectWeaponKind > 0.5 && uDirectWeaponKind < 1.5 && dPm > 0.01) {
+    // Keep painted knife blades bright under Clutcher's weak viewmodel envMap while leaving stock guard/handle untouched
+    metalnessFactor = mix(metalnessFactor, min(metalnessFactor, 0.35), dPm);
+    roughnessFactor = mix(roughnessFactor, clamp(roughnessFactor, 0.26, 0.45), dPm);
+  }` : ""}
 }
 #endif`);
     };
-    mat.customProgramCacheKey = function () { return "phaseDirectMask_v4"; };
+    mat.customProgramCacheKey = function () { return "phaseDirectMask_v5"; };
     mat.__directMaskPatched = true;
     mat.__directMaskSig = patchSig;
     mat.needsUpdate = true;
@@ -15819,8 +15881,8 @@ function applyDirectRawTexture(skin, img, meshes, info, isKnife, inferredWid = "
                 patchDirectMaskedMaterial(m, patchSig, { ...info, flipY: baseFlipY });
             }
             if (metallicStyle) {
-                const targetMetal = isDopplerLike ? 0.88 : (style === 7 ? 0.55 : 0.72);
-                const targetRough = isDopplerLike ? 0.16 : (style === 5 ? 0.18 : (style === 4 ? 0.22 : 0.30));
+                const targetMetal = isDopplerLike ? 0.38 : (style === 5 ? 0.36 : (style === 7 ? 0.32 : 0.34));
+                const targetRough = isDopplerLike ? 0.28 : (style === 5 ? 0.26 : (style === 4 ? 0.30 : 0.34));
                 let dirty = false;
                 if (typeof m.metalness === "number" && m.metalness !== targetMetal) { m.metalness = targetMetal; dirty = true; }
                 if (typeof m.roughness === "number" && m.roughness !== targetRough) { m.roughness = targetRough; dirty = true; }
@@ -16798,8 +16860,8 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
                     directShaderUniforms.uDirectFade2.value = toLin(fCols[2]);
                     if (mat.__directMaskSig !== sig) patchDirectMaskedMaterial(mat, sig, { ...baseTexInfo, flipY: false });
                     if (isDopplerLike || style === 4 || style === 5 || style === 7) {
-                        const targetMetal = isDopplerLike ? 0.88 : (style === 7 ? 0.55 : 0.72);
-                        const targetRough = isDopplerLike ? 0.16 : (style === 5 ? 0.18 : (style === 4 ? 0.22 : 0.30));
+                        const targetMetal = isDopplerLike ? 0.38 : (style === 5 ? 0.36 : (style === 7 ? 0.32 : 0.34));
+                        const targetRough = isDopplerLike ? 0.28 : (style === 5 ? 0.26 : (style === 4 ? 0.30 : 0.34));
                         if (typeof mat.metalness === "number") mat.metalness = targetMetal;
                         if (typeof mat.roughness === "number") mat.roughness = targetRough;
                     }
