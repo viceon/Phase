@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Phase (v4.8) · Movement recorder
 // @namespace    phase-movement
-// @version      4.8.43
+// @version      4.8.44
 // @description  Movement, aim, ESP, effects, skins and visuals
 // @match        https://www.clutcher.io/*
 // @match        https://clutcher.io/*
@@ -11,7 +11,7 @@
 
 (function () {
 "use strict";
-console.info("[PHASE v4.8.43] Starting");
+console.info("[PHASE v4.8.44] Starting");
 
 // Expose window.game on live clutcher.io (main.js gates window.game behind a localhost/LAN regex)
 const _origRegExpTest = RegExp.prototype.test;
@@ -4546,7 +4546,7 @@ menu.innerHTML = `
         <div class="logo">P</div>
         <div class="brand"><b>Phase</b></div>
     </div>
-    <span class="ver">4.8.43</span>
+    <span class="ver">4.8.44</span>
 </div>
 
 <div class="body">
@@ -18808,6 +18808,24 @@ async function fetchCs2Model(id, force = false) {
     return { ...resolved, buffer };
 }
 
+// The original bundled Kukri inspect2 starts with the grip inverted.
+// Match only this export so a corrected rig can supply its own rare inspect.
+async function phaseKukriRig(buf) {
+    if (buf.byteLength !== 1427092) return buf;
+    try {
+        const digest = await crypto.subtle.digest("SHA-256", buf);
+        const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+        if (hash !== "e0b209d8381e4722969f92aa390d8096cd7ee53ca0eefb371f290cf2ce4ee072") return buf;
+        const {gltf, srcBytes, tailStart, totalLen} = cs2UnpackGlb(buf);
+        if (!gltf.animations?.some(clip => clip.name === "inspect")) return buf;
+        gltf.animations = gltf.animations.filter(clip => clip.name !== "inspect2");
+        return cs2PackGlb(gltf, null, srcBytes.subarray(tailStart, totalLen));
+    } catch (error) {
+        console.warn("[Phase] Keeping original Kukri rig", error);
+        return buf;
+    }
+}
+
 async function fetchCs2VmRig(vmId, force = false) {
     if (!vmId || typeof vmId !== "string") return null;
     const key = vmId.toLowerCase();
@@ -18831,7 +18849,8 @@ async function fetchCs2VmRig(vmId, force = false) {
         try {
             const res = await cs2RawFetch(url, { mode: "cors", cache: force ? "reload" : "default" });
             if (!res || !res.ok) throw new Error("HTTP " + (res ? res.status : "ERR"));
-            const buf = await res.arrayBuffer();
+            const rawRig = await res.arrayBuffer();
+            const buf = key === "knife_kukri" ? await phaseKukriRig(rawRig) : rawRig;
             if (!isClutcherVmKnifeRig(buf)?.ok) throw new Error("Invalid vm rig GLB");
             cs2VmBufferCache.set(url, buf);
             cs2VmFailAt.delete(url);
@@ -28977,7 +28996,7 @@ try {
 requestAnimationFrame(loop);
 
 console.log(
-    "%c[PHASE v4.8.43] LOADED",
+    "%c[PHASE v4.8.44] LOADED",
     "color:#a78bfa;font-weight:bold;font-size:15px"
 );
 
