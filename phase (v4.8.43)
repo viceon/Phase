@@ -17412,22 +17412,6 @@ for (const kn of SUPPORTED_KNIVES) {
         isOur: false
     });
 }
-for (const gl of SUPPORTED_GLOVES) {
-    DATA_SKINS.set(gl + "_vanilla", {
-        id: gl + "_vanilla",
-        fullName: (GLOVE_LABELS[gl] || gl) + " | Vanilla",
-        slot: gl,
-        kind: "gloves",
-        kit: "",
-        rarity: "gold",
-        wmin: 0,
-        wmax: 0,
-        phase: "",
-        img: gl,
-        colors: ["#3a322d", "#6e5c4f", "#241f1c"],
-        isOur: false
-    });
-}
 for (const s of OFFICIAL_OUR_SKINS) {
     DATA_SKINS.set(s.id, {
         id: s.id,
@@ -18609,7 +18593,9 @@ function cs2SyncManifestEntries(manifest) {
                 ensureBundledVanilla(id, false);
             } else if (entry.category === "glove" || id.startsWith("glove_")) {
                 cs2BundleGloves.add(id);
-                ensureBundledVanilla(id, true);
+                const head = id.slice(6).toUpperCase();
+                if (!GLOVE_LABELS[id]) GLOVE_LABELS[id] = PRETTY_HEADS[head] || head;
+                if (!GLOVE_MODEL_MAP[id]) GLOVE_MODEL_MAP[id] = id.slice(6);
             }
         }
     }
