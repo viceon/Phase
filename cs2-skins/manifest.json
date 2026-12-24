@@ -1,43 +1,162 @@
 {
-  "version": 1,
+  "version": 2,
   "baseUrl": "https://raw.githubusercontent.com/viceon/Phase/main/cs2-skins/",
   "clutcherModelBase": "./models/kx7/",
   "models": {
-    "glove_bloodhound": {
-      "category": "glove",
+    "knife_bayonet": {
+      "category": "knife",
       "source": "bundle",
-      "path": "models/gloves/glove_bloodhound.glb",
-      "clutcherModel": "./models/kx7/glove_bloodhound.glb",
-      "meshes": [
-        "glove_bloodhound.worldmodel",
-        "glove_bloodhound.viewmodel"
-      ],
+      "path": "models/knives/weapon_knife_bayonet.glb",
+      "clutcherModel": "./models/kx7/weapon_knife_bayonet.glb",
       "textures": [
-        "models/gloves/bare_arm_133_color_psd_5b76e0cf.png",
-        "models/gloves/bare_arm_normal_tga_c9fefc2d.png",
-        "models/gloves/bare_arm_133_vmat_g_tambientocclusion_9782fd5c_orm_3158487680.png",
-        "models/gloves/glove_bloodhound_left_vmat_g_tcolor_75546e01.png",
-        "models/gloves/glove_bloodhound_right_vmat_g_tcolor_75546e01.png",
-        "models/gloves/glove_bloodhound_normal_tga_4c199b05.png",
-        "models/gloves/glove_bloodhound_left_vmat_g_tmetalness_f0ed70e0_orm_2173758186.png",
-        "models/gloves/glove_bloodhound_normal_tga_4c199b05_orm_2641076711.png"
-      ],
-      "notes": "glove_bloodhound_left_vmat_g_tcolor_75546e01.png and glove_bloodhound_right_vmat_g_tcolor_75546e01.png are 1x1 placeholder color textures exported by Source 2 Viewer."
+        "models/knives/knife_bayonet_color_psd_a1fa95b9.png",
+        "models/knives/knife_bayonet_ao_psd_8f94239f_orm_3704937428.png"
+      ]
+    },
+    "knife_bowie": {
+      "category": "knife",
+      "source": "bundle",
+      "path": "models/knives/weapon_knife_bowie.glb",
+      "clutcherModel": "./models/kx7/weapon_knife_bowie.glb",
+      "textures": [
+        "models/knives/knife_survival_bowie_color_psd_fa33bf5d.png",
+        "models/knives/knife_survival_bowie_ao_psd_d8f3f5d1_orm_2978223654.png"
+      ]
+    },
+    "knife_canis": {
+      "category": "knife",
+      "source": "bundle",
+      "path": "models/knives/weapon_knife_canis.glb",
+      "clutcherModel": "./models/kx7/weapon_knife_canis.glb",
+      "textures": [
+        "models/knives/knife_canis_color_psd_f661931d.png",
+        "models/knives/knife_canis_ao_psd_ca31fd08_orm_4143454258.png"
+      ]
     },
     "knife_cord": {
       "category": "knife",
       "source": "bundle",
       "path": "models/knives/weapon_knife_cord.glb",
       "clutcherModel": "./models/kx7/weapon_knife_cord.glb",
-      "meshes": [
-        "weapon_knife_cord.body_legacy"
-      ],
       "textures": [
         "models/knives/knife_cord_color_psd_7a7f7a34.png",
         "models/knives/knife_cord_normal_psd_9fb1ea77.png",
         "models/knives/knife_cord_ao_psd_bdd79594_orm_1019270013.png"
       ]
+    },
+    "knife_css": {
+      "category": "knife",
+      "source": "bundle",
+      "path": "models/knives/weapon_knife_css.glb",
+      "clutcherModel": "./models/kx7/weapon_knife_css.glb",
+      "textures": [
+        "models/knives/knife_css_color_psd_cdd67dae.png",
+        "models/knives/knife_css_normal_psd_9a8ff53e.png",
+        "models/knives/knife_css_ao_psd_4cecd446_orm_3785956904.png"
+      ]
+    },
+    "knife_falchion": {
+      "category": "knife",
+      "source": "bundle",
+      "path": "models/knives/weapon_knife_falchion.glb",
+      "clutcherModel": "./models/kx7/weapon_knife_falchion.glb",
+      "textures": [
+        "models/knives/knife_falchion_advanced_color_psd_5ef467d6.png",
+        "models/knives/knife_falchion_advanced_ao_psd_aec80317_orm_1776209857.png"
+      ]
+    },
+    "knife_kukri": {
+      "category": "knife",
+      "source": "bundle",
+      "path": "models/knives/weapon_knife_kukri.glb",
+      "clutcherModel": "./models/kx7/weapon_knife_kukri.glb",
+      "textures": [
+        "models/knives/knife_kukri_color_psd_76a12234.png",
+        "models/knives/knife_kukri_ao_psd_9fb1f6b0_orm_2206936453.png"
+      ]
+    },
+    "knife_navaja": {
+      "category": "knife",
+      "source": "bundle",
+      "path": "models/knives/weapon_knife_navaja.glb",
+      "clutcherModel": "./models/kx7/weapon_knife_navaja.glb",
+      "textures": [
+        "models/knives/knife_gypsy_jack_color_psd_f485284f.png",
+        "models/knives/knife_gypsy_jack_ao_psd_19d57047_orm_1860498452.png"
+      ]
+    },
+    "knife_nomad": {
+      "category": "knife",
+      "source": "bundle",
+      "path": "models/knives/weapon_knife_outdoor.glb",
+      "clutcherModel": "./models/kx7/weapon_knife_nomad.glb",
+      "textures": [
+        "models/knives/knife_outdoor_color_psd_2875a13e.png",
+        "models/knives/knife_outdoor_normal_psd_e6ff987b.png",
+        "models/knives/knife_outdoor_ao_psd_1257ab4c_orm_3643724046.png"
+      ]
+    },
+    "knife_push": {
+      "category": "knife",
+      "source": "bundle",
+      "path": "models/knives/weapon_knife_push.glb",
+      "clutcherModel": "./models/kx7/weapon_knife_push.glb",
+      "textures": [
+        "models/knives/knife_push_color_psd_6f45baff.png",
+        "models/knives/knife_push_ao_psd_5c37918c_orm_3840736307.png"
+      ]
+    },
+    "knife_skeleton": {
+      "category": "knife",
+      "source": "bundle",
+      "path": "models/knives/weapon_knife_skeleton.glb",
+      "clutcherModel": "./models/kx7/weapon_knife_skeleton.glb",
+      "textures": [
+        "models/knives/knife_skeleton_color_psd_b6b3dcd3.png",
+        "models/knives/knife_skeleton_ao_psd_16e197dd_orm_1815934789.png"
+      ]
+    },
+    "knife_stiletto": {
+      "category": "knife",
+      "source": "bundle",
+      "path": "models/knives/weapon_knife_stiletto.glb",
+      "clutcherModel": "./models/kx7/weapon_knife_stiletto.glb",
+      "textures": [
+        "models/knives/knife_stiletto_color_psd_7814d7a.png",
+        "models/knives/knife_stiletto_ao_psd_6b38e058_orm_3447406178.png"
+      ]
+    },
+    "knife_talon": {
+      "category": "knife",
+      "source": "bundle",
+      "path": "models/knives/weapon_knife_talon.glb",
+      "clutcherModel": "./models/kx7/weapon_knife_talon.glb",
+      "textures": [
+        "models/knives/knife_widowmaker_color_psd_6870975e.png",
+        "models/knives/knife_widowmaker_ao_psd_b3d2a22a_orm_2841061752.png"
+      ]
+    },
+    "knife_ursus": {
+      "category": "knife",
+      "source": "bundle",
+      "path": "models/knives/weapon_knife_ursus.glb",
+      "clutcherModel": "./models/kx7/weapon_knife_ursus.glb",
+      "textures": [
+        "models/knives/knife_ursus_color_psd_308a2c50.png",
+        "models/knives/knife_ursus_normal_psd_41a9c5c4.png",
+        "models/knives/knife_ursus_ao_psd_c822f961_orm_4277521842.png"
+      ]
     }
+  },
+  "gloveFolders": {
+    "glove_bloodhound": "models/gloves/bloodhound/glove_bloodhound.glb",
+    "glove_brokenfang": "models/gloves/brokenfang/glove_brokenfang.glb",
+    "glove_driver": "models/gloves/slick/glove_slick.glb",
+    "glove_handwraps": "models/gloves/handwrap/glove_handwrap.glb",
+    "glove_hydra": "models/gloves/hydra/glove_hydra.glb",
+    "glove_moto": "models/gloves/motorcycle/glove_motorcycle.glb",
+    "glove_specialist": "models/gloves/specialist/glove_specialist.glb",
+    "glove_sport": "models/gloves/sporty/glove_sporty.glb"
   },
   "skins": {
     "ak47_jinn_consequence": {
