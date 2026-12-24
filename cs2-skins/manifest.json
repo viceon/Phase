@@ -1,218 +1,1749 @@
 {
-  "version": 3,
-  "baseUrl": "https://raw.githubusercontent.com/viceon/Phase/main/cs2-skins/",
-  "clutcherModelBase": "./models/kx7/",
-  "models": {
-    "knife_bayonet": {
-      "category": "knife",
-      "source": "bundle",
-      "path": "models/knives/weapon_knife_bayonet.glb",
-      "clutcherModel": "./models/kx7/weapon_knife_bayonet.glb",
-      "textures": [
-        "models/knives/knife_bayonet_color_psd_a1fa95b9.png",
-        "models/knives/knife_bayonet_ao_psd_8f94239f_orm_3704937428.png"
-      ]
-    },
-    "knife_bowie": {
-      "category": "knife",
-      "source": "bundle",
-      "path": "models/knives/weapon_knife_bowie.glb",
-      "clutcherModel": "./models/kx7/weapon_knife_bowie.glb",
-      "textures": [
-        "models/knives/knife_survival_bowie_color_psd_fa33bf5d.png",
-        "models/knives/knife_survival_bowie_ao_psd_d8f3f5d1_orm_2978223654.png"
-      ]
-    },
-    "knife_canis": {
-      "category": "knife",
-      "source": "bundle",
-      "path": "models/knives/weapon_knife_canis.glb",
-      "clutcherModel": "./models/kx7/weapon_knife_canis.glb",
-      "textures": [
-        "models/knives/knife_canis_color_psd_f661931d.png",
-        "models/knives/knife_canis_ao_psd_ca31fd08_orm_4143454258.png"
-      ]
-    },
-    "knife_cord": {
-      "category": "knife",
-      "source": "bundle",
-      "path": "models/knives/weapon_knife_cord.glb",
-      "clutcherModel": "./models/kx7/weapon_knife_cord.glb",
-      "textures": [
-        "models/knives/knife_cord_color_psd_7a7f7a34.png",
-        "models/knives/knife_cord_normal_psd_9fb1ea77.png",
-        "models/knives/knife_cord_ao_psd_bdd79594_orm_1019270013.png"
-      ]
-    },
-    "knife_css": {
-      "category": "knife",
-      "source": "bundle",
-      "path": "models/knives/weapon_knife_css.glb",
-      "clutcherModel": "./models/kx7/weapon_knife_css.glb",
-      "textures": [
-        "models/knives/knife_css_color_psd_cdd67dae.png",
-        "models/knives/knife_css_normal_psd_9a8ff53e.png",
-        "models/knives/knife_css_ao_psd_4cecd446_orm_3785956904.png"
-      ]
-    },
-    "knife_falchion": {
-      "category": "knife",
-      "source": "bundle",
-      "path": "models/knives/weapon_knife_falchion.glb",
-      "clutcherModel": "./models/kx7/weapon_knife_falchion.glb",
-      "textures": [
-        "models/knives/knife_falchion_advanced_color_psd_5ef467d6.png",
-        "models/knives/knife_falchion_advanced_ao_psd_aec80317_orm_1776209857.png"
-      ]
-    },
-    "knife_kukri": {
-      "category": "knife",
-      "source": "bundle",
-      "path": "models/knives/weapon_knife_kukri.glb",
-      "clutcherModel": "./models/kx7/weapon_knife_kukri.glb",
-      "textures": [
-        "models/knives/knife_kukri_color_psd_76a12234.png",
-        "models/knives/knife_kukri_ao_psd_9fb1f6b0_orm_2206936453.png"
-      ]
-    },
-    "knife_navaja": {
-      "category": "knife",
-      "source": "bundle",
-      "path": "models/knives/weapon_knife_navaja.glb",
-      "clutcherModel": "./models/kx7/weapon_knife_navaja.glb",
-      "textures": [
-        "models/knives/knife_gypsy_jack_color_psd_f485284f.png",
-        "models/knives/knife_gypsy_jack_ao_psd_19d57047_orm_1860498452.png"
-      ]
-    },
-    "knife_nomad": {
-      "category": "knife",
-      "source": "bundle",
-      "path": "models/knives/weapon_knife_outdoor.glb",
-      "clutcherModel": "./models/kx7/weapon_knife_nomad.glb",
-      "textures": [
-        "models/knives/knife_outdoor_color_psd_2875a13e.png",
-        "models/knives/knife_outdoor_normal_psd_e6ff987b.png",
-        "models/knives/knife_outdoor_ao_psd_1257ab4c_orm_3643724046.png"
-      ]
-    },
-    "knife_push": {
-      "category": "knife",
-      "source": "bundle",
-      "path": "models/knives/weapon_knife_push.glb",
-      "clutcherModel": "./models/kx7/weapon_knife_push.glb",
-      "textures": [
-        "models/knives/knife_push_color_psd_6f45baff.png",
-        "models/knives/knife_push_ao_psd_5c37918c_orm_3840736307.png"
-      ]
-    },
-    "knife_skeleton": {
-      "category": "knife",
-      "source": "bundle",
-      "path": "models/knives/weapon_knife_skeleton.glb",
-      "clutcherModel": "./models/kx7/weapon_knife_skeleton.glb",
-      "textures": [
-        "models/knives/knife_skeleton_color_psd_b6b3dcd3.png",
-        "models/knives/knife_skeleton_ao_psd_16e197dd_orm_1815934789.png"
-      ]
-    },
-    "knife_stiletto": {
-      "category": "knife",
-      "source": "bundle",
-      "path": "models/knives/weapon_knife_stiletto.glb",
-      "clutcherModel": "./models/kx7/weapon_knife_stiletto.glb",
-      "textures": [
-        "models/knives/knife_stiletto_color_psd_7814d7a.png",
-        "models/knives/knife_stiletto_ao_psd_6b38e058_orm_3447406178.png"
-      ]
-    },
-    "knife_talon": {
-      "category": "knife",
-      "source": "bundle",
-      "path": "models/knives/weapon_knife_talon.glb",
-      "clutcherModel": "./models/kx7/weapon_knife_talon.glb",
-      "textures": [
-        "models/knives/knife_widowmaker_color_psd_6870975e.png",
-        "models/knives/knife_widowmaker_ao_psd_b3d2a22a_orm_2841061752.png"
-      ]
-    },
-    "knife_ursus": {
-      "category": "knife",
-      "source": "bundle",
-      "path": "models/knives/weapon_knife_ursus.glb",
-      "clutcherModel": "./models/kx7/weapon_knife_ursus.glb",
-      "textures": [
-        "models/knives/knife_ursus_color_psd_308a2c50.png",
-        "models/knives/knife_ursus_normal_psd_41a9c5c4.png",
-        "models/knives/knife_ursus_ao_psd_c822f961_orm_4277521842.png"
-      ]
-    },
-    "glove_bloodhound": {
-      "category": "glove",
-      "source": "bundle",
-      "path": "models/gloves/bloodhound/glove_bloodhound.glb",
-      "clutcherModel": "./models/kx7/glove_bloodhound.glb",
-      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
-    },
-    "glove_brokenfang": {
-      "category": "glove",
-      "source": "bundle",
-      "path": "models/gloves/brokenfang/glove_brokenfang.glb",
-      "clutcherModel": "./models/kx7/glove_brokenfang.glb",
-      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
-    },
-    "glove_driver": {
-      "category": "glove",
-      "source": "bundle",
-      "path": "models/gloves/slick/glove_slick.glb",
-      "clutcherModel": "./models/kx7/glove_slick.glb",
-      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
-    },
-    "glove_handwraps": {
-      "category": "glove",
-      "source": "bundle",
-      "path": "models/gloves/handwrap/glove_handwrap.glb",
-      "clutcherModel": "./models/kx7/glove_handwrap.glb",
-      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
-    },
-    "glove_hydra": {
-      "category": "glove",
-      "source": "bundle",
-      "path": "models/gloves/hydra/glove_hydra.glb",
-      "clutcherModel": "./models/kx7/glove_hydra.glb",
-      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
-    },
-    "glove_moto": {
-      "category": "glove",
-      "source": "bundle",
-      "path": "models/gloves/motorcycle/glove_motorcycle.glb",
-      "clutcherModel": "./models/kx7/glove_motorcycle.glb",
-      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
-    },
-    "glove_specialist": {
-      "category": "glove",
-      "source": "bundle",
-      "path": "models/gloves/specialist/glove_specialist.glb",
-      "clutcherModel": "./models/kx7/glove_specialist.glb",
-      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
-    },
-    "glove_sport": {
-      "category": "glove",
-      "source": "bundle",
-      "path": "models/gloves/sporty/glove_sporty.glb",
-      "clutcherModel": "./models/kx7/glove_sporty.glb",
-      "notes": "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
-    }
-  },
-  "skins": {
-    "ak47_jinn_consequence": {
-      "name": "AK-47 | Jinn Consequence",
-      "weapon": "ak47",
-      "category": "gun",
-      "modelSource": "clutcher",
-      "clutcherModel": "./models/kx7/weapon_rif_ak47.glb",
-      "albedo": "textures/ak47_jinn_consequence_albedo_texture_psd_8d2aa749.png",
-      "notes": "2048x2048 PNG (~9.6 MB); uses Clutcher's existing ./models/kx7/weapon_rif_ak47.glb."
-    }
-  }
+    "version":  4,
+    "baseUrl":  "https://raw.githubusercontent.com/viceon/Phase/main/cs2-skins/",
+    "clutcherModelBase":  "./models/kx7/",
+    "models":  {
+                   "knife_bayonet":  {
+                                         "category":  "knife",
+                                         "source":  "bundle",
+                                         "path":  "models/knives/weapon_knife_bayonet.glb",
+                                         "clutcherModel":  "./models/kx7/weapon_knife_bayonet.glb",
+                                         "textures":  [
+                                                          "models/knives/knife_bayonet_color_psd_a1fa95b9.png",
+                                                          "models/knives/knife_bayonet_ao_psd_8f94239f_orm_3704937428.png"
+                                                      ]
+                                     },
+                   "knife_bowie":  {
+                                       "category":  "knife",
+                                       "source":  "bundle",
+                                       "path":  "models/knives/weapon_knife_bowie.glb",
+                                       "clutcherModel":  "./models/kx7/weapon_knife_bowie.glb",
+                                       "textures":  [
+                                                        "models/knives/knife_survival_bowie_color_psd_fa33bf5d.png",
+                                                        "models/knives/knife_survival_bowie_ao_psd_d8f3f5d1_orm_2978223654.png"
+                                                    ]
+                                   },
+                   "knife_canis":  {
+                                       "category":  "knife",
+                                       "source":  "bundle",
+                                       "path":  "models/knives/weapon_knife_canis.glb",
+                                       "clutcherModel":  "./models/kx7/weapon_knife_canis.glb",
+                                       "textures":  [
+                                                        "models/knives/knife_canis_color_psd_f661931d.png",
+                                                        "models/knives/knife_canis_ao_psd_ca31fd08_orm_4143454258.png"
+                                                    ]
+                                   },
+                   "knife_cord":  {
+                                      "category":  "knife",
+                                      "source":  "bundle",
+                                      "path":  "models/knives/weapon_knife_cord.glb",
+                                      "clutcherModel":  "./models/kx7/weapon_knife_cord.glb",
+                                      "textures":  [
+                                                       "models/knives/knife_cord_color_psd_7a7f7a34.png",
+                                                       "models/knives/knife_cord_normal_psd_9fb1ea77.png",
+                                                       "models/knives/knife_cord_ao_psd_bdd79594_orm_1019270013.png"
+                                                   ]
+                                  },
+                   "knife_css":  {
+                                     "category":  "knife",
+                                     "source":  "bundle",
+                                     "path":  "models/knives/weapon_knife_css.glb",
+                                     "clutcherModel":  "./models/kx7/weapon_knife_css.glb",
+                                     "textures":  [
+                                                      "models/knives/knife_css_color_psd_cdd67dae.png",
+                                                      "models/knives/knife_css_normal_psd_9a8ff53e.png",
+                                                      "models/knives/knife_css_ao_psd_4cecd446_orm_3785956904.png"
+                                                  ]
+                                 },
+                   "knife_falchion":  {
+                                          "category":  "knife",
+                                          "source":  "bundle",
+                                          "path":  "models/knives/weapon_knife_falchion.glb",
+                                          "clutcherModel":  "./models/kx7/weapon_knife_falchion.glb",
+                                          "textures":  [
+                                                           "models/knives/knife_falchion_advanced_color_psd_5ef467d6.png",
+                                                           "models/knives/knife_falchion_advanced_ao_psd_aec80317_orm_1776209857.png"
+                                                       ]
+                                      },
+                   "knife_kukri":  {
+                                       "category":  "knife",
+                                       "source":  "bundle",
+                                       "path":  "models/knives/weapon_knife_kukri.glb",
+                                       "clutcherModel":  "./models/kx7/weapon_knife_kukri.glb",
+                                       "textures":  [
+                                                        "models/knives/knife_kukri_color_psd_76a12234.png",
+                                                        "models/knives/knife_kukri_ao_psd_9fb1f6b0_orm_2206936453.png"
+                                                    ]
+                                   },
+                   "knife_navaja":  {
+                                        "category":  "knife",
+                                        "source":  "bundle",
+                                        "path":  "models/knives/weapon_knife_navaja.glb",
+                                        "clutcherModel":  "./models/kx7/weapon_knife_navaja.glb",
+                                        "textures":  [
+                                                         "models/knives/knife_gypsy_jack_color_psd_f485284f.png",
+                                                         "models/knives/knife_gypsy_jack_ao_psd_19d57047_orm_1860498452.png"
+                                                     ]
+                                    },
+                   "knife_nomad":  {
+                                       "category":  "knife",
+                                       "source":  "bundle",
+                                       "path":  "models/knives/weapon_knife_outdoor.glb",
+                                       "clutcherModel":  "./models/kx7/weapon_knife_nomad.glb",
+                                       "textures":  [
+                                                        "models/knives/knife_outdoor_color_psd_2875a13e.png",
+                                                        "models/knives/knife_outdoor_normal_psd_e6ff987b.png",
+                                                        "models/knives/knife_outdoor_ao_psd_1257ab4c_orm_3643724046.png"
+                                                    ]
+                                   },
+                   "knife_push":  {
+                                      "category":  "knife",
+                                      "source":  "bundle",
+                                      "path":  "models/knives/weapon_knife_push.glb",
+                                      "clutcherModel":  "./models/kx7/weapon_knife_push.glb",
+                                      "textures":  [
+                                                       "models/knives/knife_push_color_psd_6f45baff.png",
+                                                       "models/knives/knife_push_ao_psd_5c37918c_orm_3840736307.png"
+                                                   ]
+                                  },
+                   "knife_skeleton":  {
+                                          "category":  "knife",
+                                          "source":  "bundle",
+                                          "path":  "models/knives/weapon_knife_skeleton.glb",
+                                          "clutcherModel":  "./models/kx7/weapon_knife_skeleton.glb",
+                                          "textures":  [
+                                                           "models/knives/knife_skeleton_color_psd_b6b3dcd3.png",
+                                                           "models/knives/knife_skeleton_ao_psd_16e197dd_orm_1815934789.png"
+                                                       ]
+                                      },
+                   "knife_stiletto":  {
+                                          "category":  "knife",
+                                          "source":  "bundle",
+                                          "path":  "models/knives/weapon_knife_stiletto.glb",
+                                          "clutcherModel":  "./models/kx7/weapon_knife_stiletto.glb",
+                                          "textures":  [
+                                                           "models/knives/knife_stiletto_color_psd_7814d7a.png",
+                                                           "models/knives/knife_stiletto_ao_psd_6b38e058_orm_3447406178.png"
+                                                       ]
+                                      },
+                   "knife_talon":  {
+                                       "category":  "knife",
+                                       "source":  "bundle",
+                                       "path":  "models/knives/weapon_knife_talon.glb",
+                                       "clutcherModel":  "./models/kx7/weapon_knife_talon.glb",
+                                       "textures":  [
+                                                        "models/knives/knife_widowmaker_color_psd_6870975e.png",
+                                                        "models/knives/knife_widowmaker_ao_psd_b3d2a22a_orm_2841061752.png"
+                                                    ]
+                                   },
+                   "knife_ursus":  {
+                                       "category":  "knife",
+                                       "source":  "bundle",
+                                       "path":  "models/knives/weapon_knife_ursus.glb",
+                                       "clutcherModel":  "./models/kx7/weapon_knife_ursus.glb",
+                                       "textures":  [
+                                                        "models/knives/knife_ursus_color_psd_308a2c50.png",
+                                                        "models/knives/knife_ursus_normal_psd_41a9c5c4.png",
+                                                        "models/knives/knife_ursus_ao_psd_c822f961_orm_4277521842.png"
+                                                    ]
+                                   },
+                   "glove_bloodhound":  {
+                                            "category":  "glove",
+                                            "source":  "bundle",
+                                            "path":  "models/gloves/bloodhound/glove_bloodhound.glb",
+                                            "clutcherModel":  "./models/kx7/glove_bloodhound.glb",
+                                            "notes":  "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
+                                        },
+                   "glove_brokenfang":  {
+                                            "category":  "glove",
+                                            "source":  "bundle",
+                                            "path":  "models/gloves/brokenfang/glove_brokenfang.glb",
+                                            "clutcherModel":  "./models/kx7/glove_brokenfang.glb",
+                                            "notes":  "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
+                                        },
+                   "glove_driver":  {
+                                        "category":  "glove",
+                                        "source":  "bundle",
+                                        "path":  "models/gloves/slick/glove_slick.glb",
+                                        "clutcherModel":  "./models/kx7/glove_slick.glb",
+                                        "notes":  "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
+                                    },
+                   "glove_handwraps":  {
+                                           "category":  "glove",
+                                           "source":  "bundle",
+                                           "path":  "models/gloves/handwrap/glove_handwrap.glb",
+                                           "clutcherModel":  "./models/kx7/glove_handwrap.glb",
+                                           "notes":  "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
+                                       },
+                   "glove_hydra":  {
+                                       "category":  "glove",
+                                       "source":  "bundle",
+                                       "path":  "models/gloves/hydra/glove_hydra.glb",
+                                       "clutcherModel":  "./models/kx7/glove_hydra.glb",
+                                       "notes":  "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
+                                   },
+                   "glove_moto":  {
+                                      "category":  "glove",
+                                      "source":  "bundle",
+                                      "path":  "models/gloves/motorcycle/glove_motorcycle.glb",
+                                      "clutcherModel":  "./models/kx7/glove_motorcycle.glb",
+                                      "notes":  "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
+                                  },
+                   "glove_specialist":  {
+                                            "category":  "glove",
+                                            "source":  "bundle",
+                                            "path":  "models/gloves/specialist/glove_specialist.glb",
+                                            "clutcherModel":  "./models/kx7/glove_specialist.glb",
+                                            "notes":  "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
+                                        },
+                   "glove_sport":  {
+                                       "category":  "glove",
+                                       "source":  "bundle",
+                                       "path":  "models/gloves/sporty/glove_sporty.glb",
+                                       "clutcherModel":  "./models/kx7/glove_sporty.glb",
+                                       "notes":  "Companion bare_arm_* and *_orm_* PNGs are not yet in this folder on GitHub; tcolor PNGs are 1x1 placeholders."
+                                   }
+               },
+    "skins":  {
+                  "ak47_jinn_consequence":  {
+                                                "name":  "AK-47 | Jinn Consequence",
+                                                "weapon":  "ak47",
+                                                "category":  "gun",
+                                                "modelSource":  "clutcher",
+                                                "clutcherModel":  "./models/kx7/weapon_rif_ak47.glb",
+                                                "albedo":  "textures/ak47_jinn_consequence_albedo_texture_psd_8d2aa749.png",
+                                                "notes":  "2048x2048 PNG (~9.6 MB); uses Clutcher\u0027s existing ./models/kx7/weapon_rif_ak47.glb."
+                                            },
+                  "ak47_porcelain":  {
+                                         "name":  "AK-47 | Porcelain",
+                                         "weapon":  "ak47",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_rif_ak47.glb",
+                                         "albedo":  "textures/weapons/ak47/ak47_porcelain.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "awp_tempered":  {
+                                       "name":  "AWP | Tempered",
+                                       "weapon":  "awp",
+                                       "category":  "gun",
+                                       "modelSource":  "clutcher",
+                                       "clutcherModel":  "./models/kx7/weapon_snip_awp.glb",
+                                       "albedo":  "textures/weapons/awp/awp_tempered.png",
+                                       "blendMode":  "raw",
+                                       "zipMapping":  "native"
+                                   },
+                  "dualies_lethal_grin":  {
+                                              "name":  "Dual Berettas | Lethal Grin",
+                                              "weapon":  "dualies",
+                                              "category":  "gun",
+                                              "modelSource":  "clutcher",
+                                              "clutcherModel":  "./models/kx7/weapon_pist_elite.glb",
+                                              "albedo":  "textures/weapons/dualies/dualies_lethal_grin.png",
+                                              "blendMode":  "raw",
+                                              "zipMapping":  "native"
+                                          },
+                  "fiveseven_hybrid":  {
+                                           "name":  "Five-SeveN | Hybrid",
+                                           "weapon":  "fiveseven",
+                                           "category":  "gun",
+                                           "modelSource":  "clutcher",
+                                           "clutcherModel":  "./models/kx7/weapon_pist_fiveseven.glb",
+                                           "albedo":  "textures/weapons/fiveseven/fiveseven_hybrid.png",
+                                           "blendMode":  "raw",
+                                           "zipMapping":  "native"
+                                       },
+                  "glock_brick_mondrian":  {
+                                               "name":  "Glock-18 | Brick Mondrian",
+                                               "weapon":  "glock",
+                                               "category":  "gun",
+                                               "modelSource":  "clutcher",
+                                               "clutcherModel":  "./models/kx7/weapon_pist_glock18.glb",
+                                               "albedo":  "textures/weapons/glock/glock_brick_mondrian.png",
+                                               "blendMode":  "raw",
+                                               "zipMapping":  "native"
+                                           },
+                  "m4a1s_black_lotus":  {
+                                            "name":  "M4A1-S | Black Lotus",
+                                            "weapon":  "m4a1s",
+                                            "category":  "gun",
+                                            "modelSource":  "clutcher",
+                                            "clutcherModel":  "./models/kx7/weapon_rif_m4a1_silencer.glb",
+                                            "albedo":  "textures/weapons/m4a1s/m4a1s_black_lotus.png",
+                                            "blendMode":  "raw",
+                                            "zipMapping":  "native"
+                                        },
+                  "m4a4_snakebite":  {
+                                         "name":  "M4A4 | Snakebite",
+                                         "weapon":  "m4a4",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_rif_m4a4.glb",
+                                         "albedo":  "textures/weapons/m4a4/m4a4_snakebite.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "mac10_illusion":  {
+                                         "name":  "MAC-10 | Illusion",
+                                         "weapon":  "mac10",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_smg_mac10.glb",
+                                         "albedo":  "textures/weapons/mac10/mac10_illusion.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "mp7_just_smile":  {
+                                         "name":  "MP7 | Just Smile",
+                                         "weapon":  "mp7",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_smg_mp7.glb",
+                                         "albedo":  "textures/weapons/mp7/mp7_just_smile.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "nova_drakkar":  {
+                                       "name":  "Nova | Drakkar",
+                                       "weapon":  "nova",
+                                       "category":  "gun",
+                                       "modelSource":  "clutcher",
+                                       "clutcherModel":  "./models/kx7/weapon_shot_nova.glb",
+                                       "albedo":  "textures/weapons/nova/nova_drakkar.png",
+                                       "blendMode":  "raw",
+                                       "zipMapping":  "native"
+                                   },
+                  "sawedoff_gamer":  {
+                                         "name":  "Sawed-Off | Gamer",
+                                         "weapon":  "sawedoff",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_shot_sawedoff.glb",
+                                         "albedo":  "textures/weapons/sawedoff/sawedoff_gamer.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "ssg08_dezastre":  {
+                                         "name":  "SSG 08 | Dezastre",
+                                         "weapon":  "ssg08",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_snip_ssg08.glb",
+                                         "albedo":  "textures/weapons/ssg08/ssg08_dezastre.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "tec9_junkyard_engineering":  {
+                                                    "name":  "Tec-9 | Junkyard Engineering",
+                                                    "weapon":  "tec9",
+                                                    "category":  "gun",
+                                                    "modelSource":  "clutcher",
+                                                    "clutcherModel":  "./models/kx7/weapon_pist_tec9.glb",
+                                                    "albedo":  "textures/weapons/tec9/tec9_junkyard_engineering.png",
+                                                    "blendMode":  "raw",
+                                                    "zipMapping":  "native"
+                                                },
+                  "ump45_assembled_engine":  {
+                                                 "name":  "UMP-45 | Assembled Engine",
+                                                 "weapon":  "ump45",
+                                                 "category":  "gun",
+                                                 "modelSource":  "clutcher",
+                                                 "clutcherModel":  "./models/kx7/weapon_smg_ump45.glb",
+                                                 "albedo":  "textures/weapons/ump45/ump45_assembled_engine.png",
+                                                 "blendMode":  "raw",
+                                                 "zipMapping":  "native"
+                                             },
+                  "usps_doggy":  {
+                                     "name":  "USP-S | Doggy",
+                                     "weapon":  "usps",
+                                     "category":  "gun",
+                                     "modelSource":  "clutcher",
+                                     "clutcherModel":  "./models/kx7/weapon_pist_usp_silencer.glb",
+                                     "albedo":  "textures/weapons/usps/usps_doggy.png",
+                                     "blendMode":  "raw",
+                                     "zipMapping":  "native"
+                                 },
+                  "xm1014_irezumi":  {
+                                         "name":  "XM1014 | Irezumi",
+                                         "weapon":  "xm1014",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_shot_xm1014.glb",
+                                         "albedo":  "textures/weapons/xm1014/xm1014_irezumi.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "zeus_thunder_god":  {
+                                           "name":  "Zeus x27 | Thunder God",
+                                           "weapon":  "zeus",
+                                           "category":  "gun",
+                                           "modelSource":  "clutcher",
+                                           "clutcherModel":  "./models/kx7/weapon_pist_taser.glb",
+                                           "albedo":  "textures/weapons/zeus/zeus_thunder_god.png",
+                                           "blendMode":  "raw",
+                                           "zipMapping":  "native"
+                                       },
+                  "ak47_t_bus":  {
+                                     "name":  "AK-47 | T Bus",
+                                     "weapon":  "ak47",
+                                     "category":  "gun",
+                                     "modelSource":  "clutcher",
+                                     "clutcherModel":  "./models/kx7/weapon_rif_ak47.glb",
+                                     "albedo":  "textures/weapons/ak47/ak47_t_bus.png",
+                                     "blendMode":  "raw",
+                                     "zipMapping":  "native"
+                                 },
+                  "aug_puffer":  {
+                                     "name":  "AUG | Puffer",
+                                     "weapon":  "aug",
+                                     "category":  "gun",
+                                     "modelSource":  "clutcher",
+                                     "clutcherModel":  "./models/kx7/weapon_rif_aug.glb",
+                                     "albedo":  "textures/weapons/aug/aug_puffer.png",
+                                     "blendMode":  "raw",
+                                     "zipMapping":  "native"
+                                 },
+                  "deagle_calligraff":  {
+                                            "name":  "Desert Eagle | Calligraff",
+                                            "weapon":  "deagle",
+                                            "category":  "gun",
+                                            "modelSource":  "clutcher",
+                                            "clutcherModel":  "./models/kx7/weapon_pist_deagle.glb",
+                                            "albedo":  "textures/weapons/deagle/deagle_calligraff.png",
+                                            "blendMode":  "raw",
+                                            "zipMapping":  "native"
+                                        },
+                  "dualies_hydro_strike":  {
+                                               "name":  "Dual Berettas | Hydro Strike",
+                                               "weapon":  "dualies",
+                                               "category":  "gun",
+                                               "modelSource":  "clutcher",
+                                               "clutcherModel":  "./models/kx7/weapon_pist_elite.glb",
+                                               "albedo":  "textures/weapons/dualies/dualies_hydro_strike.png",
+                                               "blendMode":  "raw",
+                                               "zipMapping":  "native"
+                                           },
+                  "glock_chomper":  {
+                                        "name":  "Glock-18 | Chomper",
+                                        "weapon":  "glock",
+                                        "category":  "gun",
+                                        "modelSource":  "clutcher",
+                                        "clutcherModel":  "./models/kx7/weapon_pist_glock18.glb",
+                                        "albedo":  "textures/weapons/glock/glock_chomper.png",
+                                        "blendMode":  "raw",
+                                        "zipMapping":  "native"
+                                    },
+                  "m249_hypnosis":  {
+                                        "name":  "M249 | Hypnosis",
+                                        "weapon":  "m249",
+                                        "category":  "gun",
+                                        "modelSource":  "clutcher",
+                                        "clutcherModel":  "./models/kx7/weapon_mach_m249.glb",
+                                        "albedo":  "textures/weapons/m249/m249_hypnosis.png",
+                                        "blendMode":  "raw",
+                                        "zipMapping":  "native"
+                                    },
+                  "m4a1s_vaporwave":  {
+                                          "name":  "M4A1-S | Vaporwave",
+                                          "weapon":  "m4a1s",
+                                          "category":  "gun",
+                                          "modelSource":  "clutcher",
+                                          "clutcherModel":  "./models/kx7/weapon_rif_m4a1_silencer.glb",
+                                          "albedo":  "textures/weapons/m4a1s/m4a1s_vaporwave.png",
+                                          "blendMode":  "raw",
+                                          "zipMapping":  "native"
+                                      },
+                  "m4a4_fusion":  {
+                                      "name":  "M4A4 | Fusion",
+                                      "weapon":  "m4a4",
+                                      "category":  "gun",
+                                      "modelSource":  "clutcher",
+                                      "clutcherModel":  "./models/kx7/weapon_rif_m4a4.glb",
+                                      "albedo":  "textures/weapons/m4a4/m4a4_fusion.png",
+                                      "blendMode":  "raw",
+                                      "zipMapping":  "native"
+                                  },
+                  "mac10_ozaki":  {
+                                      "name":  "MAC-10 | Ozaki",
+                                      "weapon":  "mac10",
+                                      "category":  "gun",
+                                      "modelSource":  "clutcher",
+                                      "clutcherModel":  "./models/kx7/weapon_smg_mac10.glb",
+                                      "albedo":  "textures/weapons/mac10/mac10_ozaki.png",
+                                      "blendMode":  "raw",
+                                      "zipMapping":  "native"
+                                  },
+                  "mp5sd_statics_blue":  {
+                                             "name":  "MP5-SD | Statics Blue",
+                                             "weapon":  "mp5sd",
+                                             "category":  "gun",
+                                             "modelSource":  "clutcher",
+                                             "clutcherModel":  "./models/kx7/weapon_smg_mp5sd.glb",
+                                             "albedo":  "textures/weapons/mp5sd/mp5sd_statics_blue.png",
+                                             "blendMode":  "raw",
+                                             "zipMapping":  "native"
+                                         },
+                  "p250_impact":  {
+                                      "name":  "P250 | Impact",
+                                      "weapon":  "p250",
+                                      "category":  "gun",
+                                      "modelSource":  "clutcher",
+                                      "clutcherModel":  "./models/kx7/weapon_pist_p250.glb",
+                                      "albedo":  "textures/weapons/p250/p250_impact.png",
+                                      "blendMode":  "raw",
+                                      "zipMapping":  "native"
+                                  },
+                  "p90_randy_rush":  {
+                                         "name":  "P90 | Randy Rush",
+                                         "weapon":  "p90",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_smg_p90.glb",
+                                         "albedo":  "textures/weapons/p90/p90_randy_rush.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "r8_roses_and_guns":  {
+                                            "name":  "R8 Revolver | Roses And Guns",
+                                            "weapon":  "r8",
+                                            "category":  "gun",
+                                            "modelSource":  "clutcher",
+                                            "clutcherModel":  "./models/kx7/weapon_pist_revolver.glb",
+                                            "albedo":  "textures/weapons/r8/r8_roses_and_guns.png",
+                                            "blendMode":  "raw",
+                                            "zipMapping":  "native"
+                                        },
+                  "scar20_fury_topo":  {
+                                           "name":  "SCAR-20 | Fury Topo",
+                                           "weapon":  "scar20",
+                                           "category":  "gun",
+                                           "modelSource":  "clutcher",
+                                           "clutcherModel":  "./models/kx7/weapon_snip_scar20.glb",
+                                           "albedo":  "textures/weapons/scar20/scar20_fury_topo.png",
+                                           "blendMode":  "raw",
+                                           "zipMapping":  "native"
+                                       },
+                  "ssg08_transit_white":  {
+                                              "name":  "SSG 08 | Transit White",
+                                              "weapon":  "ssg08",
+                                              "category":  "gun",
+                                              "modelSource":  "clutcher",
+                                              "clutcherModel":  "./models/kx7/weapon_snip_ssg08.glb",
+                                              "albedo":  "textures/weapons/ssg08/ssg08_transit_white.png",
+                                              "blendMode":  "raw",
+                                              "zipMapping":  "native"
+                                          },
+                  "ump45_neo_noir":  {
+                                         "name":  "UMP-45 | Neo Noir",
+                                         "weapon":  "ump45",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_smg_ump45.glb",
+                                         "albedo":  "textures/weapons/ump45/ump45_neo_noir.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "usps_field_snake":  {
+                                           "name":  "USP-S | Field Snake",
+                                           "weapon":  "usps",
+                                           "category":  "gun",
+                                           "modelSource":  "clutcher",
+                                           "clutcherModel":  "./models/kx7/weapon_pist_usp_silencer.glb",
+                                           "albedo":  "textures/weapons/usps/usps_field_snake.png",
+                                           "blendMode":  "raw",
+                                           "zipMapping":  "native"
+                                       },
+                  "ak47_explosive":  {
+                                         "name":  "AK-47 | Explosive",
+                                         "weapon":  "ak47",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_rif_ak47.glb",
+                                         "albedo":  "textures/weapons/ak47/ak47_explosive.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "awp_printstream":  {
+                                          "name":  "AWP | Printstream",
+                                          "weapon":  "awp",
+                                          "category":  "gun",
+                                          "modelSource":  "clutcher",
+                                          "clutcherModel":  "./models/kx7/weapon_snip_awp.glb",
+                                          "albedo":  "textures/weapons/awp/awp_printstream.png",
+                                          "blendMode":  "raw",
+                                          "zipMapping":  "native"
+                                      },
+                  "famas_badtrip":  {
+                                        "name":  "FAMAS | Badtrip",
+                                        "weapon":  "famas",
+                                        "category":  "gun",
+                                        "modelSource":  "clutcher",
+                                        "clutcherModel":  "./models/kx7/weapon_rif_famas.glb",
+                                        "albedo":  "textures/weapons/famas/famas_badtrip.png",
+                                        "blendMode":  "raw",
+                                        "zipMapping":  "native"
+                                    },
+                  "galil_control_strike":  {
+                                               "name":  "Galil AR | Control Strike",
+                                               "weapon":  "galil",
+                                               "category":  "gun",
+                                               "modelSource":  "clutcher",
+                                               "clutcherModel":  "./models/kx7/weapon_rif_galilar.glb",
+                                               "albedo":  "textures/weapons/galil/galil_control_strike.png",
+                                               "blendMode":  "raw",
+                                               "zipMapping":  "native"
+                                           },
+                  "glock_shinobu":  {
+                                        "name":  "Glock-18 | Shinobu",
+                                        "weapon":  "glock",
+                                        "category":  "gun",
+                                        "modelSource":  "clutcher",
+                                        "clutcherModel":  "./models/kx7/weapon_pist_glock18.glb",
+                                        "albedo":  "textures/weapons/glock/glock_shinobu.png",
+                                        "blendMode":  "raw",
+                                        "zipMapping":  "native"
+                                    },
+                  "m4a4_green_camo":  {
+                                          "name":  "M4A4 | Green Camo",
+                                          "weapon":  "m4a4",
+                                          "category":  "gun",
+                                          "modelSource":  "clutcher",
+                                          "clutcherModel":  "./models/kx7/weapon_rif_m4a4.glb",
+                                          "albedo":  "textures/weapons/m4a4/m4a4_green_camo.png",
+                                          "blendMode":  "raw",
+                                          "zipMapping":  "native"
+                                      },
+                  "mag7_ammo_box":  {
+                                        "name":  "MAG-7 | Ammo Box",
+                                        "weapon":  "mag7",
+                                        "category":  "gun",
+                                        "modelSource":  "clutcher",
+                                        "clutcherModel":  "./models/kx7/weapon_shot_mag7.glb",
+                                        "albedo":  "textures/weapons/mag7/mag7_ammo_box.png",
+                                        "blendMode":  "raw",
+                                        "zipMapping":  "native"
+                                    },
+                  "mp9_nexus":  {
+                                    "name":  "MP9 | Nexus",
+                                    "weapon":  "mp9",
+                                    "category":  "gun",
+                                    "modelSource":  "clutcher",
+                                    "clutcherModel":  "./models/kx7/weapon_smg_mp9.glb",
+                                    "albedo":  "textures/weapons/mp9/mp9_nexus.png",
+                                    "blendMode":  "raw",
+                                    "zipMapping":  "native"
+                                },
+                  "nova_rising_sun":  {
+                                          "name":  "Nova | Rising Sun",
+                                          "weapon":  "nova",
+                                          "category":  "gun",
+                                          "modelSource":  "clutcher",
+                                          "clutcherModel":  "./models/kx7/weapon_shot_nova.glb",
+                                          "albedo":  "textures/weapons/nova/nova_rising_sun.png",
+                                          "blendMode":  "raw",
+                                          "zipMapping":  "native"
+                                      },
+                  "p2000_fractal":  {
+                                        "name":  "P2000 | Fractal",
+                                        "weapon":  "p2000",
+                                        "category":  "gun",
+                                        "modelSource":  "clutcher",
+                                        "clutcherModel":  "./models/kx7/weapon_pist_hkp2000.glb",
+                                        "albedo":  "textures/weapons/p2000/p2000_fractal.png",
+                                        "blendMode":  "raw",
+                                        "zipMapping":  "native"
+                                    },
+                  "p90_boost_blue":  {
+                                         "name":  "P90 | Boost Blue",
+                                         "weapon":  "p90",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_smg_p90.glb",
+                                         "albedo":  "textures/weapons/p90/p90_boost_blue.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "ssg08_brutalist":  {
+                                          "name":  "SSG 08 | Brutalist",
+                                          "weapon":  "ssg08",
+                                          "category":  "gun",
+                                          "modelSource":  "clutcher",
+                                          "clutcherModel":  "./models/kx7/weapon_snip_ssg08.glb",
+                                          "albedo":  "textures/weapons/ssg08/ssg08_brutalist.png",
+                                          "blendMode":  "raw",
+                                          "zipMapping":  "native"
+                                      },
+                  "ump45_old_cartoon":  {
+                                            "name":  "UMP-45 | Old Cartoon",
+                                            "weapon":  "ump45",
+                                            "category":  "gun",
+                                            "modelSource":  "clutcher",
+                                            "clutcherModel":  "./models/kx7/weapon_smg_ump45.glb",
+                                            "albedo":  "textures/weapons/ump45/ump45_old_cartoon.png",
+                                            "blendMode":  "raw",
+                                            "zipMapping":  "native"
+                                        },
+                  "usps_bruteforce_green":  {
+                                                "name":  "USP-S | Bruteforce Green",
+                                                "weapon":  "usps",
+                                                "category":  "gun",
+                                                "modelSource":  "clutcher",
+                                                "clutcherModel":  "./models/kx7/weapon_pist_usp_silencer.glb",
+                                                "albedo":  "textures/weapons/usps/usps_bruteforce_green.png",
+                                                "blendMode":  "raw",
+                                                "zipMapping":  "native"
+                                            },
+                  "xm1014_mockingbird":  {
+                                             "name":  "XM1014 | Mockingbird",
+                                             "weapon":  "xm1014",
+                                             "category":  "gun",
+                                             "modelSource":  "clutcher",
+                                             "clutcherModel":  "./models/kx7/weapon_shot_xm1014.glb",
+                                             "albedo":  "textures/weapons/xm1014/xm1014_mockingbird.png",
+                                             "blendMode":  "raw",
+                                             "zipMapping":  "native"
+                                         },
+                  "zeus_tosai":  {
+                                     "name":  "Zeus x27 | Tosai",
+                                     "weapon":  "zeus",
+                                     "category":  "gun",
+                                     "modelSource":  "clutcher",
+                                     "clutcherModel":  "./models/kx7/weapon_pist_taser.glb",
+                                     "albedo":  "textures/weapons/zeus/zeus_tosai.png",
+                                     "blendMode":  "raw",
+                                     "zipMapping":  "native"
+                                 },
+                  "ak47_puffer_adjusted":  {
+                                               "name":  "AK-47 | Puffer Adjusted",
+                                               "weapon":  "ak47",
+                                               "category":  "gun",
+                                               "modelSource":  "clutcher",
+                                               "clutcherModel":  "./models/kx7/weapon_rif_ak47.glb",
+                                               "albedo":  "textures/weapons/ak47/ak47_puffer_adjusted.png",
+                                               "blendMode":  "raw",
+                                               "zipMapping":  "native"
+                                           },
+                  "aug_trigger_discipline_velco_albedo_texture_adjusted":  {
+                                                                               "name":  "AUG | Trigger Discipline Velco Albedo Texture Adjusted",
+                                                                               "weapon":  "aug",
+                                                                               "category":  "gun",
+                                                                               "modelSource":  "clutcher",
+                                                                               "clutcherModel":  "./models/kx7/weapon_rif_aug.glb",
+                                                                               "albedo":  "textures/weapons/aug/aug_trigger_discipline_velco_albedo_texture_adjusted.png",
+                                                                               "blendMode":  "raw",
+                                                                               "zipMapping":  "native"
+                                                                           },
+                  "awp_ice_coaled_albedo_texture_adjusted":  {
+                                                                 "name":  "AWP | Ice Coaled Albedo Texture Adjusted",
+                                                                 "weapon":  "awp",
+                                                                 "category":  "gun",
+                                                                 "modelSource":  "clutcher",
+                                                                 "clutcherModel":  "./models/kx7/weapon_snip_awp.glb",
+                                                                 "albedo":  "textures/weapons/awp/awp_ice_coaled_albedo_texture_adjusted.png",
+                                                                 "blendMode":  "raw",
+                                                                 "zipMapping":  "native"
+                                                             },
+                  "dualies_biblical_angel_albedo_texture_adjusted":  {
+                                                                         "name":  "Dual Berettas | Biblical Angel Albedo Texture Adjusted",
+                                                                         "weapon":  "dualies",
+                                                                         "category":  "gun",
+                                                                         "modelSource":  "clutcher",
+                                                                         "clutcherModel":  "./models/kx7/weapon_pist_elite.glb",
+                                                                         "albedo":  "textures/weapons/dualies/dualies_biblical_angel_albedo_texture_adjusted.png",
+                                                                         "blendMode":  "raw",
+                                                                         "zipMapping":  "native"
+                                                                     },
+                  "glock_mirror_maze_v2_pearl_albedo_texture_adjusted":  {
+                                                                             "name":  "Glock-18 | Mirror Maze V2 Pearl Albedo Texture Adjusted",
+                                                                             "weapon":  "glock",
+                                                                             "category":  "gun",
+                                                                             "modelSource":  "clutcher",
+                                                                             "clutcherModel":  "./models/kx7/weapon_pist_glock18.glb",
+                                                                             "albedo":  "textures/weapons/glock/glock_mirror_maze_v2_pearl_albedo_texture_adjusted.png",
+                                                                             "blendMode":  "raw",
+                                                                             "zipMapping":  "native"
+                                                                         },
+                  "m4a1s_quick_liquidation_albedo_texture_adjusted":  {
+                                                                          "name":  "M4A1-S | Quick Liquidation Albedo Texture Adjusted",
+                                                                          "weapon":  "m4a1s",
+                                                                          "category":  "gun",
+                                                                          "modelSource":  "clutcher",
+                                                                          "clutcherModel":  "./models/kx7/weapon_rif_m4a1_silencer.glb",
+                                                                          "albedo":  "textures/weapons/m4a1s/m4a1s_quick_liquidation_albedo_texture_adjusted.png",
+                                                                          "blendMode":  "raw",
+                                                                          "zipMapping":  "native"
+                                                                      },
+                  "m4a4_skrrrt_green_albedo_texture_adjusted":  {
+                                                                    "name":  "M4A4 | Skrrrt Green Albedo Texture Adjusted",
+                                                                    "weapon":  "m4a4",
+                                                                    "category":  "gun",
+                                                                    "modelSource":  "clutcher",
+                                                                    "clutcherModel":  "./models/kx7/weapon_rif_m4a4.glb",
+                                                                    "albedo":  "textures/weapons/m4a4/m4a4_skrrrt_green_albedo_texture_adjusted.png",
+                                                                    "blendMode":  "raw",
+                                                                    "zipMapping":  "native"
+                                                                },
+                  "mac10_kamicatze_albedo_texture_adjusted":  {
+                                                                  "name":  "MAC-10 | Kamicatze Albedo Texture Adjusted",
+                                                                  "weapon":  "mac10",
+                                                                  "category":  "gun",
+                                                                  "modelSource":  "clutcher",
+                                                                  "clutcherModel":  "./models/kx7/weapon_smg_mac10.glb",
+                                                                  "albedo":  "textures/weapons/mac10/mac10_kamicatze_albedo_texture_adjusted.png",
+                                                                  "blendMode":  "raw",
+                                                                  "zipMapping":  "native"
+                                                              },
+                  "mag7_circle_copper_albedo_texture_adjusted":  {
+                                                                     "name":  "MAG-7 | Circle Copper Albedo Texture Adjusted",
+                                                                     "weapon":  "mag7",
+                                                                     "category":  "gun",
+                                                                     "modelSource":  "clutcher",
+                                                                     "clutcherModel":  "./models/kx7/weapon_shot_mag7.glb",
+                                                                     "albedo":  "textures/weapons/mag7/mag7_circle_copper_albedo_texture_adjusted.png",
+                                                                     "blendMode":  "raw",
+                                                                     "zipMapping":  "native"
+                                                                 },
+                  "mp5sd_chrome_albedo_texture_adjusted":  {
+                                                               "name":  "MP5-SD | Chrome Albedo Texture Adjusted",
+                                                               "weapon":  "mp5sd",
+                                                               "category":  "gun",
+                                                               "modelSource":  "clutcher",
+                                                               "clutcherModel":  "./models/kx7/weapon_smg_mp5sd.glb",
+                                                               "albedo":  "textures/weapons/mp5sd/mp5sd_chrome_albedo_texture_adjusted.png",
+                                                               "blendMode":  "raw",
+                                                               "zipMapping":  "native"
+                                                           },
+                  "mp7_smoking_kills_v2_albedo_texture_adjusted":  {
+                                                                       "name":  "MP7 | Smoking Kills V2 Albedo Texture Adjusted",
+                                                                       "weapon":  "mp7",
+                                                                       "category":  "gun",
+                                                                       "modelSource":  "clutcher",
+                                                                       "clutcherModel":  "./models/kx7/weapon_smg_mp7.glb",
+                                                                       "albedo":  "textures/weapons/mp7/mp7_smoking_kills_v2_albedo_texture_adjusted.png",
+                                                                       "blendMode":  "raw",
+                                                                       "zipMapping":  "native"
+                                                                   },
+                  "mp9_vinyl":  {
+                                    "name":  "MP9 | Vinyl",
+                                    "weapon":  "mp9",
+                                    "category":  "gun",
+                                    "modelSource":  "clutcher",
+                                    "clutcherModel":  "./models/kx7/weapon_smg_mp9.glb",
+                                    "albedo":  "textures/weapons/mp9/mp9_vinyl.png",
+                                    "blendMode":  "raw",
+                                    "zipMapping":  "native"
+                                },
+                  "nova_ocular_albedo_texture_adjusted":  {
+                                                              "name":  "Nova | Ocular Albedo Texture Adjusted",
+                                                              "weapon":  "nova",
+                                                              "category":  "gun",
+                                                              "modelSource":  "clutcher",
+                                                              "clutcherModel":  "./models/kx7/weapon_shot_nova.glb",
+                                                              "albedo":  "textures/weapons/nova/nova_ocular_albedo_texture_adjusted.png",
+                                                              "blendMode":  "raw",
+                                                              "zipMapping":  "native"
+                                                          },
+                  "p2000_deep_red":  {
+                                         "name":  "P2000 | Deep Red",
+                                         "weapon":  "p2000",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_pist_hkp2000.glb",
+                                         "albedo":  "textures/weapons/p2000/p2000_deep_red.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "p250_bullfrog":  {
+                                        "name":  "P250 | Bullfrog",
+                                        "weapon":  "p250",
+                                        "category":  "gun",
+                                        "modelSource":  "clutcher",
+                                        "clutcherModel":  "./models/kx7/weapon_pist_p250.glb",
+                                        "albedo":  "textures/weapons/p250/p250_bullfrog.png",
+                                        "blendMode":  "raw",
+                                        "zipMapping":  "native"
+                                    },
+                  "scar20_scar_refraction_v4_albedo_texture_adjusted":  {
+                                                                            "name":  "SCAR-20 | Scar Refraction V4 Albedo Texture Adjusted",
+                                                                            "weapon":  "scar20",
+                                                                            "category":  "gun",
+                                                                            "modelSource":  "clutcher",
+                                                                            "clutcherModel":  "./models/kx7/weapon_snip_scar20.glb",
+                                                                            "albedo":  "textures/weapons/scar20/scar20_scar_refraction_v4_albedo_texture_adjusted.png",
+                                                                            "blendMode":  "raw",
+                                                                            "zipMapping":  "native"
+                                                                        },
+                  "ump45_illumina_v2_albedo_texture_adjusted":  {
+                                                                    "name":  "UMP-45 | Illumina V2 Albedo Texture Adjusted",
+                                                                    "weapon":  "ump45",
+                                                                    "category":  "gun",
+                                                                    "modelSource":  "clutcher",
+                                                                    "clutcherModel":  "./models/kx7/weapon_smg_ump45.glb",
+                                                                    "albedo":  "textures/weapons/ump45/ump45_illumina_v2_albedo_texture_adjusted.png",
+                                                                    "blendMode":  "raw",
+                                                                    "zipMapping":  "native"
+                                                                },
+                  "ak47_crane_flight":  {
+                                            "name":  "AK-47 | Crane Flight",
+                                            "weapon":  "ak47",
+                                            "category":  "gun",
+                                            "modelSource":  "clutcher",
+                                            "clutcherModel":  "./models/kx7/weapon_rif_ak47.glb",
+                                            "albedo":  "textures/weapons/ak47/ak47_crane_flight.png",
+                                            "blendMode":  "raw",
+                                            "zipMapping":  "native"
+                                        },
+                  "awp_queens_gambit":  {
+                                            "name":  "AWP | Queens Gambit",
+                                            "weapon":  "awp",
+                                            "category":  "gun",
+                                            "modelSource":  "clutcher",
+                                            "clutcherModel":  "./models/kx7/weapon_snip_awp.glb",
+                                            "albedo":  "textures/weapons/awp/awp_queens_gambit.png",
+                                            "blendMode":  "raw",
+                                            "zipMapping":  "native"
+                                        },
+                  "bizon_rmx":  {
+                                    "name":  "PP-Bizon | Rmx",
+                                    "weapon":  "bizon",
+                                    "category":  "gun",
+                                    "modelSource":  "clutcher",
+                                    "clutcherModel":  "./models/kx7/weapon_smg_bizon.glb",
+                                    "albedo":  "textures/weapons/bizon/bizon_rmx.png",
+                                    "blendMode":  "raw",
+                                    "zipMapping":  "native"
+                                },
+                  "deagle_firebreathing":  {
+                                               "name":  "Desert Eagle | Firebreathing",
+                                               "weapon":  "deagle",
+                                               "category":  "gun",
+                                               "modelSource":  "clutcher",
+                                               "clutcherModel":  "./models/kx7/weapon_pist_deagle.glb",
+                                               "albedo":  "textures/weapons/deagle/deagle_firebreathing.png",
+                                               "blendMode":  "raw",
+                                               "zipMapping":  "native"
+                                           },
+                  "fiveseven_polymer_dark":  {
+                                                 "name":  "Five-SeveN | Polymer Dark",
+                                                 "weapon":  "fiveseven",
+                                                 "category":  "gun",
+                                                 "modelSource":  "clutcher",
+                                                 "clutcherModel":  "./models/kx7/weapon_pist_fiveseven.glb",
+                                                 "albedo":  "textures/weapons/fiveseven/fiveseven_polymer_dark.png",
+                                                 "blendMode":  "raw",
+                                                 "zipMapping":  "native"
+                                             },
+                  "galil_galigator":  {
+                                          "name":  "Galil AR | Galigator",
+                                          "weapon":  "galil",
+                                          "category":  "gun",
+                                          "modelSource":  "clutcher",
+                                          "clutcherModel":  "./models/kx7/weapon_rif_galilar.glb",
+                                          "albedo":  "textures/weapons/galil/galil_galigator.png",
+                                          "blendMode":  "raw",
+                                          "zipMapping":  "native"
+                                      },
+                  "glock_jdpeek":  {
+                                       "name":  "Glock-18 | Jdpeek",
+                                       "weapon":  "glock",
+                                       "category":  "gun",
+                                       "modelSource":  "clutcher",
+                                       "clutcherModel":  "./models/kx7/weapon_pist_glock18.glb",
+                                       "albedo":  "textures/weapons/glock/glock_jdpeek.png",
+                                       "blendMode":  "raw",
+                                       "zipMapping":  "native"
+                                   },
+                  "m249_blocks_purple":  {
+                                             "name":  "M249 | Blocks Purple",
+                                             "weapon":  "m249",
+                                             "category":  "gun",
+                                             "modelSource":  "clutcher",
+                                             "clutcherModel":  "./models/kx7/weapon_mach_m249.glb",
+                                             "albedo":  "textures/weapons/m249/m249_blocks_purple.png",
+                                             "blendMode":  "raw",
+                                             "zipMapping":  "native"
+                                         },
+                  "m4a1s_electrum":  {
+                                         "name":  "M4A1-S | Electrum",
+                                         "weapon":  "m4a1s",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_rif_m4a1_silencer.glb",
+                                         "albedo":  "textures/weapons/m4a1s/m4a1s_electrum.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "m4a4_zubastick_bw":  {
+                                            "name":  "M4A4 | Zubastick Bw",
+                                            "weapon":  "m4a4",
+                                            "category":  "gun",
+                                            "modelSource":  "clutcher",
+                                            "clutcherModel":  "./models/kx7/weapon_rif_m4a4.glb",
+                                            "albedo":  "textures/weapons/m4a4/m4a4_zubastick_bw.png",
+                                            "blendMode":  "raw",
+                                            "zipMapping":  "native"
+                                        },
+                  "mp9_urban_sovereign":  {
+                                              "name":  "MP9 | Urban Sovereign",
+                                              "weapon":  "mp9",
+                                              "category":  "gun",
+                                              "modelSource":  "clutcher",
+                                              "clutcherModel":  "./models/kx7/weapon_smg_mp9.glb",
+                                              "albedo":  "textures/weapons/mp9/mp9_urban_sovereign.png",
+                                              "blendMode":  "raw",
+                                              "zipMapping":  "native"
+                                          },
+                  "p250_kintsugi":  {
+                                        "name":  "P250 | Kintsugi",
+                                        "weapon":  "p250",
+                                        "category":  "gun",
+                                        "modelSource":  "clutcher",
+                                        "clutcherModel":  "./models/kx7/weapon_pist_p250.glb",
+                                        "albedo":  "textures/weapons/p250/p250_kintsugi.png",
+                                        "blendMode":  "raw",
+                                        "zipMapping":  "native"
+                                    },
+                  "p90_deathgaze":  {
+                                        "name":  "P90 | Deathgaze",
+                                        "weapon":  "p90",
+                                        "category":  "gun",
+                                        "modelSource":  "clutcher",
+                                        "clutcherModel":  "./models/kx7/weapon_smg_p90.glb",
+                                        "albedo":  "textures/weapons/p90/p90_deathgaze.png",
+                                        "blendMode":  "raw",
+                                        "zipMapping":  "native"
+                                    },
+                  "sawedoff_fusion":  {
+                                          "name":  "Sawed-Off | Fusion",
+                                          "weapon":  "sawedoff",
+                                          "category":  "gun",
+                                          "modelSource":  "clutcher",
+                                          "clutcherModel":  "./models/kx7/weapon_shot_sawedoff.glb",
+                                          "albedo":  "textures/weapons/sawedoff/sawedoff_fusion.png",
+                                          "blendMode":  "raw",
+                                          "zipMapping":  "native"
+                                      },
+                  "ump45_fragment":  {
+                                         "name":  "UMP-45 | Fragment",
+                                         "weapon":  "ump45",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_smg_ump45.glb",
+                                         "albedo":  "textures/weapons/ump45/ump45_fragment.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "usps_silent_boy":  {
+                                          "name":  "USP-S | Silent Boy",
+                                          "weapon":  "usps",
+                                          "category":  "gun",
+                                          "modelSource":  "clutcher",
+                                          "clutcherModel":  "./models/kx7/weapon_pist_usp_silencer.glb",
+                                          "albedo":  "textures/weapons/usps/usps_silent_boy.png",
+                                          "blendMode":  "raw",
+                                          "zipMapping":  "native"
+                                      },
+                  "ak47_djiin":  {
+                                     "name":  "AK-47 | Djiin",
+                                     "weapon":  "ak47",
+                                     "category":  "gun",
+                                     "modelSource":  "clutcher",
+                                     "clutcherModel":  "./models/kx7/weapon_rif_ak47.glb",
+                                     "albedo":  "textures/weapons/ak47/ak47_djiin.png",
+                                     "blendMode":  "raw",
+                                     "zipMapping":  "native"
+                                 },
+                  "aug_lapis_lazuli":  {
+                                           "name":  "AUG | Lapis Lazuli",
+                                           "weapon":  "aug",
+                                           "category":  "gun",
+                                           "modelSource":  "clutcher",
+                                           "clutcherModel":  "./models/kx7/weapon_rif_aug.glb",
+                                           "albedo":  "textures/weapons/aug/aug_lapis_lazuli.png",
+                                           "blendMode":  "raw",
+                                           "zipMapping":  "native"
+                                       },
+                  "awp_sovereign_flame":  {
+                                              "name":  "AWP | Sovereign Flame",
+                                              "weapon":  "awp",
+                                              "category":  "gun",
+                                              "modelSource":  "clutcher",
+                                              "clutcherModel":  "./models/kx7/weapon_snip_awp.glb",
+                                              "albedo":  "textures/weapons/awp/awp_sovereign_flame.png",
+                                              "blendMode":  "raw",
+                                              "zipMapping":  "native"
+                                          },
+                  "bizon_traitor":  {
+                                        "name":  "PP-Bizon | Traitor",
+                                        "weapon":  "bizon",
+                                        "category":  "gun",
+                                        "modelSource":  "clutcher",
+                                        "clutcherModel":  "./models/kx7/weapon_smg_bizon.glb",
+                                        "albedo":  "textures/weapons/bizon/bizon_traitor.png",
+                                        "blendMode":  "raw",
+                                        "zipMapping":  "native"
+                                    },
+                  "deagle_eastern_enigma_blue":  {
+                                                     "name":  "Desert Eagle | Eastern Enigma Blue",
+                                                     "weapon":  "deagle",
+                                                     "category":  "gun",
+                                                     "modelSource":  "clutcher",
+                                                     "clutcherModel":  "./models/kx7/weapon_pist_deagle.glb",
+                                                     "albedo":  "textures/weapons/deagle/deagle_eastern_enigma_blue.png",
+                                                     "blendMode":  "raw",
+                                                     "zipMapping":  "native"
+                                                 },
+                  "dualies_mystic_conjunction_v3":  {
+                                                        "name":  "Dual Berettas | Mystic Conjunction V3",
+                                                        "weapon":  "dualies",
+                                                        "category":  "gun",
+                                                        "modelSource":  "clutcher",
+                                                        "clutcherModel":  "./models/kx7/weapon_pist_elite.glb",
+                                                        "albedo":  "textures/weapons/dualies/dualies_mystic_conjunction_v3.png",
+                                                        "blendMode":  "raw",
+                                                        "zipMapping":  "native"
+                                                    },
+                  "famas_snake_song":  {
+                                           "name":  "FAMAS | Snake Song",
+                                           "weapon":  "famas",
+                                           "category":  "gun",
+                                           "modelSource":  "clutcher",
+                                           "clutcherModel":  "./models/kx7/weapon_rif_famas.glb",
+                                           "albedo":  "textures/weapons/famas/famas_snake_song.png",
+                                           "blendMode":  "raw",
+                                           "zipMapping":  "native"
+                                       },
+                  "fiveseven_desert_seal":  {
+                                                "name":  "Five-SeveN | Desert Seal",
+                                                "weapon":  "fiveseven",
+                                                "category":  "gun",
+                                                "modelSource":  "clutcher",
+                                                "clutcherModel":  "./models/kx7/weapon_pist_fiveseven.glb",
+                                                "albedo":  "textures/weapons/fiveseven/fiveseven_desert_seal.png",
+                                                "blendMode":  "raw",
+                                                "zipMapping":  "native"
+                                            },
+                  "glock_ifrit_lattice":  {
+                                              "name":  "Glock-18 | Ifrit Lattice",
+                                              "weapon":  "glock",
+                                              "category":  "gun",
+                                              "modelSource":  "clutcher",
+                                              "clutcherModel":  "./models/kx7/weapon_pist_glock18.glb",
+                                              "albedo":  "textures/weapons/glock/glock_ifrit_lattice.png",
+                                              "blendMode":  "raw",
+                                              "zipMapping":  "native"
+                                          },
+                  "m4a4_falak":  {
+                                     "name":  "M4A4 | Falak",
+                                     "weapon":  "m4a4",
+                                     "category":  "gun",
+                                     "modelSource":  "clutcher",
+                                     "clutcherModel":  "./models/kx7/weapon_rif_m4a4.glb",
+                                     "albedo":  "textures/weapons/m4a4/m4a4_falak.png",
+                                     "blendMode":  "raw",
+                                     "zipMapping":  "native"
+                                 },
+                  "mp9_dune_asp":  {
+                                       "name":  "MP9 | Dune Asp",
+                                       "weapon":  "mp9",
+                                       "category":  "gun",
+                                       "modelSource":  "clutcher",
+                                       "clutcherModel":  "./models/kx7/weapon_smg_mp9.glb",
+                                       "albedo":  "textures/weapons/mp9/mp9_dune_asp.png",
+                                       "blendMode":  "raw",
+                                       "zipMapping":  "native"
+                                   },
+                  "nova_morning_sun":  {
+                                           "name":  "Nova | Morning Sun",
+                                           "weapon":  "nova",
+                                           "category":  "gun",
+                                           "modelSource":  "clutcher",
+                                           "clutcherModel":  "./models/kx7/weapon_shot_nova.glb",
+                                           "albedo":  "textures/weapons/nova/nova_morning_sun.png",
+                                           "blendMode":  "raw",
+                                           "zipMapping":  "native"
+                                       },
+                  "p250_lotus_imprint_glitter_purple":  {
+                                                            "name":  "P250 | Lotus Imprint Glitter Purple",
+                                                            "weapon":  "p250",
+                                                            "category":  "gun",
+                                                            "modelSource":  "clutcher",
+                                                            "clutcherModel":  "./models/kx7/weapon_pist_p250.glb",
+                                                            "albedo":  "textures/weapons/p250/p250_lotus_imprint_glitter_purple.png",
+                                                            "blendMode":  "raw",
+                                                            "zipMapping":  "native"
+                                                        },
+                  "sawedoff_lunar_wyrm":  {
+                                              "name":  "Sawed-Off | Lunar Wyrm",
+                                              "weapon":  "sawedoff",
+                                              "category":  "gun",
+                                              "modelSource":  "clutcher",
+                                              "clutcherModel":  "./models/kx7/weapon_shot_sawedoff.glb",
+                                              "albedo":  "textures/weapons/sawedoff/sawedoff_lunar_wyrm.png",
+                                              "blendMode":  "raw",
+                                              "zipMapping":  "native"
+                                          },
+                  "tec9_sultan":  {
+                                      "name":  "Tec-9 | Sultan",
+                                      "weapon":  "tec9",
+                                      "category":  "gun",
+                                      "modelSource":  "clutcher",
+                                      "clutcherModel":  "./models/kx7/weapon_pist_tec9.glb",
+                                      "albedo":  "textures/weapons/tec9/tec9_sultan.png",
+                                      "blendMode":  "raw",
+                                      "zipMapping":  "native"
+                                  },
+                  "cz75_abstract_white_cz":  {
+                                                 "name":  "CZ75-Auto | Abstract White Cz",
+                                                 "weapon":  "cz75",
+                                                 "category":  "gun",
+                                                 "modelSource":  "clutcher",
+                                                 "clutcherModel":  "./models/kx7/weapon_pist_cz75a.glb",
+                                                 "albedo":  "textures/weapons/cz75/cz75_abstract_white_cz.png",
+                                                 "blendMode":  "raw",
+                                                 "zipMapping":  "native"
+                                             },
+                  "scar20_chevron_scar20":  {
+                                                "name":  "SCAR-20 | Chevron Scar20",
+                                                "weapon":  "scar20",
+                                                "category":  "gun",
+                                                "modelSource":  "clutcher",
+                                                "clutcherModel":  "./models/kx7/weapon_snip_scar20.glb",
+                                                "albedo":  "textures/weapons/scar20/scar20_chevron_scar20.png",
+                                                "blendMode":  "raw",
+                                                "zipMapping":  "native"
+                                            },
+                  "deagle_glitter_deagle":  {
+                                                "name":  "Desert Eagle | Glitter Deagle",
+                                                "weapon":  "deagle",
+                                                "category":  "gun",
+                                                "modelSource":  "clutcher",
+                                                "clutcherModel":  "./models/kx7/weapon_pist_deagle.glb",
+                                                "albedo":  "textures/weapons/deagle/deagle_glitter_deagle.png",
+                                                "blendMode":  "raw",
+                                                "zipMapping":  "native"
+                                            },
+                  "ak47_graphic_overlay_ak47":  {
+                                                    "name":  "AK-47 | Graphic Overlay Ak47",
+                                                    "weapon":  "ak47",
+                                                    "category":  "gun",
+                                                    "modelSource":  "clutcher",
+                                                    "clutcherModel":  "./models/kx7/weapon_rif_ak47.glb",
+                                                    "albedo":  "textures/weapons/ak47/ak47_graphic_overlay_ak47.png",
+                                                    "blendMode":  "raw",
+                                                    "zipMapping":  "native"
+                                                },
+                  "galil_poly_green_galil":  {
+                                                 "name":  "Galil AR | Poly Green Galil",
+                                                 "weapon":  "galil",
+                                                 "category":  "gun",
+                                                 "modelSource":  "clutcher",
+                                                 "clutcherModel":  "./models/kx7/weapon_rif_galilar.glb",
+                                                 "albedo":  "textures/weapons/galil/galil_poly_green_galil.png",
+                                                 "blendMode":  "raw",
+                                                 "zipMapping":  "native"
+                                             },
+                  "p90_poly_violet_p90":  {
+                                              "name":  "P90 | Poly Violet P90",
+                                              "weapon":  "p90",
+                                              "category":  "gun",
+                                              "modelSource":  "clutcher",
+                                              "clutcherModel":  "./models/kx7/weapon_smg_p90.glb",
+                                              "albedo":  "textures/weapons/p90/p90_poly_violet_p90.png",
+                                              "blendMode":  "raw",
+                                              "zipMapping":  "native"
+                                          },
+                  "mp7_constellation_dark_mp7":  {
+                                                     "name":  "MP7 | Constellation Dark Mp7",
+                                                     "weapon":  "mp7",
+                                                     "category":  "gun",
+                                                     "modelSource":  "clutcher",
+                                                     "clutcherModel":  "./models/kx7/weapon_smg_mp7.glb",
+                                                     "albedo":  "textures/weapons/mp7/mp7_constellation_dark_mp7.png",
+                                                     "blendMode":  "raw",
+                                                     "zipMapping":  "native"
+                                                 },
+                  "sg553_happy_red_sg556":  {
+                                                "name":  "SG 553 | Happy Red Sg556",
+                                                "weapon":  "sg553",
+                                                "category":  "gun",
+                                                "modelSource":  "clutcher",
+                                                "clutcherModel":  "./models/kx7/weapon_rif_sg556.glb",
+                                                "albedo":  "textures/weapons/sg553/sg553_happy_red_sg556.png",
+                                                "blendMode":  "raw",
+                                                "zipMapping":  "native"
+                                            },
+                  "awp_independe_awp":  {
+                                            "name":  "AWP | Independe Awp",
+                                            "weapon":  "awp",
+                                            "category":  "gun",
+                                            "modelSource":  "clutcher",
+                                            "clutcherModel":  "./models/kx7/weapon_snip_awp.glb",
+                                            "albedo":  "textures/weapons/awp/awp_independe_awp.png",
+                                            "blendMode":  "raw",
+                                            "zipMapping":  "native"
+                                        },
+                  "aug_lilpig_aug":  {
+                                         "name":  "AUG | Lilpig Aug",
+                                         "weapon":  "aug",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_rif_aug.glb",
+                                         "albedo":  "textures/weapons/aug/aug_lilpig_aug.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "deagle_overpass_aqua_deagle":  {
+                                                      "name":  "Desert Eagle | Overpass Aqua Deagle",
+                                                      "weapon":  "deagle",
+                                                      "category":  "gun",
+                                                      "modelSource":  "clutcher",
+                                                      "clutcherModel":  "./models/kx7/weapon_pist_deagle.glb",
+                                                      "albedo":  "textures/weapons/deagle/deagle_overpass_aqua_deagle.png",
+                                                      "blendMode":  "raw",
+                                                      "zipMapping":  "native"
+                                                  },
+                  "dualies_overpass_baby_dualies":  {
+                                                        "name":  "Dual Berettas | Overpass Baby Dualies",
+                                                        "weapon":  "dualies",
+                                                        "category":  "gun",
+                                                        "modelSource":  "clutcher",
+                                                        "clutcherModel":  "./models/kx7/weapon_pist_elite.glb",
+                                                        "albedo":  "textures/weapons/dualies/dualies_overpass_baby_dualies.png",
+                                                        "blendMode":  "raw",
+                                                        "zipMapping":  "native"
+                                                    },
+                  "awp_overpass_crakow_awp":  {
+                                                  "name":  "AWP | Overpass Crakow Awp",
+                                                  "weapon":  "awp",
+                                                  "category":  "gun",
+                                                  "modelSource":  "clutcher",
+                                                  "clutcherModel":  "./models/kx7/weapon_snip_awp.glb",
+                                                  "albedo":  "textures/weapons/awp/awp_overpass_crakow_awp.png",
+                                                  "blendMode":  "raw",
+                                                  "zipMapping":  "native"
+                                              },
+                  "zeus_overpass_dragon_zeus":  {
+                                                    "name":  "Zeus x27 | Overpass Dragon Zeus",
+                                                    "weapon":  "zeus",
+                                                    "category":  "gun",
+                                                    "modelSource":  "clutcher",
+                                                    "clutcherModel":  "./models/kx7/weapon_pist_taser.glb",
+                                                    "albedo":  "textures/weapons/zeus/zeus_overpass_dragon_zeus.png",
+                                                    "blendMode":  "raw",
+                                                    "zipMapping":  "native"
+                                                },
+                  "aug_overpass_graf_aug":  {
+                                                "name":  "AUG | Overpass Graf Aug",
+                                                "weapon":  "aug",
+                                                "category":  "gun",
+                                                "modelSource":  "clutcher",
+                                                "clutcherModel":  "./models/kx7/weapon_rif_aug.glb",
+                                                "albedo":  "textures/weapons/aug/aug_overpass_graf_aug.png",
+                                                "blendMode":  "raw",
+                                                "zipMapping":  "native"
+                                            },
+                  "negev_overpass_graf_negev":  {
+                                                    "name":  "Negev | Overpass Graf Negev",
+                                                    "weapon":  "negev",
+                                                    "category":  "gun",
+                                                    "modelSource":  "clutcher",
+                                                    "clutcherModel":  "./models/kx7/weapon_mach_negev.glb",
+                                                    "albedo":  "textures/weapons/negev/negev_overpass_graf_negev.png",
+                                                    "blendMode":  "raw",
+                                                    "zipMapping":  "native"
+                                                },
+                  "ak47_overpass_monster_ak47":  {
+                                                     "name":  "AK-47 | Overpass Monster Ak47",
+                                                     "weapon":  "ak47",
+                                                     "category":  "gun",
+                                                     "modelSource":  "clutcher",
+                                                     "clutcherModel":  "./models/kx7/weapon_rif_ak47.glb",
+                                                     "albedo":  "textures/weapons/ak47/ak47_overpass_monster_ak47.png",
+                                                     "blendMode":  "raw",
+                                                     "zipMapping":  "native"
+                                                 },
+                  "xm1014_overpass_monsters_xm":  {
+                                                      "name":  "XM1014 | Overpass Monsters Xm",
+                                                      "weapon":  "xm1014",
+                                                      "category":  "gun",
+                                                      "modelSource":  "clutcher",
+                                                      "clutcherModel":  "./models/kx7/weapon_shot_xm1014.glb",
+                                                      "albedo":  "textures/weapons/xm1014/xm1014_overpass_monsters_xm.png",
+                                                      "blendMode":  "raw",
+                                                      "zipMapping":  "native"
+                                                  },
+                  "mac10_overpass_squeak_mac10":  {
+                                                      "name":  "MAC-10 | Overpass Squeak Mac10",
+                                                      "weapon":  "mac10",
+                                                      "category":  "gun",
+                                                      "modelSource":  "clutcher",
+                                                      "clutcherModel":  "./models/kx7/weapon_smg_mac10.glb",
+                                                      "albedo":  "textures/weapons/mac10/mac10_overpass_squeak_mac10.png",
+                                                      "blendMode":  "raw",
+                                                      "zipMapping":  "native"
+                                                  },
+                  "nova_overpass_wurst_nova":  {
+                                                   "name":  "Nova | Overpass Wurst Nova",
+                                                   "weapon":  "nova",
+                                                   "category":  "gun",
+                                                   "modelSource":  "clutcher",
+                                                   "clutcherModel":  "./models/kx7/weapon_shot_nova.glb",
+                                                   "albedo":  "textures/weapons/nova/nova_overpass_wurst_nova.png",
+                                                   "blendMode":  "raw",
+                                                   "zipMapping":  "native"
+                                               },
+                  "mp9_arctic_mp9":  {
+                                         "name":  "MP9 | Arctic Mp9",
+                                         "weapon":  "mp9",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_smg_mp9.glb",
+                                         "albedo":  "textures/weapons/mp9/mp9_arctic_mp9.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "famas_gamebred_famas":  {
+                                               "name":  "FAMAS | Gamebred Famas",
+                                               "weapon":  "famas",
+                                               "category":  "gun",
+                                               "modelSource":  "clutcher",
+                                               "clutcherModel":  "./models/kx7/weapon_rif_famas.glb",
+                                               "albedo":  "textures/weapons/famas/famas_gamebred_famas.png",
+                                               "blendMode":  "raw",
+                                               "zipMapping":  "native"
+                                           },
+                  "nova_ripple_nova":  {
+                                           "name":  "Nova | Ripple Nova",
+                                           "weapon":  "nova",
+                                           "category":  "gun",
+                                           "modelSource":  "clutcher",
+                                           "clutcherModel":  "./models/kx7/weapon_shot_nova.glb",
+                                           "albedo":  "textures/weapons/nova/nova_ripple_nova.png",
+                                           "blendMode":  "raw",
+                                           "zipMapping":  "native"
+                                       },
+                  "glock_gsch_axia_glock":  {
+                                                "name":  "Glock-18 | Gsch Axia Glock",
+                                                "weapon":  "glock",
+                                                "category":  "gun",
+                                                "modelSource":  "clutcher",
+                                                "clutcherModel":  "./models/kx7/weapon_pist_glock18.glb",
+                                                "albedo":  "textures/weapons/glock/glock_gsch_axia_glock.png",
+                                                "blendMode":  "raw",
+                                                "zipMapping":  "native"
+                                            },
+                  "usps_gsch_bright_camo_usp":  {
+                                                    "name":  "USP-S | Gsch Bright Camo Usp",
+                                                    "weapon":  "usps",
+                                                    "category":  "gun",
+                                                    "modelSource":  "clutcher",
+                                                    "clutcherModel":  "./models/kx7/weapon_pist_usp_silencer.glb",
+                                                    "albedo":  "textures/weapons/usps/usps_gsch_bright_camo_usp.png",
+                                                    "blendMode":  "raw",
+                                                    "zipMapping":  "native"
+                                                },
+                  "ump45_gsch_sport_ump45":  {
+                                                 "name":  "UMP-45 | Gsch Sport Ump45",
+                                                 "weapon":  "ump45",
+                                                 "category":  "gun",
+                                                 "modelSource":  "clutcher",
+                                                 "clutcherModel":  "./models/kx7/weapon_smg_ump45.glb",
+                                                 "albedo":  "textures/weapons/ump45/ump45_gsch_sport_ump45.png",
+                                                 "blendMode":  "raw",
+                                                 "zipMapping":  "native"
+                                             },
+                  "ssg08_gsch_zeno_ssg08":  {
+                                                "name":  "SSG 08 | Gsch Zeno Ssg08",
+                                                "weapon":  "ssg08",
+                                                "category":  "gun",
+                                                "modelSource":  "clutcher",
+                                                "clutcherModel":  "./models/kx7/weapon_snip_ssg08.glb",
+                                                "albedo":  "textures/weapons/ssg08/ssg08_gsch_zeno_ssg08.png",
+                                                "blendMode":  "raw",
+                                                "zipMapping":  "native"
+                                            },
+                  "ak47_autoexec_camo":  {
+                                             "name":  "AK-47 | Autoexec Camo",
+                                             "weapon":  "ak47",
+                                             "category":  "gun",
+                                             "modelSource":  "clutcher",
+                                             "clutcherModel":  "./models/kx7/weapon_rif_ak47.glb",
+                                             "albedo":  "textures/weapons/ak47/ak47_autoexec_camo.png",
+                                             "blendMode":  "raw",
+                                             "zipMapping":  "native"
+                                         },
+                  "aug_ghost_signal":  {
+                                           "name":  "AUG | Ghost Signal",
+                                           "weapon":  "aug",
+                                           "category":  "gun",
+                                           "modelSource":  "clutcher",
+                                           "clutcherModel":  "./models/kx7/weapon_rif_aug.glb",
+                                           "albedo":  "textures/weapons/aug/aug_ghost_signal.png",
+                                           "blendMode":  "raw",
+                                           "zipMapping":  "native"
+                                       },
+                  "awp_black_box":  {
+                                        "name":  "AWP | Black Box",
+                                        "weapon":  "awp",
+                                        "category":  "gun",
+                                        "modelSource":  "clutcher",
+                                        "clutcherModel":  "./models/kx7/weapon_snip_awp.glb",
+                                        "albedo":  "textures/weapons/awp/awp_black_box.png",
+                                        "blendMode":  "raw",
+                                        "zipMapping":  "native"
+                                    },
+                  "cz75_hydraulics":  {
+                                          "name":  "CZ75-Auto | Hydraulics",
+                                          "weapon":  "cz75",
+                                          "category":  "gun",
+                                          "modelSource":  "clutcher",
+                                          "clutcherModel":  "./models/kx7/weapon_pist_cz75a.glb",
+                                          "albedo":  "textures/weapons/cz75/cz75_hydraulics.png",
+                                          "blendMode":  "raw",
+                                          "zipMapping":  "native"
+                                      },
+                  "famas_corp_defense":  {
+                                             "name":  "FAMAS | Corp Defense",
+                                             "weapon":  "famas",
+                                             "category":  "gun",
+                                             "modelSource":  "clutcher",
+                                             "clutcherModel":  "./models/kx7/weapon_rif_famas.glb",
+                                             "albedo":  "textures/weapons/famas/famas_corp_defense.png",
+                                             "blendMode":  "raw",
+                                             "zipMapping":  "native"
+                                         },
+                  "glock_ghost_protocol_red":  {
+                                                   "name":  "Glock-18 | Ghost Protocol Red",
+                                                   "weapon":  "glock",
+                                                   "category":  "gun",
+                                                   "modelSource":  "clutcher",
+                                                   "clutcherModel":  "./models/kx7/weapon_pist_glock18.glb",
+                                                   "albedo":  "textures/weapons/glock/glock_ghost_protocol_red.png",
+                                                   "blendMode":  "raw",
+                                                   "zipMapping":  "native"
+                                               },
+                  "m4a4_black_side_matte":  {
+                                                "name":  "M4A4 | Black Side Matte",
+                                                "weapon":  "m4a4",
+                                                "category":  "gun",
+                                                "modelSource":  "clutcher",
+                                                "clutcherModel":  "./models/kx7/weapon_rif_m4a4.glb",
+                                                "albedo":  "textures/weapons/m4a4/m4a4_black_side_matte.png",
+                                                "blendMode":  "raw",
+                                                "zipMapping":  "native"
+                                            },
+                  "mac10_video_cam":  {
+                                          "name":  "MAC-10 | Video Cam",
+                                          "weapon":  "mac10",
+                                          "category":  "gun",
+                                          "modelSource":  "clutcher",
+                                          "clutcherModel":  "./models/kx7/weapon_smg_mac10.glb",
+                                          "albedo":  "textures/weapons/mac10/mac10_video_cam.png",
+                                          "blendMode":  "raw",
+                                          "zipMapping":  "native"
+                                      },
+                  "mp7_binary_green":  {
+                                           "name":  "MP7 | Binary Green",
+                                           "weapon":  "mp7",
+                                           "category":  "gun",
+                                           "modelSource":  "clutcher",
+                                           "clutcherModel":  "./models/kx7/weapon_smg_mp7.glb",
+                                           "albedo":  "textures/weapons/mp7/mp7_binary_green.png",
+                                           "blendMode":  "raw",
+                                           "zipMapping":  "native"
+                                       },
+                  "mp9_prototype_extended":  {
+                                                 "name":  "MP9 | Prototype Extended",
+                                                 "weapon":  "mp9",
+                                                 "category":  "gun",
+                                                 "modelSource":  "clutcher",
+                                                 "clutcherModel":  "./models/kx7/weapon_smg_mp9.glb",
+                                                 "albedo":  "textures/weapons/mp9/mp9_prototype_extended.png",
+                                                 "blendMode":  "raw",
+                                                 "zipMapping":  "native"
+                                             },
+                  "nova_smart":  {
+                                     "name":  "Nova | Smart",
+                                     "weapon":  "nova",
+                                     "category":  "gun",
+                                     "modelSource":  "clutcher",
+                                     "clutcherModel":  "./models/kx7/weapon_shot_nova.glb",
+                                     "albedo":  "textures/weapons/nova/nova_smart.png",
+                                     "blendMode":  "raw",
+                                     "zipMapping":  "native"
+                                 },
+                  "r8_monarch":  {
+                                     "name":  "R8 Revolver | Monarch",
+                                     "weapon":  "r8",
+                                     "category":  "gun",
+                                     "modelSource":  "clutcher",
+                                     "clutcherModel":  "./models/kx7/weapon_pist_revolver.glb",
+                                     "albedo":  "textures/weapons/r8/r8_monarch.png",
+                                     "blendMode":  "raw",
+                                     "zipMapping":  "native"
+                                 },
+                  "scar20_scar_arctic_camo_panels":  {
+                                                         "name":  "SCAR-20 | Scar Arctic Camo Panels",
+                                                         "weapon":  "scar20",
+                                                         "category":  "gun",
+                                                         "modelSource":  "clutcher",
+                                                         "clutcherModel":  "./models/kx7/weapon_snip_scar20.glb",
+                                                         "albedo":  "textures/weapons/scar20/scar20_scar_arctic_camo_panels.png",
+                                                         "blendMode":  "raw",
+                                                         "zipMapping":  "native"
+                                                     },
+                  "tec9_perimeter_urban":  {
+                                               "name":  "Tec-9 | Perimeter Urban",
+                                               "weapon":  "tec9",
+                                               "category":  "gun",
+                                               "modelSource":  "clutcher",
+                                               "clutcherModel":  "./models/kx7/weapon_pist_tec9.glb",
+                                               "albedo":  "textures/weapons/tec9/tec9_perimeter_urban.png",
+                                               "blendMode":  "raw",
+                                               "zipMapping":  "native"
+                                           },
+                  "usps_spiral_glitch_iridescent":  {
+                                                        "name":  "USP-S | Spiral Glitch Iridescent",
+                                                        "weapon":  "usps",
+                                                        "category":  "gun",
+                                                        "modelSource":  "clutcher",
+                                                        "clutcherModel":  "./models/kx7/weapon_pist_usp_silencer.glb",
+                                                        "albedo":  "textures/weapons/usps/usps_spiral_glitch_iridescent.png",
+                                                        "blendMode":  "raw",
+                                                        "zipMapping":  "native"
+                                                    },
+                  "xm1014_black_site":  {
+                                            "name":  "XM1014 | Black Site",
+                                            "weapon":  "xm1014",
+                                            "category":  "gun",
+                                            "modelSource":  "clutcher",
+                                            "clutcherModel":  "./models/kx7/weapon_shot_xm1014.glb",
+                                            "albedo":  "textures/weapons/xm1014/xm1014_black_site.png",
+                                            "blendMode":  "raw",
+                                            "zipMapping":  "native"
+                                        },
+                  "aug_cold_sentinel":  {
+                                            "name":  "AUG | Cold Sentinel",
+                                            "weapon":  "aug",
+                                            "category":  "gun",
+                                            "modelSource":  "clutcher",
+                                            "clutcherModel":  "./models/kx7/weapon_rif_aug.glb",
+                                            "albedo":  "textures/weapons/aug/aug_cold_sentinel.png",
+                                            "blendMode":  "raw",
+                                            "zipMapping":  "native"
+                                        },
+                  "awp_longdog":  {
+                                      "name":  "AWP | Longdog",
+                                      "weapon":  "awp",
+                                      "category":  "gun",
+                                      "modelSource":  "clutcher",
+                                      "clutcherModel":  "./models/kx7/weapon_snip_awp.glb",
+                                      "albedo":  "textures/weapons/awp/awp_longdog.png",
+                                      "blendMode":  "raw",
+                                      "zipMapping":  "native"
+                                  },
+                  "mp9_latte":  {
+                                    "name":  "MP9 | Latte",
+                                    "weapon":  "mp9",
+                                    "category":  "gun",
+                                    "modelSource":  "clutcher",
+                                    "clutcherModel":  "./models/kx7/weapon_smg_mp9.glb",
+                                    "albedo":  "textures/weapons/mp9/mp9_latte.png",
+                                    "blendMode":  "raw",
+                                    "zipMapping":  "native"
+                                },
+                  "glock_train_green":  {
+                                            "name":  "Glock-18 | Train Green",
+                                            "weapon":  "glock",
+                                            "category":  "gun",
+                                            "modelSource":  "clutcher",
+                                            "clutcherModel":  "./models/kx7/weapon_pist_glock18.glb",
+                                            "albedo":  "textures/weapons/glock/glock_train_green.png",
+                                            "blendMode":  "raw",
+                                            "zipMapping":  "native"
+                                        },
+                  "famas_train_car_famas":  {
+                                                "name":  "FAMAS | Train Car Famas",
+                                                "weapon":  "famas",
+                                                "category":  "gun",
+                                                "modelSource":  "clutcher",
+                                                "clutcherModel":  "./models/kx7/weapon_rif_famas.glb",
+                                                "albedo":  "textures/weapons/famas/famas_train_car_famas.png",
+                                                "blendMode":  "raw",
+                                                "zipMapping":  "native"
+                                            },
+                  "m4a4_train_hell":  {
+                                          "name":  "M4A4 | Train Hell",
+                                          "weapon":  "m4a4",
+                                          "category":  "gun",
+                                          "modelSource":  "clutcher",
+                                          "clutcherModel":  "./models/kx7/weapon_rif_m4a4.glb",
+                                          "albedo":  "textures/weapons/m4a4/m4a4_train_hell.png",
+                                          "blendMode":  "raw",
+                                          "zipMapping":  "native"
+                                      },
+                  "mac10_train_crash":  {
+                                            "name":  "MAC-10 | Train Crash",
+                                            "weapon":  "mac10",
+                                            "category":  "gun",
+                                            "modelSource":  "clutcher",
+                                            "clutcherModel":  "./models/kx7/weapon_smg_mac10.glb",
+                                            "albedo":  "textures/weapons/mac10/mac10_train_crash.png",
+                                            "blendMode":  "raw",
+                                            "zipMapping":  "native"
+                                        },
+                  "p90_steelcraft":  {
+                                         "name":  "P90 | Steelcraft",
+                                         "weapon":  "p90",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_smg_p90.glb",
+                                         "albedo":  "textures/weapons/p90/p90_steelcraft.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "ump45_transit":  {
+                                        "name":  "UMP-45 | Transit",
+                                        "weapon":  "ump45",
+                                        "category":  "gun",
+                                        "modelSource":  "clutcher",
+                                        "clutcherModel":  "./models/kx7/weapon_smg_ump45.glb",
+                                        "albedo":  "textures/weapons/ump45/ump45_transit.png",
+                                        "blendMode":  "raw",
+                                        "zipMapping":  "native"
+                                    },
+                  "xm1014_freight":  {
+                                         "name":  "XM1014 | Freight",
+                                         "weapon":  "xm1014",
+                                         "category":  "gun",
+                                         "modelSource":  "clutcher",
+                                         "clutcherModel":  "./models/kx7/weapon_shot_xm1014.glb",
+                                         "albedo":  "textures/weapons/xm1014/xm1014_freight.png",
+                                         "blendMode":  "raw",
+                                         "zipMapping":  "native"
+                                     },
+                  "zeus_standard_issue":  {
+                                              "name":  "Zeus x27 | Standard Issue",
+                                              "weapon":  "zeus",
+                                              "category":  "gun",
+                                              "modelSource":  "clutcher",
+                                              "clutcherModel":  "./models/kx7/weapon_pist_taser.glb",
+                                              "albedo":  "textures/weapons/zeus/zeus_standard_issue.png",
+                                              "blendMode":  "raw",
+                                              "zipMapping":  "native"
+                                          },
+                  "glove_sport_flame":  {
+                                            "name":  "Sport Gloves | Flame",
+                                            "weapon":  "glove_sport",
+                                            "category":  "glove",
+                                            "modelSource":  "bundle",
+                                            "clutcherModel":  "./models/kx7/glove_sporty.glb",
+                                            "albedo":  "textures/gloves/glove_sport/glove_sport_flame.png",
+                                            "blendMode":  "raw",
+                                            "zipMapping":  "native",
+                                            "modelPath":  "models/gloves/sporty/glove_sporty.glb"
+                                        }
+              }
 }
