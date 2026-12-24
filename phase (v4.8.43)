@@ -15356,12 +15356,24 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1) {
             }
             sCtx.putImageData(im, 0, 0);
         }
-    } else if (style === 5) {
-        // Anodized Airbrushed (Fade / Amber Fade / Acid Fade): Valve RGB channel blend from actual fade_psd
+    } else if (style === 5 || style === 4 || style === 1 || style === 2 || style === 3 || style === 7 || isMask) {
+        // Valve RGB channel palette blend with per-channel contrast normalization
+        // (Valve smoke2/tiger/webs masks often peak at 0.35-0.70 rather than 1.0)
+        let rMax = 0.01, gMax = 0.01, bMax = 0.01;
+        if (style === 4 || style === 5) {
+            for (let i = 0; i < d.length; i += 4) {
+                if (d[i] > rMax) rMax = d[i];
+                if (d[i + 1] > gMax) gMax = d[i + 1];
+                if (d[i + 2] > bMax) bMax = d[i + 2];
+            }
+        }
+        const rGain = (style === 4 || style === 5) && rMax > 20 ? 255 / Math.max(115, rMax) : 1.0;
+        const gGain = (style === 4 || style === 5) && gMax > 20 ? 255 / Math.max(115, gMax) : 1.0;
+        const bGain = (style === 4 || style === 5) && bMax > 20 ? 255 / Math.max(115, bMax) : 1.0;
         for (let i = 0; i < d.length; i += 4) {
-            const r = d[i] / 255;
-            const g = d[i + 1] / 255;
-            const b = d[i + 2] / 255;
+            const r = Math.min(1, (d[i] / 255) * rGain);
+            const g = Math.min(1, (d[i + 1] / 255) * gGain);
+            const b = Math.min(1, (d[i + 2] / 255) * bGain);
             let cr = c0[0] * (1 - r) + c1[0] * r;
             let cg = c0[1] * (1 - r) + c1[1] * r;
             let cb = c0[2] * (1 - r) + c1[2] * r;
@@ -15371,55 +15383,18 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1) {
             cr = cr * (1 - b) + c3[0] * b;
             cg = cg * (1 - b) + c3[1] * b;
             cb = cb * (1 - b) + c3[2] * b;
+            // Rich marbling contrast for Doppler / Gamma Doppler / Marble Fade / Tiger Tooth / Patina
+            if (style === 4 || style === 7) {
+                const w = 0.299 * r + 0.587 * g + 0.114 * b;
+                const contrast = 0.42 + 0.92 * Math.min(1, w * 1.15);
+                cr = Math.min(255, cr * contrast);
+                cg = Math.min(255, cg * contrast);
+                cb = Math.min(255, cb * contrast);
+            }
             d[i] = Math.round(cr);
             d[i + 1] = Math.round(cg);
             d[i + 2] = Math.round(cb);
             d[i + 3] = 255;
-        }
-        sCtx.putImageData(im, 0, 0);
-    } else if (style === 4 || style === 1 || style === 2 || style === 3 || style === 7 || isMask) {
-        // Valve RGB channel palette blend: c0 base -> lerp(c1, R) -> lerp(c2, G) -> lerp(c3, B)
-        for (let i = 0; i < d.length; i += 4) {
-            const r = d[i] / 255;
-            const g = d[i + 1] / 255;
-            const b = d[i + 2] / 255;
-            if (isMask) {
-                let cr = c0[0] * (1 - r) + c1[0] * r;
-                let cg = c0[1] * (1 - r) + c1[1] * r;
-                let cb = c0[2] * (1 - r) + c1[2] * r;
-                cr = cr * (1 - g) + c2[0] * g;
-                cg = cg * (1 - g) + c2[1] * g;
-                cb = cb * (1 - g) + c2[2] * g;
-                cr = cr * (1 - b) + c3[0] * b;
-                cg = cg * (1 - b) + c3[1] * b;
-                cb = cb * (1 - b) + c3[2] * b;
-                d[i] = Math.round(cr);
-                d[i + 1] = Math.round(cg);
-                d[i + 2] = Math.round(cb);
-                d[i + 3] = 255;
-            } else {
-                // Standard CS2 weapon pattern channel formula
-                let cr = c0[0] * (1 - r) + c1[0] * r;
-                let cg = c0[1] * (1 - r) + c1[1] * r;
-                let cb = c0[2] * (1 - r) + c1[2] * r;
-                cr = cr * (1 - g) + c2[0] * g;
-                cg = cg * (1 - g) + c2[1] * g;
-                cb = cb * (1 - g) + c2[2] * g;
-                cr = cr * (1 - b) + c3[0] * b;
-                cg = cg * (1 - b) + c3[1] * b;
-                cb = cb * (1 - b) + c3[2] * b;
-                // Add slight brightness nuance for anodized/metallic finishes (Doppler, Tiger Tooth, Patina)
-                if (style === 4 || style === 7) {
-                    const lum = 0.88 + 0.24 * (0.299 * r + 0.587 * g + 0.114 * b);
-                    cr = Math.min(255, cr * lum);
-                    cg = Math.min(255, cg * lum);
-                    cb = Math.min(255, cb * lum);
-                }
-                d[i] = Math.round(cr);
-                d[i + 1] = Math.round(cg);
-                d[i + 2] = Math.round(cb);
-                d[i + 3] = 255;
-            }
         }
         sCtx.putImageData(im, 0, 0);
     }
@@ -15432,7 +15407,115 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1) {
     return srcCvs;
 }
 
-function applyDirectRawTexture(skin, img, meshes, info, isKnife) {
+const directShaderUniforms = {
+    uDirectSkin: { value: null },
+    uDirectMask: { value: null },
+    uDirectHasMask: { value: 0.0 },
+    uDirectWeaponKind: { value: 0.0 }
+};
+const directBodyVisSaved = new Map();
+
+function applyMeshBodyVariant(roots, wantLegacy) {
+    if (typeof wantLegacy !== "boolean") return false;
+    let changed = false;
+    for (const root of roots) {
+        if (!root || typeof root.traverse !== "function") continue;
+        let hasHd = false, hasLegacy = false;
+        const bodyMeshes = [];
+        root.traverse(o => {
+            if (!o || (!o.isMesh && !o.isSkinnedMesh)) return;
+            const nm = String(o.name || "");
+            if (/body_hd/i.test(nm)) { hasHd = true; bodyMeshes.push({ o, kind: "hd" }); }
+            else if (/body_legacy/i.test(nm)) { hasLegacy = true; bodyMeshes.push({ o, kind: "legacy" }); }
+        });
+        if (!hasHd || !hasLegacy) continue;
+        for (const { o, kind } of bodyMeshes) {
+            if (!directBodyVisSaved.has(o)) directBodyVisSaved.set(o, o.visible !== false);
+            const targetVis = kind === "legacy" ? wantLegacy : !wantLegacy;
+            if (o.visible !== targetVis) {
+                o.visible = targetVis;
+                changed = true;
+            }
+        }
+    }
+    return changed;
+}
+
+function patchDirectMaskedMaterial(mat, patchSig, baseTexInfo) {
+    if (!mat || mat.type === "ShaderMaterial" || mat.isShaderMaterial) return false;
+    if (!mat.map && baseTexInfo?.ctor) {
+        const white = getFallbackWhiteMap(baseTexInfo.ctor);
+        if (white) {
+            mat.__phaseDirectTempWhiteMap = true;
+            mat.map = white;
+        }
+    }
+    if (mat.__directMaskPatched) {
+        mat.__directMaskSig = patchSig;
+        return true;
+    }
+    mat.__directPrevCompile = mat.onBeforeCompile;
+    mat.__directPrevKey = mat.customProgramCacheKey;
+    mat.onBeforeCompile = function (shader, renderer) {
+        if (mat.__directPrevCompile) mat.__directPrevCompile.call(this, shader, renderer);
+        const fs = shader.fragmentShader || "";
+        const anchor = fs.includes("#include <metalnessmap_fragment>")
+            ? "#include <metalnessmap_fragment>"
+            : (fs.includes("#include <map_fragment>") ? "#include <map_fragment>" : "");
+        if (!anchor) return;
+        Object.assign(shader.uniforms, directShaderUniforms);
+        shader.fragmentShader = fs
+            .replace("#include <common>", `#include <common>
+uniform sampler2D uDirectSkin;
+uniform sampler2D uDirectMask;
+uniform float uDirectHasMask;
+uniform float uDirectWeaponKind;`)
+            .replace(anchor, `${anchor}
+#ifdef USE_MAP
+{
+  float dLinLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  float dLum = pow(max(dLinLum, 0.0), 0.4545);
+  float dPm = 1.0;
+  float dAO = 1.0;
+  if (uDirectHasMask > 0.5) {
+    vec4 pmTex = texture2D(uDirectMask, vMapUv);
+    dPm = smoothstep(0.22, 0.72, pmTex.r);
+    dAO = pmTex.g;
+  } else if (uDirectWeaponKind > 0.5 && uDirectWeaponKind < 1.5) {
+    // Fallback blade-only mask for knives when skinkit mask is unavailable (keep handle/guard/cord stock)
+    #ifdef USE_METALNESSMAP
+      dPm *= smoothstep(0.32, 0.62, metalnessFactor);
+    #else
+      #ifdef STANDARD
+        if (metalness < 0.35 && roughnessFactor > 0.52) dPm = 0.0;
+      #endif
+    #endif
+    #ifdef USE_ROUGHNESSMAP
+      dPm *= smoothstep(0.84, 0.55, roughnessFactor);
+    #endif
+    dPm *= smoothstep(0.16, 0.32, dLum);
+  } else if (uDirectWeaponKind > 1.5) {
+    // Scoped / polymer rifles (AWP, SSG08, SCAR-20, G3SG1, AUG, SG553): keep dark rubber/lens stock
+    #ifdef USE_ROUGHNESSMAP
+      dPm *= smoothstep(0.92, 0.68, roughnessFactor);
+    #endif
+    dPm *= smoothstep(0.08, 0.19, dLum);
+  }
+  vec4 dSkinCol = texture2D(uDirectSkin, vMapUv);
+  float dShade = clamp(mix(0.62, 1.08, smoothstep(0.05, 0.65, dLum)), 0.62, 1.08);
+  vec3 dFinal = dSkinCol.rgb * mix(1.0, dShade * mix(1.0, dAO, 0.22), 0.38);
+  diffuseColor.rgb = mix(diffuseColor.rgb, dFinal, dPm);
+}
+#endif`);
+    };
+    mat.customProgramCacheKey = function () { return "phaseDirectMask_v1"; };
+    mat.__directMaskPatched = true;
+    mat.__directMaskSig = patchSig;
+    mat.needsUpdate = true;
+    return true;
+}
+
+function applyDirectRawTexture(skin, img, meshes, info, isKnife, inferredWid = "") {
     if (customPatchMode && (customPatchMode !== "direct" || customActiveSkinId !== skin.id)) {
         unpatchAllCustomMaterials();
     }
@@ -15445,6 +15528,16 @@ function applyDirectRawTexture(skin, img, meshes, info, isKnife) {
     const me = skin.manifestEntry || {};
     const style = Number.isFinite(+me.style) ? +me.style : -1;
     const metallicStyle = (style === 3 || style === 4 || style === 5 || style === 7);
+    const weaponKind = getWeaponShaderKind(inferredWid || skin.weaponKey || "", isKnife);
+    const candidates = collectWeaponMaskCandidates(meshes, inferredWid || skin.weaponKey || "", isKnife);
+    const paintMaskInfo = getWeaponPaintMaskSync(candidates, { ...info, flipY: baseFlipY }, isKnife);
+    const patchSig = `${skin.id}|${skin.url}|dm|K${weaponKind}|${paintMaskInfo.key || "pbr"}|${mapping}|${img?.width || 0}`;
+
+    directShaderUniforms.uDirectSkin.value = tex;
+    directShaderUniforms.uDirectHasMask.value = paintMaskInfo.tex ? 1.0 : 0.0;
+    directShaderUniforms.uDirectMask.value = paintMaskInfo.tex || getFallbackWhiteMap(info.ctor) || tex;
+    directShaderUniforms.uDirectWeaponKind.value = weaponKind;
+
     const active = new Set();
     for (const mesh of meshes) {
         const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material])
@@ -15454,42 +15547,28 @@ function applyDirectRawTexture(skin, img, meshes, info, isKnife) {
         for (const m of mats) {
             active.add(m);
             let rec = customDirectPatchedMats.get(m);
-            if (!rec || m.map !== rec.applied) {
+            if (!rec) {
                 rec = {
-                    origMap: m.map ?? rec?.origMap ?? null,
-                    origColorHex: rec?.origColorHex ?? (m.color?.getHex ? m.color.getHex() : null),
-                    origMetalness: rec?.origMetalness ?? (typeof m.metalness === "number" ? m.metalness : null),
-                    origRoughness: rec?.origRoughness ?? (typeof m.roughness === "number" ? m.roughness : null)
+                    masked: true,
+                    origMetalness: typeof m.metalness === "number" ? m.metalness : null,
+                    origRoughness: typeof m.roughness === "number" ? m.roughness : null
                 };
                 customDirectPatchedMats.set(m, rec);
             }
-            rec.applied = tex;
-            let dirty = false;
-            if (m.map !== tex) {
-                m.map = tex;
-                if (m.color?.setHex) m.color.setHex(0xffffff);
-                dirty = true;
+            if (m.__directMaskSig !== patchSig) {
+                patchDirectMaskedMaterial(m, patchSig, { ...info, flipY: baseFlipY });
             }
             if (metallicStyle) {
                 const targetMetal = style === 7 ? 0.55 : 0.72;
                 const targetRough = style === 5 ? 0.18 : (style === 4 ? 0.22 : 0.30);
+                let dirty = false;
                 if (typeof m.metalness === "number" && m.metalness !== targetMetal) { m.metalness = targetMetal; dirty = true; }
                 if (typeof m.roughness === "number" && m.roughness !== targetRough) { m.roughness = targetRough; dirty = true; }
+                if (dirty) m.needsUpdate = true;
             }
-            if (dirty) m.needsUpdate = true;
         }
     }
-    for (const [m, saved] of customDirectPatchedMats) if (!active.has(m)) {
-        if (m.map === saved.applied) {
-            m.map = saved.origMap;
-            if (saved.origColorHex != null && m.color?.setHex) m.color.setHex(saved.origColorHex);
-            if (saved.origMetalness != null && typeof m.metalness === "number") m.metalness = saved.origMetalness;
-            if (saved.origRoughness != null && typeof m.roughness === "number") m.roughness = saved.origRoughness;
-            m.needsUpdate = true;
-        }
-        customDirectPatchedMats.delete(m);
-    }
-    customResolvedSig = `${skin.id}|${skin.url}|direct|${mapping}|${img?.width || 0}`;
+    customResolvedSig = patchSig;
     return active.size > 0;
 }
 
@@ -15943,6 +16022,22 @@ function unpatchAllCustomMaterials() {
 
         for (const [mesh,rec] of bakedMeshes) restoreBakedMesh(mesh,rec);
         for (const [m, saved] of customDirectPatchedMats.entries()) {
+            if (saved?.masked) {
+                if (m.__directPrevCompile) m.onBeforeCompile = m.__directPrevCompile;
+                else delete m.onBeforeCompile;
+                if (m.__directPrevKey) m.customProgramCacheKey = m.__directPrevKey;
+                else delete m.customProgramCacheKey;
+                if ("__phaseDirectTempWhiteMap" in m) {
+                    m.map = null;
+                    delete m.__phaseDirectTempWhiteMap;
+                }
+                m.__directMaskPatched = false;
+                delete m.__directMaskSig;
+                if (saved.origMetalness != null && typeof m.metalness === "number") m.metalness = saved.origMetalness;
+                if (saved.origRoughness != null && typeof m.roughness === "number") m.roughness = saved.origRoughness;
+                m.needsUpdate = true;
+                continue;
+            }
             if (saved.applied && m.map!==saved.applied) continue;
             if (m && saved) {
                 if ("origMap" in saved) {
@@ -15959,6 +16054,14 @@ function unpatchAllCustomMaterials() {
             if (m) delete m.__customDirectSig;
         }
         customDirectPatchedMats.clear();
+        for (const [obj, prevVis] of directBodyVisSaved.entries()) {
+            try { if (obj) obj.visible = prevVis; } catch {}
+        }
+        directBodyVisSaved.clear();
+        directShaderUniforms.uDirectHasMask.value = 0.0;
+        directShaderUniforms.uDirectMask.value = null;
+        directShaderUniforms.uDirectSkin.value = null;
+        directShaderUniforms.uDirectWeaponKind.value = 0.0;
         skinBinding=null;
         customActiveSkinId = null;
         customPatchMode = null;
@@ -16314,6 +16417,13 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
     const isKnife = typeof opts?.isKnife === "boolean" ? opts.isKnife : isKnifeWeaponId(inferredWid);
     const weaponKind = getWeaponShaderKind(inferredWid, isKnife);
 
+    // Switch Clutcher's body_legacy / body_hd mesh variant BEFORE collecting visible meshes
+    // so CS:GO legacy skins (e.g. AWP Desert Hydra, M4A4 Howl) and CS2 new skins
+    // (e.g. M4A4 Full Throttle, AK-47 B the Monster) each sample their matching UV layout.
+    if (customSkin.manifestEntry && typeof customSkin.manifestEntry.legacy === "boolean") {
+        applyMeshBodyVariant(getVmNodeRoots(game), customSkin.manifestEntry.legacy);
+    }
+
     const modelUVs=customSkin.blendMode==="raw" && isZipTexture(customSkin.url) &&
         !!bakedLayouts.get(layoutKey(customSkin.url,customSkin.weaponKey))?.pos;
     const meshes = findFirstPersonWeaponMeshes(filterRegex, { isKnife, modelUVs });
@@ -16334,20 +16444,20 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
     // CS2 manifest solid / pattern finishes (Doppler, Fade, Tiger Tooth, Hydrographic, Solid Color, etc.)
     if (customSkin.blendMode === "solid" || customSkin.manifestBlendMode === "solid") {
         const solidCvs = cs2GetSolidSurface(customSkin);
-        const ok = applyDirectRawTexture(customSkin, solidCvs, meshes, baseTexInfo, isKnife);
+        const ok = applyDirectRawTexture(customSkin, solidCvs, meshes, baseTexInfo, isKnife, inferredWid);
         if (opts?.runtimeTarget) rememberBinding(opts.runtimeTarget, solidCvs, meshes);
         return ok;
     }
     if (customSkin.blendMode === "pattern" || customSkin.manifestBlendMode === "pattern") {
         const patCvs = cs2ComposePatternSurface(customSkin, img, seed);
-        const ok = applyDirectRawTexture(customSkin, patCvs, meshes, baseTexInfo, isKnife);
+        const ok = applyDirectRawTexture(customSkin, patCvs, meshes, baseTexInfo, isKnife, inferredWid);
         if (opts?.runtimeTarget) rememberBinding(opts.runtimeTarget, patCvs, meshes);
         return ok;
     }
     // Direct UV textures (CS2 manifest raw albedos / explicit native or flip mapping)
     // must bypass the procedural shader's 0.35x repeat and seed offset.
     if (isRaw && (customSkin.isCs2Manifest || customSkin.isRawDirect || customSkin.zipMapping === "native" || customSkin.zipMapping === "flip")) {
-        const ok = applyDirectRawTexture(customSkin, img, meshes, baseTexInfo, isKnife);
+        const ok = applyDirectRawTexture(customSkin, img, meshes, baseTexInfo, isKnife, inferredWid);
         if (opts?.runtimeTarget) rememberBinding(opts.runtimeTarget, img, meshes);
         return ok;
     }
@@ -16478,16 +16588,18 @@ function bindingCurrent(tgt,img) {
 }
 function rememberBinding(tgt,img,meshes) {
     const skin=tgt.customSkin,rig=game.kx7?.rig;
-    const isDirect=customPatchMode==="baked" || customPatchMode==="direct";
-    const key=customPatchMode==="baked"?layoutKey(skin.url,skin.weaponKey):null;
+    const isBaked=customPatchMode==="baked";
+    const key=isBaked?layoutKey(skin.url,skin.weaponKey):null;
     const maps=[];
-    if(isDirect) {
+    if(isBaked) {
         for(const [mat,saved] of customDirectPatchedMats) maps.push({mat,tex:saved.applied});
+    } else if (customPatchMode==="direct") {
+        for(const mat of customDirectPatchedMats.keys()) maps.push({mat,tex:mat.map});
     } else {
         for(const mat of customPatchedMats) maps.push({mat,tex:mat.map});
     }
     skinBinding={skin,img,seed:tgt.seed,wear:tgt.wear,weapon:tgt.expectedWid,rev:skinApplyRev,
-        sig:customResolvedSig,key,direct:isDirect,layout:key?bakedLayouts.get(key):null,maps,
+        sig:customResolvedSig,key,direct:isBaked,layout:key?bakedLayouts.get(key):null,maps,
         next:performance.now()+200,rig,gun:rig?.gun,paint:rig?._paintGun,
         vm:vmScene,root:game.viewmodel?.root,model:game._viewmodel,view:game.viewmodel?.mesh,
         vmScene:game.viewmodel?.scene,alt:game.viewModel?.root,camera:game.camera,
@@ -19028,6 +19140,7 @@ function buildEngineSkinDef(item) {
     if (!item) return null;
     const wKey = item.weaponKey || itemWeaponKey(item.id);
     if (item.isCustom && item.customDef) {
+        const me = item.customDef.manifestEntry || {};
         return {
             id: item.id,
             name: `${item.prettyHead} | ${item.name}`,
@@ -19037,15 +19150,16 @@ function buildEngineSkinDef(item) {
             kit: "",
             vanilla: true,
             ours: false,
+            ...(typeof me.legacy === "boolean" ? { legacy: me.legacy } : {}),
             customSkin: item.customDef,
-            rarity: item.rarityKey || (item.cat === "knife" ? "gold" : "covert"),
+            rarity: item.rarityKey || me.rarity || (item.cat === "knife" || item.cat === "glove" ? "gold" : "covert"),
             phase: "Custom",
-            wmin: 0,
-            wmax: 1,
-            colors: ["#0A84FF", "#5E5CE6", "#BF5AF2"],
+            wmin: Number.isFinite(+me.wmin) ? +me.wmin : 0,
+            wmax: Number.isFinite(+me.wmax) ? +me.wmax : 1,
+            colors: Array.isArray(me.colors) && me.colors.length ? me.colors : ["#0A84FF", "#5E5CE6", "#BF5AF2"],
             pattern: "splotch",
             seed: item.customDef.seed || 420,
-            img: isZipTexture(item.customDef.url) ? (customImgCache.get(item.customDef.url)?.src || "") : item.customDef.url || ""
+            img: isZipTexture(item.customDef.url) ? (customImgCache.get(item.customDef.url)?.src || "") : (item.customDef.previewUrl || item.customDef.url || "")
         };
     }
     const d = DATA_SKINS.get(item.id);
