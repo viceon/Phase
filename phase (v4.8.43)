@@ -15576,13 +15576,18 @@ function applyDirectRawTexture(skin, img, meshes, info, isKnife, inferredWid = "
     if (customPatchMode && (customPatchMode !== "direct" || customActiveSkinId !== skin.id)) {
         unpatchAllCustomMaterials();
     }
+    // Re-apply body_legacy / body_hd AFTER unpatchAllCustomMaterials(),
+    // because unpatchAllCustomMaterials() restores directBodyVisSaved back to Clutcher's default (body_hd)!
+    const me = skin.manifestEntry || {};
+    if (typeof me.legacy === "boolean") {
+        applyMeshBodyVariant(getVmNodeRoots(game), me.legacy, inferredWid || skin.weaponKey || "");
+    }
     customPatchMode = "direct";
     customActiveSkinId = skin.id;
     const mapping = skin.zipMapping || "native";
     const baseFlipY = typeof info?.flipY === "boolean" ? info.flipY : (game?.kx7 ? false : true);
     const flip = mapping === "flip";
     const tex = bakedMap(skin, img, { ...info, flipY: baseFlipY, colorSpace: "srgb" }, 0, flip);
-    const me = skin.manifestEntry || {};
     const style = Number.isFinite(+me.style) ? +me.style : -1;
     const isDopplerLike = !!cs2GetDopplerPalette(skin);
     const metallicStyle = isDopplerLike || (style === 3 || style === 4 || style === 5 || style === 7);
@@ -16535,7 +16540,9 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
 
     const modelUVs=customSkin.blendMode==="raw" && isZipTexture(customSkin.url) &&
         !!bakedLayouts.get(layoutKey(customSkin.url,customSkin.weaponKey))?.pos;
-    const meshes = findFirstPersonWeaponMeshes(filterRegex, { isKnife, modelUVs });
+    // Collect visible meshes AFTER switching body variant; also fall back to un-filtered meshes if
+    // the previous unpatch hadn't run yet so we still bind the right shared material.
+    let meshes = findFirstPersonWeaponMeshes(filterRegex, { isKnife, modelUVs });
     if (!meshes.length) return false;
 
     const baseTexInfo = findBaseTextureInfo(meshes) || (isZipTexture(customSkin.url) &&
@@ -16750,6 +16757,11 @@ function syncCustomTextureRuntime(force = false) {
     const effectiveImg = (tgt.customSkin.blendMode === "pattern" || tgt.customSkin.manifestBlendMode === "pattern")
         ? cs2ComposePatternSurface(tgt.customSkin, cachedImg, tgt.seed)
         : cachedImg;
+    // Also keep body_legacy / body_hd locked if Clutcher resets visibility after equip/inspect
+    const wantLegacy = tgt.customSkin.manifestEntry?.legacy;
+    if (typeof wantLegacy === "boolean" && applyMeshBodyVariant(getVmNodeRoots(game), wantLegacy, tgt.expectedWid)) {
+        force = true;
+    }
     if (!force && bindingCurrent(tgt, effectiveImg)) return;
     if (force) customResolvedSig = "";
     const filterRe = tgt.customSkin.nameMatch ? new RegExp(tgt.customSkin.nameMatch, "i") : null;
