@@ -17337,10 +17337,45 @@ function syncCustomGloveTextureRuntime(force = false) {
     return true;
 }
 
+let cs2Idle2Rig = null;
+let cs2Idle2NextAt = 0;
+
+function tickCs2KnifeIdle2() {
+    if (!state.includeCS2 || destroyed) {
+        cs2Idle2Rig = null;
+        cs2Idle2NextAt = 0;
+        return;
+    }
+    const rig = game?.kx7?.rig;
+    if (!rig || rig.weaponId !== "knife_css" || !rig.has?.("idle2") || typeof rig.play !== "function") {
+        cs2Idle2Rig = null;
+        cs2Idle2NextAt = 0;
+        return;
+    }
+    const curName = rig.current?.getClip?.()?.name || "";
+    if (curName !== "idle") {
+        cs2Idle2NextAt = 0;
+        return;
+    }
+    const now = performance.now();
+    if (cs2Idle2Rig !== rig || !cs2Idle2NextAt) {
+        cs2Idle2Rig = rig;
+        cs2Idle2NextAt = now + 4000 + Math.random() * 5000;
+        return;
+    }
+    if (now >= cs2Idle2NextAt) {
+        cs2Idle2NextAt = 0;
+        try {
+            rig.play("idle2", { loop: false, fade: 0.25, idleAfter: "idle", idleFade: 0.25 });
+        } catch {}
+    }
+}
+
 // Fast per-frame viewmodel check (sync image cache, zero localStorage JSON parsing)
 function customSkinUpdate() {
     syncCustomTextureRuntime(false);
     syncCustomGloveTextureRuntime(false);
+    tickCs2KnifeIdle2();
 }
 
 /* ============================================================
