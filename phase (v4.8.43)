@@ -14208,9 +14208,16 @@ function normalizeCustomSkin(raw) {
         noMask: blendMode === "wrap",
         invertMask: !!raw.invertMask,
         threshold,
-        repeat: [rep0, rep1],
+        repeat: (Array.isArray(raw.repeat) && Number.isFinite(+raw.repeat[0])) ? [rep0, rep1] : ((raw.isCs2Manifest || raw.isRawDirect) ? [1, 1] : [rep0, rep1]),
         seed,
-        nameMatch: raw.nameMatch && !/^[a-z0-9_]+$/i.test(raw.nameMatch) ? String(raw.nameMatch) : ""
+        nameMatch: raw.nameMatch && !/^[a-z0-9_]+$/i.test(raw.nameMatch) ? String(raw.nameMatch) : "",
+        ...(raw.isCs2Manifest ? { isCs2Manifest: true } : {}),
+        ...(raw.isRawDirect ? { isRawDirect: true } : {}),
+        ...(raw.manifestBlendMode ? { manifestBlendMode: String(raw.manifestBlendMode) } : {}),
+        ...(raw.manifestEntry && typeof raw.manifestEntry === "object" ? { manifestEntry: raw.manifestEntry } : {}),
+        ...(raw.previewUrl ? { previewUrl: String(raw.previewUrl) } : {}),
+        ...(raw.rarity ? { rarity: String(raw.rarity) } : {}),
+        ...(Array.isArray(raw.colors) && raw.colors.length ? { colors: raw.colors } : {})
     };
 }
 
@@ -15225,7 +15232,11 @@ function applyBakedTexture(skin,img,meshes,info,isKnife) {
         }
     }
     for (const [m,saved] of customDirectPatchedMats) if (!active.has(m)) {
-        if (m.map===saved.applied) { m.map=saved.origMap; m.needsUpdate=true; }
+        if (m.map===saved.applied) {
+            m.map=saved.origMap;
+            if (saved.origColorHex != null && m.color?.setHex) m.color.setHex(saved.origColorHex);
+            m.needsUpdate=true;
+        }
         customDirectPatchedMats.delete(m);
     }
     trimBakedSlots();
@@ -15237,6 +15248,249 @@ function applyBakedTexture(skin,img,meshes,info,isKnife) {
             if (el.dataset.bakedStatus===skin.id) paintBakedStatus(el,state);
     }
     return active.size>0;
+}
+
+const cs2ComposedSurfaceCache = new Map();
+
+function cs2ParseHexRgb(hex, fallback = [128, 128, 128]) {
+    if (typeof hex !== "string") return fallback;
+    const s = hex.trim().replace(/^#/, "");
+    if (s.length !== 6) return fallback;
+    const n = parseInt(s, 16);
+    if (!Number.isFinite(n)) return fallback;
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function cs2GetSolidSurface(skin) {
+    const key = "solid|" + (skin.id || "") + "|" + (skin.colors?.[0] || "");
+    if (cs2ComposedSurfaceCache.has(key)) return cs2ComposedSurfaceCache.get(key);
+    const c = document.createElement("canvas");
+    c.width = c.height = 8;
+    const ctx = c.getContext("2d");
+    if (ctx) {
+        ctx.fillStyle = (Array.isArray(skin.colors) && skin.colors[0]) || "#505050";
+        ctx.fillRect(0, 0, 8, 8);
+    }
+    cs2ComposedSurfaceCache.set(key, c);
+    return c;
+}
+
+function cs2ComposePatternSurface(skin, patImg, seed = 1) {
+    const me = skin.manifestEntry || {};
+    const style = Number.isFinite(+me.style) ? +me.style : 1;
+    const scale = Math.max(0.5, Math.min(8.0, Math.abs(Number(me.scale) || 1.5)));
+    const rotDeg = Number(me.rot) || 0;
+    const sNum = Number.isFinite(+seed) ? Math.round(+seed) : 1;
+    const key = `pat|${skin.id}|${sNum}|${style}|${scale}|${rotDeg}`;
+    if (cs2ComposedSurfaceCache.has(key)) return cs2ComposedSurfaceCache.get(key);
+
+    const cols = Array.isArray(skin.colors) && skin.colors.length ? skin.colors : (me.colors || ["#404040", "#707070", "#909090", "#b0b0b0"]);
+    const c0 = cs2ParseHexRgb(cols[0], [80, 80, 80]);
+    const c1 = cs2ParseHexRgb(cols[1], c0);
+    const c2 = cs2ParseHexRgb(cols[2], c1);
+    const c3 = cs2ParseHexRgb(cols[3], c2);
+
+    const size = 512;
+    const srcCvs = document.createElement("canvas");
+    srcCvs.width = srcCvs.height = size;
+    const sCtx = srcCvs.getContext("2d", { willReadFrequently: true });
+    if (!sCtx) return patImg;
+
+    const ox = hashSeed(sNum * 1.13 + 0.7) * size;
+    const oy = hashSeed(sNum * 2.37 + 1.9) * size;
+    const rad = rotDeg * Math.PI / 180;
+    const effScale = Math.max(0.5, Math.min(6.0, style === 5 ? 1.0 : scale * 0.5));
+
+    try {
+        sCtx.fillStyle = cols[0] || "#404040";
+        sCtx.fillRect(0, 0, size, size);
+        const pat = sCtx.createPattern(patImg, "repeat");
+        if (pat && typeof pat.setTransform === "function" && typeof DOMMatrix === "function") {
+            const mat = new DOMMatrix()
+                .translate(size * 0.5, size * 0.5)
+                .rotate(rotDeg)
+                .translate(ox - size * 0.5, oy - size * 0.5)
+                .scale((size / Math.max(1, patImg.naturalWidth || patImg.width || size)) / effScale,
+                       (size / Math.max(1, patImg.naturalHeight || patImg.height || size)) / effScale);
+            pat.setTransform(mat);
+            sCtx.fillStyle = pat;
+            sCtx.fillRect(0, 0, size, size);
+        } else {
+            sCtx.save();
+            sCtx.translate(size * 0.5, size * 0.5);
+            sCtx.rotate(rad);
+            sCtx.drawImage(patImg, -size * 0.5, -size * 0.5, size, size);
+            sCtx.restore();
+        }
+    } catch {
+        sCtx.drawImage(patImg, 0, 0, size, size);
+    }
+
+    const im = sCtx.getImageData(0, 0, size, size);
+    const d = im.data;
+    const isMask = !!me.maskMode;
+    const isRamp = !!me.rampMode;
+
+    // Check if the pattern is already a rich full-color ramp/artwork (e.g. Doppler/Fade override)
+    if (isRamp) {
+        // Map noise/gradient luminance horizontally across the color ramp
+        const rampCvs = document.createElement("canvas");
+        const rw = Math.max(1, patImg.naturalWidth || patImg.width || 1);
+        const rh = Math.max(1, patImg.naturalHeight || patImg.height || 1);
+        rampCvs.width = rw;
+        rampCvs.height = rh;
+        const rCtx = rampCvs.getContext("2d", { willReadFrequently: true });
+        if (rCtx) {
+            rCtx.drawImage(patImg, 0, 0, rw, rh);
+            const rd = rCtx.getImageData(0, 0, rw, rh).data;
+            for (let y = 0; y < size; y++) {
+                for (let x = 0; x < size; x++) {
+                    const idx = (y * size + x) * 4;
+                    const t = Math.max(0, Math.min(1, (Math.sin((x + ox) * 0.014) * 0.5 + 0.5) * 0.65 + (Math.cos((y + oy) * 0.017) * 0.5 + 0.5) * 0.35));
+                    const rx = Math.min(rw - 1, Math.floor(t * (rw - 1))) * 4;
+                    d[idx] = rd[rx];
+                    d[idx + 1] = rd[rx + 1];
+                    d[idx + 2] = rd[rx + 2];
+                    d[idx + 3] = 255;
+                }
+            }
+            sCtx.putImageData(im, 0, 0);
+        }
+    } else if (style === 5) {
+        // Anodized Airbrushed (Fade / Amber Fade / Acid Fade): Valve RGB channel blend from actual fade_psd
+        for (let i = 0; i < d.length; i += 4) {
+            const r = d[i] / 255;
+            const g = d[i + 1] / 255;
+            const b = d[i + 2] / 255;
+            let cr = c0[0] * (1 - r) + c1[0] * r;
+            let cg = c0[1] * (1 - r) + c1[1] * r;
+            let cb = c0[2] * (1 - r) + c1[2] * r;
+            cr = cr * (1 - g) + c2[0] * g;
+            cg = cg * (1 - g) + c2[1] * g;
+            cb = cb * (1 - g) + c2[2] * g;
+            cr = cr * (1 - b) + c3[0] * b;
+            cg = cg * (1 - b) + c3[1] * b;
+            cb = cb * (1 - b) + c3[2] * b;
+            d[i] = Math.round(cr);
+            d[i + 1] = Math.round(cg);
+            d[i + 2] = Math.round(cb);
+            d[i + 3] = 255;
+        }
+        sCtx.putImageData(im, 0, 0);
+    } else if (style === 4 || style === 1 || style === 2 || style === 3 || style === 7 || isMask) {
+        // Valve RGB channel palette blend: c0 base -> lerp(c1, R) -> lerp(c2, G) -> lerp(c3, B)
+        for (let i = 0; i < d.length; i += 4) {
+            const r = d[i] / 255;
+            const g = d[i + 1] / 255;
+            const b = d[i + 2] / 255;
+            if (isMask) {
+                let cr = c0[0] * (1 - r) + c1[0] * r;
+                let cg = c0[1] * (1 - r) + c1[1] * r;
+                let cb = c0[2] * (1 - r) + c1[2] * r;
+                cr = cr * (1 - g) + c2[0] * g;
+                cg = cg * (1 - g) + c2[1] * g;
+                cb = cb * (1 - g) + c2[2] * g;
+                cr = cr * (1 - b) + c3[0] * b;
+                cg = cg * (1 - b) + c3[1] * b;
+                cb = cb * (1 - b) + c3[2] * b;
+                d[i] = Math.round(cr);
+                d[i + 1] = Math.round(cg);
+                d[i + 2] = Math.round(cb);
+                d[i + 3] = 255;
+            } else {
+                // Standard CS2 weapon pattern channel formula
+                let cr = c0[0] * (1 - r) + c1[0] * r;
+                let cg = c0[1] * (1 - r) + c1[1] * r;
+                let cb = c0[2] * (1 - r) + c1[2] * r;
+                cr = cr * (1 - g) + c2[0] * g;
+                cg = cg * (1 - g) + c2[1] * g;
+                cb = cb * (1 - g) + c2[2] * g;
+                cr = cr * (1 - b) + c3[0] * b;
+                cg = cg * (1 - b) + c3[1] * b;
+                cb = cb * (1 - b) + c3[2] * b;
+                // Add slight brightness nuance for anodized/metallic finishes (Doppler, Tiger Tooth, Patina)
+                if (style === 4 || style === 7) {
+                    const lum = 0.88 + 0.24 * (0.299 * r + 0.587 * g + 0.114 * b);
+                    cr = Math.min(255, cr * lum);
+                    cg = Math.min(255, cg * lum);
+                    cb = Math.min(255, cb * lum);
+                }
+                d[i] = Math.round(cr);
+                d[i + 1] = Math.round(cg);
+                d[i + 2] = Math.round(cb);
+                d[i + 3] = 255;
+            }
+        }
+        sCtx.putImageData(im, 0, 0);
+    }
+
+    if (cs2ComposedSurfaceCache.size > 48) {
+        const firstKey = cs2ComposedSurfaceCache.keys().next().value;
+        cs2ComposedSurfaceCache.delete(firstKey);
+    }
+    cs2ComposedSurfaceCache.set(key, srcCvs);
+    return srcCvs;
+}
+
+function applyDirectRawTexture(skin, img, meshes, info, isKnife) {
+    if (customPatchMode && (customPatchMode !== "direct" || customActiveSkinId !== skin.id)) {
+        unpatchAllCustomMaterials();
+    }
+    customPatchMode = "direct";
+    customActiveSkinId = skin.id;
+    const mapping = skin.zipMapping || "native";
+    const baseFlipY = typeof info?.flipY === "boolean" ? info.flipY : (game?.kx7 ? false : true);
+    const flip = mapping === "flip";
+    const tex = bakedMap(skin, img, { ...info, flipY: baseFlipY, colorSpace: "srgb" }, 0, flip);
+    const me = skin.manifestEntry || {};
+    const style = Number.isFinite(+me.style) ? +me.style : -1;
+    const metallicStyle = (style === 3 || style === 4 || style === 5 || style === 7);
+    const active = new Set();
+    for (const mesh of meshes) {
+        const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material])
+            .filter(m => m && !isExcludedVmName(m.name) &&
+                !/^(?:shared[_ .-]|.*(?:lens|glass|reticle|chargemeter))/i.test(m.name || "") &&
+                !isUnpaintablePartName(m.name, isKnife));
+        for (const m of mats) {
+            active.add(m);
+            let rec = customDirectPatchedMats.get(m);
+            if (!rec || m.map !== rec.applied) {
+                rec = {
+                    origMap: m.map ?? rec?.origMap ?? null,
+                    origColorHex: rec?.origColorHex ?? (m.color?.getHex ? m.color.getHex() : null),
+                    origMetalness: rec?.origMetalness ?? (typeof m.metalness === "number" ? m.metalness : null),
+                    origRoughness: rec?.origRoughness ?? (typeof m.roughness === "number" ? m.roughness : null)
+                };
+                customDirectPatchedMats.set(m, rec);
+            }
+            rec.applied = tex;
+            let dirty = false;
+            if (m.map !== tex) {
+                m.map = tex;
+                if (m.color?.setHex) m.color.setHex(0xffffff);
+                dirty = true;
+            }
+            if (metallicStyle) {
+                const targetMetal = style === 7 ? 0.55 : 0.72;
+                const targetRough = style === 5 ? 0.18 : (style === 4 ? 0.22 : 0.30);
+                if (typeof m.metalness === "number" && m.metalness !== targetMetal) { m.metalness = targetMetal; dirty = true; }
+                if (typeof m.roughness === "number" && m.roughness !== targetRough) { m.roughness = targetRough; dirty = true; }
+            }
+            if (dirty) m.needsUpdate = true;
+        }
+    }
+    for (const [m, saved] of customDirectPatchedMats) if (!active.has(m)) {
+        if (m.map === saved.applied) {
+            m.map = saved.origMap;
+            if (saved.origColorHex != null && m.color?.setHex) m.color.setHex(saved.origColorHex);
+            if (saved.origMetalness != null && typeof m.metalness === "number") m.metalness = saved.origMetalness;
+            if (saved.origRoughness != null && typeof m.roughness === "number") m.roughness = saved.origRoughness;
+            m.needsUpdate = true;
+        }
+        customDirectPatchedMats.delete(m);
+    }
+    customResolvedSig = `${skin.id}|${skin.url}|direct|${mapping}|${img?.width || 0}`;
+    return active.size > 0;
 }
 
 const zipImages = new Map();
@@ -15693,6 +15947,9 @@ function unpatchAllCustomMaterials() {
             if (m && saved) {
                 if ("origMap" in saved) {
                     m.map = saved.origMap;
+                    if (saved.origColorHex != null && m.color?.setHex) m.color.setHex(saved.origColorHex);
+                    if (saved.origMetalness != null && typeof m.metalness === "number") m.metalness = saved.origMetalness;
+                    if (saved.origRoughness != null && typeof m.roughness === "number") m.roughness = saved.origRoughness;
                     m.needsUpdate = true;
                 } else if (m.map) {
                     m.map.image = saved;
@@ -16074,6 +16331,26 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
         if (opts?.runtimeTarget) rememberBinding(opts.runtimeTarget,img,meshes);
         return ok;
     }
+    // CS2 manifest solid / pattern finishes (Doppler, Fade, Tiger Tooth, Hydrographic, Solid Color, etc.)
+    if (customSkin.blendMode === "solid" || customSkin.manifestBlendMode === "solid") {
+        const solidCvs = cs2GetSolidSurface(customSkin);
+        const ok = applyDirectRawTexture(customSkin, solidCvs, meshes, baseTexInfo, isKnife);
+        if (opts?.runtimeTarget) rememberBinding(opts.runtimeTarget, solidCvs, meshes);
+        return ok;
+    }
+    if (customSkin.blendMode === "pattern" || customSkin.manifestBlendMode === "pattern") {
+        const patCvs = cs2ComposePatternSurface(customSkin, img, seed);
+        const ok = applyDirectRawTexture(customSkin, patCvs, meshes, baseTexInfo, isKnife);
+        if (opts?.runtimeTarget) rememberBinding(opts.runtimeTarget, patCvs, meshes);
+        return ok;
+    }
+    // Direct UV textures (CS2 manifest raw albedos / explicit native or flip mapping)
+    // must bypass the procedural shader's 0.35x repeat and seed offset.
+    if (isRaw && (customSkin.isCs2Manifest || customSkin.isRawDirect || customSkin.zipMapping === "native" || customSkin.zipMapping === "flip")) {
+        const ok = applyDirectRawTexture(customSkin, img, meshes, baseTexInfo, isKnife);
+        if (opts?.runtimeTarget) rememberBinding(opts.runtimeTarget, img, meshes);
+        return ok;
+    }
     if (customPatchMode && customPatchMode !== "shader") {
         unpatchAllCustomMaterials();
     }
@@ -16130,6 +16407,12 @@ async function applyCustomSkinToMesh(customSkin, seed = 1, wear = 0.001, opts = 
     const norm = normalizeCustomSkin(customSkin);
     if (!norm) return false;
     try {
+        if (norm.blendMode === "solid" || norm.manifestBlendMode === "solid") {
+            const filterRe = norm.nameMatch ? new RegExp(norm.nameMatch, "i") : null;
+            const weaponKey = opts?.weaponKey || opts?.knifeKey || norm.weapon || game?.kx7?.rig?.weaponId || game?.weapons?.current || "";
+            const isKnife = typeof opts?.isKnife === "boolean" ? opts.isKnife : isKnifeWeaponId(weaponKey);
+            return applyCustomTextureWithImg(norm, cs2GetSolidSurface(norm), seed ?? norm.seed, wear, filterRe, { isKnife, weaponKey });
+        }
         if (isZipTexture(norm.url) && norm.blendMode==="raw") await loadBakedLayout(norm);
         const img = await loadCustomImage(norm.url);
         const filterRe = norm.nameMatch ? new RegExp(norm.nameMatch, "i") : null;
@@ -16189,21 +16472,22 @@ function bindingCurrent(tgt,img) {
     }
     for(let i=0;i<b.maps.length;i++) {
         const pair=b.maps[i];
-        if(pair.mat.map!==pair.tex || (b.key && pair.tex.image!==img)) return false;
+        if(pair.mat.map!==pair.tex || ((b.key||b.direct) && pair.tex.image!==img)) return false;
     }
     return true;
 }
 function rememberBinding(tgt,img,meshes) {
     const skin=tgt.customSkin,rig=game.kx7?.rig;
+    const isDirect=customPatchMode==="baked" || customPatchMode==="direct";
     const key=customPatchMode==="baked"?layoutKey(skin.url,skin.weaponKey):null;
     const maps=[];
-    if(key) {
+    if(isDirect) {
         for(const [mat,saved] of customDirectPatchedMats) maps.push({mat,tex:saved.applied});
     } else {
         for(const mat of customPatchedMats) maps.push({mat,tex:mat.map});
     }
     skinBinding={skin,img,seed:tgt.seed,wear:tgt.wear,weapon:tgt.expectedWid,rev:skinApplyRev,
-        sig:customResolvedSig,key,layout:key?bakedLayouts.get(key):null,maps,
+        sig:customResolvedSig,key,direct:isDirect,layout:key?bakedLayouts.get(key):null,maps,
         next:performance.now()+200,rig,gun:rig?.gun,paint:rig?._paintGun,
         vm:vmScene,root:game.viewmodel?.root,model:game._viewmodel,view:game.viewmodel?.mesh,
         vmScene:game.viewmodel?.scene,alt:game.viewModel?.root,camera:game.camera,
@@ -16229,7 +16513,8 @@ function syncCustomTextureRuntime(force = false) {
             : (rigWid === tgt.curWid);
         if (!sameWeapon) return;
     }
-    const cachedImg = customImgCache.get(tgt.customSkin.url);
+    const isSolidSkin = tgt.customSkin.blendMode === "solid" || tgt.customSkin.manifestBlendMode === "solid";
+    const cachedImg = isSolidSkin ? cs2GetSolidSurface(tgt.customSkin) : customImgCache.get(tgt.customSkin.url);
     if (!cachedImg || (isZipTexture(tgt.customSkin.url) && !validBakedImage(cachedImg))) {
         if (customImgPromises.has(tgt.customSkin.url)) return;
         const lastFail = customImgFailAt.get(tgt.customSkin.url) || 0;
@@ -16241,7 +16526,10 @@ function syncCustomTextureRuntime(force = false) {
         }
         return;
     }
-    if (!force && bindingCurrent(tgt,cachedImg)) return;
+    const effectiveImg = (tgt.customSkin.blendMode === "pattern" || tgt.customSkin.manifestBlendMode === "pattern")
+        ? cs2ComposePatternSurface(tgt.customSkin, cachedImg, tgt.seed)
+        : cachedImg;
+    if (!force && bindingCurrent(tgt, effectiveImg)) return;
     if (force) customResolvedSig = "";
     const filterRe = tgt.customSkin.nameMatch ? new RegExp(tgt.customSkin.nameMatch, "i") : null;
     applyCustomTextureWithImg(tgt.customSkin, cachedImg, tgt.seed, tgt.wear, filterRe, {
@@ -16807,6 +17095,11 @@ function syncCustomSkinsToCatalog() {
         for (const c of cs2ManifestSkins.values()) {
             if (seen.has(c.id)) continue;
             const prettyHead = PRETTY_HEADS[c.head] || PRETTY_HEADS[String(c.weaponKey || "").toUpperCase()] || c.head;
+            const me = c.manifestEntry || {};
+            const rarityKey = c.rarity || me.rarity || (c.cat === "knife" || c.cat === "glove" ? "gold" : "covert");
+            const palette = (Array.isArray(c.colors) && c.colors.length)
+                ? c.colors
+                : (Array.isArray(me.colors) && me.colors.length ? me.colors : ["#0A84FF", "#5E5CE6", "#BF5AF2"]);
             CATALOG.push({
                 id: c.id,
                 imgKey: c.id,
@@ -16816,13 +17109,13 @@ function syncCustomSkinsToCatalog() {
                 head: c.head,
                 prettyHead,
                 name: c.name,
-                rarityKey: c.cat === "knife" || c.cat === "glove" ? "gold" : "covert",
-                palette: ["#0A84FF", "#5E5CE6", "#BF5AF2"],
+                rarityKey,
+                palette,
                 isCustom: true,
                 isCS2: true,
                 isCs2Manifest: true,
                 customDef: c,
-                hay: (`${c.id} ${c.head} ${prettyHead} ${c.name} ${c.weaponKey} cs2 bundle`).toLowerCase()
+                hay: (`${c.id} ${c.head} ${prettyHead} ${c.name} ${c.weaponKey} ${me.collection || ""} cs2 bundle`).toLowerCase()
             });
         }
     }
@@ -17627,22 +17920,42 @@ function cs2SyncManifestEntries(manifest) {
     }
     const skins = manifest?.skins && typeof manifest.skins === "object" ? manifest.skins : {};
     for (const [id, entry] of Object.entries(skins)) {
-        if (!entry || typeof entry !== "object" || !entry.albedo) continue;
-        const albedoUrl = cs2ResolveRawUrl(entry.albedo, manifest.baseUrl);
+        if (!entry || typeof entry !== "object") continue;
+        const mBlend = entry.blendMode || "raw";
+        const texField = entry.albedo || entry.pattern || "";
+        const albedoUrl = texField ? cs2ResolveRawUrl(texField, manifest.baseUrl) : (mBlend === "solid" ? `phase-solid://${id}` : null);
+        const previewUrl = entry.preview ? cs2ResolveRawUrl(entry.preview, manifest.baseUrl) : null;
         if (!albedoUrl) continue;
         const wKey = String(entry.weapon || "").trim();
         const fullName = String(entry.name || id);
         const skinName = fullName.includes("|") ? fullName.split("|").slice(1).join("|").trim() : fullName;
+        const normMode = (mBlend === "pattern" || mBlend === "solid") ? "raw" : mBlend;
+        const zipMapping = entry.zipMapping || "native";
         const norm = normalizeCustomSkin({
             id,
             name: skinName,
             weaponKey: wKey || "ak47",
             url: albedoUrl,
-            blendMode: entry.blendMode || "raw",
-            zipMapping: entry.zipMapping || "native"
+            blendMode: normMode,
+            zipMapping,
+            repeat: Array.isArray(entry.repeat) ? entry.repeat : [1, 1],
+            isCs2Manifest: true,
+            isRawDirect: true,
+            previewUrl: previewUrl || "",
+            rarity: entry.rarity || "",
+            colors: Array.isArray(entry.colors) ? entry.colors : undefined
         });
         if (!norm) continue;
-        cs2ManifestSkins.set(id, { ...norm, isCs2Manifest: true, modelSource: entry.modelSource || "clutcher", clutcherModel: entry.clutcherModel || null, manifestEntry: entry });
+        cs2ManifestSkins.set(id, {
+            ...norm,
+            isCs2Manifest: true,
+            isRawDirect: true,
+            manifestBlendMode: mBlend,
+            previewUrl: previewUrl || "",
+            modelSource: entry.modelSource || "clutcher",
+            clutcherModel: entry.clutcherModel || null,
+            manifestEntry: entry
+        });
     }
     if (cs2ManifestSkins.size || addedCatalogModel) {
         syncCustomSkinsToCatalog();
@@ -17770,21 +18083,34 @@ async function applyCs2Skin(skinId, opts = null) {
     try {
         const manifest = await fetchCs2Manifest();
         const entry = manifest?.skins?.[skinId];
-        if (!entry || !entry.albedo) {
+        if (!entry || (!entry.albedo && !entry.pattern && entry.blendMode !== "solid")) {
             console.warn("[PHASE] CS2 skin not found in manifest:", skinId);
             return false;
         }
         const modelInfo = await resolveCs2ModelUrl(skinId);
-        const albedoUrl = cs2ResolveRawUrl(entry.albedo, manifest.baseUrl);
+        const mBlend = entry.blendMode || "raw";
+        const texField = entry.albedo || entry.pattern || "";
+        const albedoUrl = texField ? cs2ResolveRawUrl(texField, manifest.baseUrl) : (mBlend === "solid" ? `phase-solid://${skinId}` : null);
         if (!albedoUrl) return false;
-        const customSkin = cs2ManifestSkins.get(skinId) || normalizeCustomSkin({
-            id: skinId,
-            name: entry.name || skinId,
-            weaponKey: entry.weapon || "ak47",
-            url: albedoUrl,
-            blendMode: entry.blendMode || "raw",
-            zipMapping: entry.zipMapping || "native"
-        });
+        const normMode = (mBlend === "pattern" || mBlend === "solid") ? "raw" : mBlend;
+        const customSkin = cs2ManifestSkins.get(skinId) || {
+            ...normalizeCustomSkin({
+                id: skinId,
+                name: entry.name || skinId,
+                weaponKey: entry.weapon || "ak47",
+                url: albedoUrl,
+                blendMode: normMode,
+                zipMapping: entry.zipMapping || "native",
+                repeat: Array.isArray(entry.repeat) ? entry.repeat : [1, 1],
+                isCs2Manifest: true,
+                isRawDirect: true,
+                colors: Array.isArray(entry.colors) ? entry.colors : undefined
+            }),
+            isCs2Manifest: true,
+            isRawDirect: true,
+            manifestBlendMode: mBlend,
+            manifestEntry: entry
+        };
         if (!customSkin) return false;
         return await applyCustomSkinToMesh(customSkin, opts?.seed ?? 1, opts?.wear ?? 0.001, {
             ...(opts || {}),
@@ -17878,6 +18204,7 @@ function generateSkinSvgFallback(item) {
 
 function getSkinImgUrl(item) {
     if (!item) return "";
+    if (item.isCustom && item.customDef?.previewUrl) return item.customDef.previewUrl;
     if (item.isCustom && item.customDef?.url) return item.customDef.url;
     const d = DATA_SKINS.get(item.id);
     if (d && resolvedImgTemplate) {
@@ -17891,20 +18218,31 @@ function attachSkinImage(imgEl, item) {
     delete imgEl.dataset.zipImage;
     if (item.isCustom && isZipTexture(item.customDef?.url)) return showZipImage(imgEl,item.customDef.url);
 
-    if (item.isCustom && item.customDef?.url) {
-        const u = item.customDef.url;
-        if (!u.startsWith("data:") && !u.startsWith("blob:")) imgEl.crossOrigin = "anonymous";
+    if (item.isCustom && (item.customDef?.previewUrl || (item.customDef?.url && !String(item.customDef.url).startsWith("phase-solid://")))) {
+        const safeUrl = item.customDef.url && !String(item.customDef.url).startsWith("phase-solid://") ? item.customDef.url : "";
+        const primary = item.customDef.previewUrl || safeUrl;
+        const secondary = (item.customDef.previewUrl && safeUrl && item.customDef.previewUrl !== safeUrl)
+            ? safeUrl
+            : null;
+        let triedSecondary = false;
+        if (!primary.startsWith("data:") && !primary.startsWith("blob:")) imgEl.crossOrigin = "anonymous";
         else imgEl.removeAttribute("crossorigin");
         imgEl.onerror = () => {
             if (imgEl.crossOrigin) {
                 imgEl.removeAttribute("crossorigin");
-                imgEl.src = u;
+                imgEl.src = triedSecondary && secondary ? secondary : primary;
+                return;
+            }
+            if (!triedSecondary && secondary) {
+                triedSecondary = true;
+                if (!secondary.startsWith("data:") && !secondary.startsWith("blob:")) imgEl.crossOrigin = "anonymous";
+                imgEl.src = secondary;
                 return;
             }
             imgEl.onerror = null;
             imgEl.src = generateSkinSvgFallback(item);
         };
-        imgEl.src = u;
+        imgEl.src = primary;
         return;
     }
 
@@ -17926,10 +18264,13 @@ const setSkinImgWithFallback = attachSkinImage;
 
 const RARITY_STYLES = {
     gold:       { name: "GOLD",       color: "#FFD60A", glow: "rgba(255, 214, 10, 0.55)" },
+    contraband: { name: "CONTRABAND", color: "#E4AE39", glow: "rgba(228, 174, 57, 0.52)" },
     covert:     { name: "COVERT",     color: "#EB4B4B", glow: "rgba(235, 75, 75, 0.5)" },
     classified: { name: "CLASSIFIED", color: "#D32CE6", glow: "rgba(211, 44, 230, 0.45)" },
     restricted: { name: "RESTRICTED", color: "#8847FF", glow: "rgba(136, 71, 255, 0.45)" },
-    milspec:    { name: "MIL-SPEC",   color: "#4B69FF", glow: "rgba(75, 105, 255, 0.45)" }
+    milspec:    { name: "MIL-SPEC",   color: "#4B69FF", glow: "rgba(75, 105, 255, 0.45)" },
+    industrial: { name: "INDUSTRIAL", color: "#5E98D9", glow: "rgba(94, 152, 217, 0.42)" },
+    consumer:   { name: "CONSUMER",   color: "#B0C3D9", glow: "rgba(176, 195, 217, 0.35)" }
 };
 
 function getSkinRarity(it) {
