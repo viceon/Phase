@@ -15423,13 +15423,13 @@ function cs2GetDopplerPalette(skin) {
     return null;
 }
 
-function cs2ComposePatternSurface(skin, patImg, seed = 1) {
+function cs2ComposePatternSurface(skin, patImg, seed = 1, rawTile = false) {
     const me = skin.manifestEntry || {};
     const style = Number.isFinite(+me.style) ? +me.style : 1;
     const scale = Math.max(0.5, Math.min(8.0, Math.abs(Number(me.scale) || 1.5)));
     const rotDeg = Number(me.rot) || 0;
     const sNum = Number.isFinite(+seed) ? Math.round(+seed) : 1;
-    const key = `pat3|${skin.id}|${sNum}|${style}|${scale}|${rotDeg}`;
+    const key = `pat4|${skin.id}|${rawTile ? "raw" : sNum}|${style}|${scale}|${rotDeg}`;
     if (cs2ComposedSurfaceCache.has(key)) return cs2ComposedSurfaceCache.get(key);
 
     const dopPal = cs2GetDopplerPalette(skin);
@@ -15449,33 +15449,36 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1) {
     const ox = hashSeed(sNum * 1.13 + 0.7) * size;
     const oy = hashSeed(sNum * 2.37 + 1.9) * size;
     const rad = rotDeg * Math.PI / 180;
-    // Keep full multi-band swirling smoke & stripes visible (never zoom in 2.6x on Tiger Tooth or Doppler)
-    const isSmokeFinish = (!!dopPal && !isTigerTooth) || /smoke/i.test(me.pattern || "");
-    const effScale = isTigerTooth ? 1.0 : (style === 7 ? 1.0 : Math.max(0.65, Math.min(2.0, style === 5 ? 1.0 : (isSmokeFinish ? 1.15 : 1.0))));
-
-    try {
-        sCtx.fillStyle = cols[0] || "#404040";
-        sCtx.fillRect(0, 0, size, size);
-        const pat = sCtx.createPattern(patImg, "repeat");
-        if (pat && typeof pat.setTransform === "function" && typeof DOMMatrix === "function") {
-            const mat = new DOMMatrix()
-                .translate(size * 0.5, size * 0.5)
-                .rotate(rotDeg)
-                .translate(ox - size * 0.5, oy - size * 0.5)
-                .scale((size / Math.max(1, patImg.naturalWidth || patImg.width || size)) / effScale,
-                       (size / Math.max(1, patImg.naturalHeight || patImg.height || size)) / effScale);
-            pat.setTransform(mat);
-            sCtx.fillStyle = pat;
-            sCtx.fillRect(0, 0, size, size);
-        } else {
-            sCtx.save();
-            sCtx.translate(size * 0.5, size * 0.5);
-            sCtx.rotate(rad);
-            sCtx.drawImage(patImg, -size * 0.5, -size * 0.5, size, size);
-            sCtx.restore();
-        }
-    } catch {
+    // When rawTile=true (uDirectProj=2.0), keep the tile 100% seamless & unrotated so GLSL handles rotation/scale/seed with zero wrap seams!
+    if (rawTile) {
         sCtx.drawImage(patImg, 0, 0, size, size);
+    } else {
+        const isSmokeFinish = (!!dopPal && !isTigerTooth) || /smoke/i.test(me.pattern || "");
+        const effScale = isTigerTooth ? 1.0 : (style === 7 ? 1.0 : Math.max(0.65, Math.min(2.0, style === 5 ? 1.0 : (isSmokeFinish ? 1.15 : 1.0))));
+        try {
+            sCtx.fillStyle = cols[0] || "#404040";
+            sCtx.fillRect(0, 0, size, size);
+            const pat = sCtx.createPattern(patImg, "repeat");
+            if (pat && typeof pat.setTransform === "function" && typeof DOMMatrix === "function") {
+                const mat = new DOMMatrix()
+                    .translate(size * 0.5, size * 0.5)
+                    .rotate(rotDeg)
+                    .translate(ox - size * 0.5, oy - size * 0.5)
+                    .scale((size / Math.max(1, patImg.naturalWidth || patImg.width || size)) / effScale,
+                           (size / Math.max(1, patImg.naturalHeight || patImg.height || size)) / effScale);
+                pat.setTransform(mat);
+                sCtx.fillStyle = pat;
+                sCtx.fillRect(0, 0, size, size);
+            } else {
+                sCtx.save();
+                sCtx.translate(size * 0.5, size * 0.5);
+                sCtx.rotate(rad);
+                sCtx.drawImage(patImg, -size * 0.5, -size * 0.5, size, size);
+                sCtx.restore();
+            }
+        } catch {
+            sCtx.drawImage(patImg, 0, 0, size, size);
+        }
     }
 
     const im = sCtx.getImageData(0, 0, size, size);
@@ -15509,11 +15512,11 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1) {
             sCtx.putImageData(im, 0, 0);
         }
     } else if (isTigerTooth) {
-        // Valve tiger_7dbb6a26.webp is a G-channel STRIPE mask on black (0 = bright gold blade, G=1 = dark bronze stripes!)
+        // Valve tiger_7dbb6a26.webp is a G-channel STRIPE mask on black (0 = gleaming anodized gold, G=1 = warm bronze tiger stripes)
         for (let i = 0; i < d.length; i += 4) {
-            const stripe = Math.min(1, Math.max(0, (d[i + 1] / 255) * 1.12));
-            const baseR = 248, baseG = 178, baseB = 28;
-            const darkR = 62, darkG = 28, darkB = 4;
+            const stripe = Math.pow(Math.min(1, Math.max(0, d[i + 1] / 255)), 0.85);
+            const baseR = 246, baseG = 166, baseB = 26;
+            const darkR = 92, darkG = 42, darkB = 6;
             d[i] = Math.round(baseR * (1 - stripe) + darkR * stripe);
             d[i + 1] = Math.round(baseG * (1 - stripe) + darkG * stripe);
             d[i + 2] = Math.round(baseB * (1 - stripe) + darkB * stripe);
@@ -15646,8 +15649,32 @@ const directShaderUniforms = {
     uDirectUpRange: { value: [0.0, 1.0] },
     uDirectFade0: { value: [0.85, 0.58, 0.16] },
     uDirectFade1: { value: [0.91, 0.28, 0.47] },
-    uDirectFade2: { value: [0.36, 0.27, 0.78] }
+    uDirectFade2: { value: [0.36, 0.27, 0.78] },
+    uDirectPatScale: { value: 1.0 },
+    uDirectPatRot: { value: 0.0 },
+    uDirectPatOff: { value: [0.0, 0.0] }
 };
+function cs2PatternShaderParams(skin, axes, seed = 1) {
+    const me = skin?.manifestEntry || {};
+    const rawScale = Math.max(0.25, Math.min(8.0, Math.abs(Number(me.scale) || 1.0)));
+    const pSpan = Math.max(0.0001, (axes?.range?.[1] ?? 1) - (axes?.range?.[0] ?? 0));
+    // Auto-detect meters vs inches so weapon-length scaling matches Valve's g_flWeaponLength1 = 32.0
+    const lenInches = pSpan > 2.0 ? pSpan : pSpan * 39.3701;
+    const isDopplerLike = !!cs2GetDopplerPalette(skin);
+    const isTigerTooth = /tiger\s*(?:orange|tooth)/i.test(`${skin?.id || ""} ${skin?.name || ""} ${me.name || ""}`) || /tiger_/i.test(me.pattern || "");
+    const sizeFactor = me.ignoreScale ? 1.0 : (lenInches / 32.0);
+    let patScale = rawScale * sizeFactor;
+    if (isTigerTooth) patScale = Math.max(1.1, Math.min(2.6, patScale));
+    else if (isDopplerLike) patScale = Math.max(0.85, Math.min(1.6, 1.0));
+    else patScale = Math.max(0.75, Math.min(3.5, patScale));
+    const rotDeg = Number(me.rot) || 0;
+    const sNum = Number.isFinite(+seed) ? Math.round(+seed) : 1;
+    return {
+        scale: patScale,
+        rot: rotDeg * Math.PI / 180,
+        off: [hashSeed(sNum * 1.13 + 0.7), hashSeed(sNum * 2.37 + 1.9)]
+    };
+}
 function cs2ComputeObjAxes(meshes) {
     let minX = Infinity, minY = Infinity, minZ = Infinity;
     let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
@@ -15758,7 +15785,10 @@ uniform vec2 uDirectRange;
 uniform vec2 uDirectUpRange;
 uniform vec3 uDirectFade0;
 uniform vec3 uDirectFade1;
-uniform vec3 uDirectFade2;`)
+uniform vec3 uDirectFade2;
+uniform float uDirectPatScale;
+uniform float uDirectPatRot;
+uniform vec2 uDirectPatOff;`)
             .replace(anchor, `${anchor}
 #ifdef USE_MAP
 {
@@ -15805,11 +15835,14 @@ uniform vec3 uDirectFade2;`)
       ? mix(uDirectFade0, uDirectFade1, smoothstep(0.05, 0.52, al))
       : mix(uDirectFade1, uDirectFade2, smoothstep(0.48, 0.96, al));
   } else if (uDirectProj > 1.5) {
-    // Isotropic 1:1 object-space planar side projection (prevents ~10x lengthwise stretch on knives)
+    // Seamless isotropic 1:1 object-space planar side projection with GLSL rotation, Valve scale & seed offset (zero wrap seams!)
     float pSpan = max(0.0001, uDirectRange.y - uDirectRange.x);
-    float uP = (dot(vPhasePos, uDirectAlong) - uDirectRange.x) / pSpan;
-    float vP = (dot(vPhasePos, uDirectUp) - 0.5 * (uDirectUpRange.x + uDirectUpRange.y)) / pSpan + 0.5;
-    dSkinRgb = texture2D(uDirectSkin, fract(vec2(uP, vP))).rgb;
+    float uP = (dot(vPhasePos, uDirectAlong) - uDirectRange.x) / pSpan - 0.5;
+    float vP = (dot(vPhasePos, uDirectUp) - 0.5 * (uDirectUpRange.x + uDirectUpRange.y)) / pSpan;
+    float cR = cos(uDirectPatRot);
+    float sR = sin(uDirectPatRot);
+    vec2 rotUv = vec2(uP * cR - vP * sR, uP * sR + vP * cR) * uDirectPatScale + uDirectPatOff + vec2(0.5);
+    dSkinRgb = texture2D(uDirectSkin, rotUv).rgb;
   } else {
     dSkinRgb = texture2D(uDirectSkin, vMapUv).rgb;
   }
@@ -15825,14 +15858,14 @@ uniform vec3 uDirectFade2;`)
 }
 #endif`);
     };
-    mat.customProgramCacheKey = function () { return "phaseDirectMask_v6"; };
+    mat.customProgramCacheKey = function () { return "phaseDirectMask_v7"; };
     mat.__directMaskPatched = true;
     mat.__directMaskSig = patchSig;
     mat.needsUpdate = true;
     return true;
 }
 
-function applyDirectRawTexture(skin, img, meshes, info, isKnife, inferredWid = "") {
+function applyDirectRawTexture(skin, img, meshes, info, isKnife, inferredWid = "", seed = 1) {
     if (customPatchMode && (customPatchMode !== "direct" || customActiveSkinId !== skin.id)) {
         unpatchAllCustomMaterials();
     }
@@ -15908,9 +15941,13 @@ function applyDirectRawTexture(skin, img, meshes, info, isKnife, inferredWid = "
     directShaderUniforms.uDirectUp.value = axes.up;
     directShaderUniforms.uDirectRange.value = axes.range;
     directShaderUniforms.uDirectUpRange.value = axes.upRange;
+    const patParams = cs2PatternShaderParams(skin, axes, seed);
     directShaderUniforms.uDirectFade0.value = toLin(fCols[0]);
     directShaderUniforms.uDirectFade1.value = toLin(fCols[1]);
     directShaderUniforms.uDirectFade2.value = toLin(fCols[2]);
+    directShaderUniforms.uDirectPatScale.value = patParams.scale;
+    directShaderUniforms.uDirectPatRot.value = patParams.rot;
+    directShaderUniforms.uDirectPatOff.value = patParams.off;
 
     const active = new Set();
     for (const mesh of meshes) {
@@ -16879,10 +16916,10 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
         if (cs2Layout) {
             const isSolid = customSkin.blendMode === "solid" || customSkin.manifestBlendMode === "solid";
             const isPattern = customSkin.blendMode === "pattern" || customSkin.manifestBlendMode === "pattern";
-            const effImg = isSolid ? cs2GetSolidSurface(customSkin) : (isPattern ? cs2ComposePatternSurface(customSkin, img, seed) : img);
             const style = Number.isFinite(+me.style) ? +me.style : -1;
             const isDopplerLike = !!cs2GetDopplerPalette(customSkin);
             const projMode = style === 5 ? 1.0 : ((isDopplerLike || style === 4 || style === 7) ? 2.0 : 0.0);
+            const effImg = isSolid ? cs2GetSolidSurface(customSkin) : (isPattern ? cs2ComposePatternSurface(customSkin, img, seed, projMode > 1.5) : img);
             const needMask = isSolid || isPattern || projMode > 0.5;
             const proxySkin = { ...customSkin, zipMapping: "body", blendMode: "raw" };
             let maskPostPatch = null;
@@ -16897,6 +16934,7 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
                 const sig = `${customSkin.id}|cs2body|${cleanGun}|${wantLegacy ? "L" : "H"}|P${projMode}|${paintMaskInfo.key || "nomask"}`;
                 maskPostPatch = (mat, tex, _slot, bodyMeshes) => {
                     const axes = projMode > 0.5 ? cs2ComputeObjAxes(bodyMeshes) : { along: [1, 0, 0], up: [0, 1, 0], range: [0, 1], upRange: [0, 1] };
+                    const patParams = cs2PatternShaderParams(customSkin, axes, seed);
                     directShaderUniforms.uDirectSkin.value = tex;
                     directShaderUniforms.uDirectHasMask.value = paintMaskInfo.tex ? 1.0 : 0.0;
                     directShaderUniforms.uDirectBodyMode.value = 1.0;
@@ -16910,6 +16948,9 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
                     directShaderUniforms.uDirectFade0.value = toLin(fCols[0]);
                     directShaderUniforms.uDirectFade1.value = toLin(fCols[1]);
                     directShaderUniforms.uDirectFade2.value = toLin(fCols[2]);
+                    directShaderUniforms.uDirectPatScale.value = patParams.scale;
+                    directShaderUniforms.uDirectPatRot.value = patParams.rot;
+                    directShaderUniforms.uDirectPatOff.value = patParams.off;
                     if (mat.__directMaskSig !== sig) patchDirectMaskedMaterial(mat, sig, { ...baseTexInfo, flipY: false });
                     if (isDopplerLike || style === 4 || style === 5 || style === 7) {
                         const targetMetal = isDopplerLike ? 0.38 : (style === 5 ? 0.36 : (style === 7 ? 0.32 : 0.34));
@@ -16930,20 +16971,23 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
     // CS2 manifest solid / pattern finishes (Doppler, Fade, Tiger Tooth, Hydrographic, Solid Color, etc.)
     if (customSkin.blendMode === "solid" || customSkin.manifestBlendMode === "solid") {
         const solidCvs = cs2GetSolidSurface(customSkin);
-        const ok = applyDirectRawTexture(customSkin, solidCvs, meshes, baseTexInfo, isKnife, inferredWid);
+        const ok = applyDirectRawTexture(customSkin, solidCvs, meshes, baseTexInfo, isKnife, inferredWid, seed);
         if (opts?.runtimeTarget) rememberBinding(opts.runtimeTarget, solidCvs, meshes);
         return ok;
     }
     if (customSkin.blendMode === "pattern" || customSkin.manifestBlendMode === "pattern") {
-        const patCvs = cs2ComposePatternSurface(customSkin, img, seed);
-        const ok = applyDirectRawTexture(customSkin, patCvs, meshes, baseTexInfo, isKnife, inferredWid);
+        const meP = customSkin.manifestEntry || {};
+        const stP = Number.isFinite(+meP.style) ? +meP.style : -1;
+        const useRawTile = stP !== 5 && (!!cs2GetDopplerPalette(customSkin) || stP === 4 || stP === 7);
+        const patCvs = cs2ComposePatternSurface(customSkin, img, seed, useRawTile);
+        const ok = applyDirectRawTexture(customSkin, patCvs, meshes, baseTexInfo, isKnife, inferredWid, seed);
         if (opts?.runtimeTarget) rememberBinding(opts.runtimeTarget, patCvs, meshes);
         return ok;
     }
     // Direct UV textures (CS2 manifest raw albedos / explicit native or flip mapping)
     // must bypass the procedural shader's 0.35x repeat and seed offset.
     if (isRaw && (customSkin.isCs2Manifest || customSkin.isRawDirect || customSkin.zipMapping === "native" || customSkin.zipMapping === "flip")) {
-        const ok = applyDirectRawTexture(customSkin, img, meshes, baseTexInfo, isKnife, inferredWid);
+        const ok = applyDirectRawTexture(customSkin, img, meshes, baseTexInfo, isKnife, inferredWid, seed);
         if (opts?.runtimeTarget) rememberBinding(opts.runtimeTarget, img, meshes);
         return ok;
     }
@@ -17128,8 +17172,12 @@ function syncCustomTextureRuntime(force = false) {
         }
         return;
     }
-    const effectiveImg = (tgt.customSkin.blendMode === "pattern" || tgt.customSkin.manifestBlendMode === "pattern")
-        ? cs2ComposePatternSurface(tgt.customSkin, cachedImg, tgt.seed)
+    const isPatTarget = tgt.customSkin.blendMode === "pattern" || tgt.customSkin.manifestBlendMode === "pattern";
+    const meT = tgt.customSkin.manifestEntry || {};
+    const stT = Number.isFinite(+meT.style) ? +meT.style : -1;
+    const rawTileT = stT !== 5 && (!!cs2GetDopplerPalette(tgt.customSkin) || stT === 4 || stT === 7);
+    const effectiveImg = isPatTarget
+        ? cs2ComposePatternSurface(tgt.customSkin, cachedImg, tgt.seed, rawTileT)
         : cachedImg;
     // Also keep body_legacy / body_hd locked if Clutcher resets visibility after equip/inspect
     const wantLegacy = tgt.customSkin.manifestEntry?.legacy;
