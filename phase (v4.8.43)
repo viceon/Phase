@@ -15607,11 +15607,13 @@ uniform vec3 uDirectFade2;`)
     #endif
     dPm *= smoothstep(0.16, 0.32, dLum);
   } else if (uDirectWeaponKind > 1.5) {
-    // Scoped / polymer rifles (AWP, SSG08, SCAR-20, G3SG1, AUG, SG553): keep dark rubber/lens/scope stock
+    // Scoped / polymer rifles fallback before Valve mask arrives: keep dark neutral scope/barrel/lens/rubber stock
+    float dSat = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+    if (dSat < 0.04 && dLum < 0.42) dPm = 0.0;
     #ifdef USE_ROUGHNESSMAP
-      dPm *= smoothstep(0.88, 0.60, roughnessFactor);
+      dPm *= smoothstep(0.86, 0.58, roughnessFactor);
     #endif
-    dPm *= smoothstep(0.12, 0.24, dLum);
+    dPm *= smoothstep(0.24, 0.36, dLum);
   }
   vec3 dSkinRgb;
   if (uDirectProj > 0.5 && uDirectProj < 1.5) {
@@ -15673,8 +15675,13 @@ function applyDirectRawTexture(skin, img, meshes, info, isKnife, inferredWid = "
         const rgb = cs2ParseHexRgb(hex, [200, 150, 80]);
         return rgb.map(v => Math.pow(Math.max(0, Math.min(1, v / 255)), 2.2));
     };
-    // For Fade (style 5): skip neutral gray/white base color0 if 4 colors are present (use gold -> pink -> purple)
-    const fCols = cols.length >= 4 ? [cols[1], cols[2], cols[3]] : [cols[0], cols[1] || cols[0], cols[2] || cols[1] || cols[0]];
+    // For Fade (style 5): use rich metallic CS2 Fade gradient (skipping neutral gray base color0)
+    // and avoid washed-out pastel tones on classic Fade finishes (keep Amber Fade / Acid Fade intact).
+    const fadeName = `${skin.id || ""} ${skin.name || ""} ${me.name || ""}`.toLowerCase();
+    const isClassicFade = style === 5 && /\bfade\b/.test(fadeName) && !/amber|acid|marble|crossfade/.test(fadeName);
+    const fCols = isClassicFade
+        ? ["#c77a14", "#d81860", "#3e2ac8"]
+        : (cols.length >= 4 ? [cols[1], cols[2], cols[3]] : [cols[0], cols[1] || cols[0], cols[2] || cols[1] || cols[0]]);
 
     if (inferredWid && !directBodyLogOnce.has("uv|" + inferredWid + "|" + skin.id)) {
         directBodyLogOnce.add("uv|" + inferredWid + "|" + skin.id);
@@ -16432,13 +16439,16 @@ function getWeaponPaintMaskSync(candidates, baseTexInfo, isKnife) {
         if (!customWeaponMaskPromises.has(cacheKey) && typeof document !== "undefined") {
             const p = (async () => {
                 let tex = null;
+                const ghBase = (typeof GH_CS2_SKINS_RAW === "string" ? GH_CS2_SKINS_RAW : "https://raw.githubusercontent.com/viceon/Phase/main/cs2-skins/");
                 if (isKnife) {
-                    // Prefer our exact CS2 Valve blade-only mask from GitHub cs2-skins/masks/ for ALL knives
-                    // (covers all 14 bundled knives + all 6 built-in knives accurately without painting handles/bolsters!)
+                    // Exact Valve CS2 blade-only mask from GitHub cs2-skins/masks/ for ALL 20 knives
                     const kId = String(key).startsWith("knife_") ? key : ("knife_" + key);
-                    const ghMaskUrl = (typeof GH_CS2_SKINS_RAW === "string" ? GH_CS2_SKINS_RAW : "https://raw.githubusercontent.com/viceon/Phase/main/cs2-skins/") + `masks/${kId}.png`;
-                    tex = await loadImageBitmapToMaskTex(ghMaskUrl, "r", baseTexInfo);
+                    tex = await loadImageBitmapToMaskTex(ghBase + `masks/${kId}.png`, "r", baseTexInfo);
                     if (!tex) tex = await loadImageBitmapToMaskTex(`models/skinkit/${key}_steel.webp`, "r", baseTexInfo);
+                } else {
+                    // Exact Valve CS2 body-only mask from GitHub cs2-skins/masks/ for ALL 35 guns
+                    // (keeps scopes, lenses, barrels, bolts, bipods, mags, rubber stock unpainted!)
+                    tex = await loadImageBitmapToMaskTex(ghBase + `masks/${key}.png`, "r", baseTexInfo);
                 }
                 if (!tex) {
                     tex = await loadImageBitmapToMaskTex(`models/skinkit/${key}.webp`, "a", baseTexInfo);
