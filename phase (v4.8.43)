@@ -18301,7 +18301,17 @@ function installCs2FetchHook() {
                             const res = await orig.apply(window, callArgs);
                             if (res && res.ok) return res;
                             if (res && res.status === 404) {
-                                // 1. Try cached/CDN Clutcher vm knife rig (hashed assets.clutcher.io URLs)
+                                // 1. Try bundled CS2 viewmodel animation rig from manifest vmPath
+                                const bundleVm = await fetchCs2VmRig(vmId);
+                                if (bundleVm?.buf) {
+                                    cs2Trace("info", "vm/" + vmId + ".glb 404 -> served CS2 vm rig " + bundleVm.url + " (" + bundleVm.buf.byteLength + " bytes)");
+                                    return new Response(bundleVm.buf.slice(0), {
+                                        status: 200,
+                                        statusText: "OK",
+                                        headers: { "Content-Type": "model/gltf-binary" }
+                                    });
+                                }
+                                // 2. Try cached/CDN Clutcher vm rig (hashed assets.clutcher.io URLs)
                                 const cdnRig = await resolveClutcherVmKnifeRig(orig);
                                 if (cdnRig?.buf) {
                                     cs2Trace("info", "vm/" + vmId + ".glb 404 -> served CDN rig " + cdnRig.url + " (" + cdnRig.buf.byteLength + " bytes)");
@@ -18311,7 +18321,7 @@ function installCs2FetchHook() {
                                         headers: { "Content-Type": "model/gltf-binary" }
                                     });
                                 }
-                                // 2. Fallback to legacy relative ./models/kx7/vm/ paths if ever hosted
+                                // 3. Fallback to legacy relative ./models/kx7/vm/ paths if ever hosted
                                 const teamDef = game?.player?.team === "T" ? "knife_t" : "knife_ct";
                                 const otherDef = teamDef === "knife_t" ? "knife_ct" : "knife_t";
                                 for (const fbName of [teamDef, otherDef, "knife_karambit"]) {
@@ -18519,6 +18529,9 @@ let cs2ManifestFailAt = 0;
 const cs2ModelBufferCache = new Map();
 const cs2ModelPending = new Map();
 const cs2ModelFailAt = new Map();
+const cs2VmBufferCache = new Map();
+const cs2VmPending = new Map();
+const cs2VmFailAt = new Map();
 const cs2ManifestSkins = new Map();
 
 function cs2ResolveRawUrl(relPath, baseUrl = cs2ManifestCache?.baseUrl || GH_CS2_SKINS_RAW) {
@@ -18758,6 +18771,47 @@ async function fetchCs2Model(id, force = false) {
         return resolved.clutcherUrl ? { id, source: "clutcher", url: resolved.clutcherUrl, buffer: null, entry: resolved.entry } : null;
     }
     return { ...resolved, buffer };
+}
+
+async function fetchCs2VmRig(vmId, force = false) {
+    if (!vmId || typeof vmId !== "string") return null;
+    const key = vmId.toLowerCase();
+    const manifest = await fetchCs2Manifest();
+    const relPath = manifest?.models?.[key]?.vmPath;
+    if (typeof relPath !== "string" || !relPath.trim()) return null;
+    const url = cs2ResolveRawUrl(relPath, manifest.baseUrl);
+    if (!url) return null;
+    if (!force && cs2VmBufferCache.has(url)) {
+        return { url, buf: cs2VmBufferCache.get(url) };
+    }
+    if (!force && cs2VmPending.has(url)) {
+        const buf = await cs2VmPending.get(url);
+        return buf ? { url, buf } : null;
+    }
+    const failAt = cs2VmFailAt.get(url) || 0;
+    if (!force && failAt && Date.now() - failAt < GH_CS2_RETRY_MS) {
+        return null;
+    }
+    const req = (async () => {
+        try {
+            const res = await cs2RawFetch(url, { mode: "cors", cache: force ? "reload" : "default" });
+            if (!res || !res.ok) throw new Error("HTTP " + (res ? res.status : "ERR"));
+            const buf = await res.arrayBuffer();
+            if (!isClutcherVmKnifeRig(buf)?.ok) throw new Error("Invalid vm rig GLB");
+            cs2VmBufferCache.set(url, buf);
+            cs2VmFailAt.delete(url);
+            return buf;
+        } catch (err) {
+            cs2VmFailAt.set(url, Date.now());
+            console.warn("[PHASE] Failed to fetch CS2 vm rig " + key + ":", err);
+            return null;
+        } finally {
+            if (cs2VmPending.get(url) === req) cs2VmPending.delete(url);
+        }
+    })();
+    cs2VmPending.set(url, req);
+    const buf = await req;
+    return buf ? { url, buf } : null;
 }
 
 async function applyCs2Skin(skinId, opts = null) {
@@ -28819,6 +28873,7 @@ window.__phaseMove = {
         fetchManifest: fetchCs2Manifest,
         resolveModelUrl: resolveCs2ModelUrl,
         fetchModel: fetchCs2Model,
+        fetchVmRig: fetchCs2VmRig,
         applySkin: applyCs2Skin,
         syncGloveTexture: syncCustomGloveTextureRuntime,
         restoreGloveTextures: restoreCustomGloveMaterials,
