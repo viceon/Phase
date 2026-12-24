@@ -15415,7 +15415,8 @@ const directShaderUniforms = {
 };
 const directBodyVisSaved = new Map();
 
-function applyMeshBodyVariant(roots, wantLegacy) {
+const directBodyLogOnce = new Set();
+function applyMeshBodyVariant(roots, wantLegacy, logWid = "") {
     if (typeof wantLegacy !== "boolean") return false;
     let changed = false;
     for (const root of roots) {
@@ -15428,6 +15429,11 @@ function applyMeshBodyVariant(roots, wantLegacy) {
             if (/body_hd/i.test(nm)) { hasHd = true; bodyMeshes.push({ o, kind: "hd" }); }
             else if (/body_legacy/i.test(nm)) { hasLegacy = true; bodyMeshes.push({ o, kind: "legacy" }); }
         });
+        const lk = `${logWid}|${root.name || ""}|${wantLegacy}`;
+        if (logWid && !directBodyLogOnce.has(lk)) {
+            directBodyLogOnce.add(lk);
+            console.info("[PHASE CS2] body variant", { wid: logWid, hasHd, hasLegacy, wantLegacy, count: bodyMeshes.length });
+        }
         if (!hasHd || !hasLegacy) continue;
         for (const { o, kind } of bodyMeshes) {
             if (!directBodyVisSaved.has(o)) directBodyVisSaved.set(o, o.visible !== false);
@@ -15746,7 +15752,10 @@ function isExcludedVmName(name) {
     return !!name && (NON_WEAPON_TOKEN_RE.test(name) || NON_WEAPON_CAMEL_RE.test(name));
 }
 function isKnifeHandleName(name) {
-    return !!name && (KNIFE_HANDLE_RE.test(name) || KNIFE_HANDLE_CAMEL_RE.test(name)) && !KNIFE_BLADE_RE.test(name);
+    if (!name) return false;
+    // Never treat a top-level knife mesh/material (e.g. weapon_knife_cord / weapon_knife_cord.body_legacy) as a handle!
+    if (/^weapon_knife_[a-z0-9_]+(?:\.(?:body_legacy|body_hd))?$/i.test(String(name).trim())) return false;
+    return (KNIFE_HANDLE_RE.test(name) || KNIFE_HANDLE_CAMEL_RE.test(name)) && !KNIFE_BLADE_RE.test(name);
 }
 function isUnpaintableGunPartName(name) {
     if (!name) return false;
@@ -16166,50 +16175,80 @@ function collectWeaponMaskCandidates(meshes, weaponKey, isKnife) {
 }
 
 function loadImageBitmapToMaskTex(url, channel, baseTexInfo) {
+    const decodeImg = img => {
+        try {
+            const w = img.naturalWidth || img.width || 0;
+            const h = img.naturalHeight || img.height || 0;
+            if (!w || !h) return null;
+            const cvs = document.createElement("canvas");
+            cvs.width = w;
+            cvs.height = h;
+            const ctx = cvs.getContext("2d", { willReadFrequently: true });
+            if (!ctx) return null;
+            ctx.drawImage(img, 0, 0, w, h);
+            const im = ctx.getImageData(0, 0, w, h);
+            const d = im.data;
+            let minV = 255, maxV = 0;
+            for (let i = 0; i < d.length; i += 4) {
+                const v = channel === "a" ? d[i + 3] : d[i];
+                const ao = channel === "a" ? d[i + 2] : 255;
+                const edge = channel === "a" ? d[i] : 0;
+                if (v < minV) minV = v;
+                if (v > maxV) maxV = v;
+                d[i] = v;      // R = paintable mask
+                d[i + 1] = ao; // G = kit4.b baked AO
+                d[i + 2] = edge;
+                d[i + 3] = 255;
+            }
+            // Reject opaque solid images or all-black blanks so PBR fallback stays in charge
+            if (maxV < 30 || (channel === "a" && minV > 245)) return null;
+            ctx.putImageData(im, 0, 0);
+            const tex = new baseTexInfo.ctor(cvs);
+            tex.flipY = baseTexInfo.flipY;
+            tex.wrapS = baseTexInfo.wrapS ?? 1001;
+            tex.wrapT = baseTexInfo.wrapT ?? 1001;
+            if ("colorSpace" in tex) tex.colorSpace = "";
+            tex.needsUpdate = true;
+            return tex;
+        } catch {
+            return null;
+        }
+    };
     return new Promise(resolve => {
         try {
+            const isInline = /^data:|^blob:/i.test(url);
             const img = new Image();
-            img.crossOrigin = "anonymous";
-            img.onload = () => {
-                try {
-                    const w = img.naturalWidth || img.width || 0;
-                    const h = img.naturalHeight || img.height || 0;
-                    if (!w || !h) { resolve(null); return; }
-                    const cvs = document.createElement("canvas");
-                    cvs.width = w;
-                    cvs.height = h;
-                    const ctx = cvs.getContext("2d", { willReadFrequently: true });
-                    if (!ctx) { resolve(null); return; }
-                    ctx.drawImage(img, 0, 0, w, h);
-                    const im = ctx.getImageData(0, 0, w, h);
-                    const d = im.data;
-                    let minV = 255, maxV = 0;
-                    for (let i = 0; i < d.length; i += 4) {
-                        const v = channel === "a" ? d[i + 3] : d[i];
-                        const ao = channel === "a" ? d[i + 2] : 255;
-                        const edge = channel === "a" ? d[i] : 0;
-                        if (v < minV) minV = v;
-                        if (v > maxV) maxV = v;
-                        d[i] = v;      // R = paintable mask
-                        d[i + 1] = ao; // G = kit4.b baked AO
-                        d[i + 2] = edge;
-                        d[i + 3] = 255;
+            if (!isInline) img.crossOrigin = "anonymous";
+            img.onload = () => resolve(decodeImg(img));
+            img.onerror = async () => {
+                if (!isInline) {
+                    try {
+                        const res = await fetch(url, { mode: "cors", cache: "reload" });
+                        if (res.ok) {
+                            const bImg = await blobToImage(await res.blob());
+                            resolve(decodeImg(bImg));
+                            return;
+                        }
+                    } catch {}
+                    if (typeof GM_xmlhttpRequest === "function") {
+                        try {
+                            const blob = await new Promise((resGm, rejGm) => {
+                                GM_xmlhttpRequest({
+                                    method: "GET",
+                                    url,
+                                    responseType: "blob",
+                                    onload: r => (r.status >= 200 && r.status < 300 && r.response) ? resGm(r.response) : rejGm(new Error("GM status " + r.status)),
+                                    onerror: rejGm
+                                });
+                            });
+                            const bImg = await blobToImage(blob);
+                            resolve(decodeImg(bImg));
+                            return;
+                        } catch {}
                     }
-                    // Reject opaque solid images or all-black blanks so PBR fallback stays in charge
-                    if (maxV < 30 || (channel === "a" && minV > 245)) { resolve(null); return; }
-                    ctx.putImageData(im, 0, 0);
-                    const tex = new baseTexInfo.ctor(cvs);
-                    tex.flipY = baseTexInfo.flipY;
-                    tex.wrapS = baseTexInfo.wrapS ?? 1001;
-                    tex.wrapT = baseTexInfo.wrapT ?? 1001;
-                    if ("colorSpace" in tex) tex.colorSpace = "";
-                    tex.needsUpdate = true;
-                    resolve(tex);
-                } catch {
-                    resolve(null);
                 }
+                resolve(null);
             };
-            img.onerror = () => resolve(null);
             img.src = url;
         } catch {
             resolve(null);
@@ -16230,7 +16269,12 @@ function getWeaponPaintMaskSync(candidates, baseTexInfo, isKnife) {
             const p = (async () => {
                 let tex = null;
                 if (isKnife) {
-                    tex = await loadImageBitmapToMaskTex(`models/skinkit/${key}_steel.webp`, "r", baseTexInfo);
+                    // Prefer our exact CS2 Valve blade-only mask from GitHub cs2-skins/masks/ for ALL knives
+                    // (covers all 14 bundled knives + all 6 built-in knives accurately without painting handles/bolsters!)
+                    const kId = String(key).startsWith("knife_") ? key : ("knife_" + key);
+                    const ghMaskUrl = (typeof GH_CS2_SKINS_RAW === "string" ? GH_CS2_SKINS_RAW : "https://raw.githubusercontent.com/viceon/Phase/main/cs2-skins/") + `masks/${kId}.png`;
+                    tex = await loadImageBitmapToMaskTex(ghMaskUrl, "r", baseTexInfo);
+                    if (!tex) tex = await loadImageBitmapToMaskTex(`models/skinkit/${key}_steel.webp`, "r", baseTexInfo);
                 }
                 if (!tex) {
                     tex = await loadImageBitmapToMaskTex(`models/skinkit/${key}.webp`, "a", baseTexInfo);
@@ -16421,7 +16465,7 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
     // so CS:GO legacy skins (e.g. AWP Desert Hydra, M4A4 Howl) and CS2 new skins
     // (e.g. M4A4 Full Throttle, AK-47 B the Monster) each sample their matching UV layout.
     if (customSkin.manifestEntry && typeof customSkin.manifestEntry.legacy === "boolean") {
-        applyMeshBodyVariant(getVmNodeRoots(game), customSkin.manifestEntry.legacy);
+        applyMeshBodyVariant(getVmNodeRoots(game), customSkin.manifestEntry.legacy, inferredWid);
     }
 
     const modelUVs=customSkin.blendMode==="raw" && isZipTexture(customSkin.url) &&
