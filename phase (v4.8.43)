@@ -127,10 +127,41 @@ const KNIFE_LABELS = {
     "knife_talon": "Talon Knife",
     "knife_ursus": "Ursus Knife"
 };
-// Clutcher's first-person model registry is narrower than its list of names.
+// Clutcher's first-person model registry is narrower than its list of names;
+// bundled manifest knives loaded from cs2-skins/manifest.json are allowed dynamically.
 const CS2_KNIVES=new Set(["knife_karambit","knife_butterfly","knife_m9","knife_gut","knife_flip","knife_huntsman"]);
+const cs2BundleKnives=new Set();
+const GLOVE_LABELS = {
+    "glove_bloodhound": "Bloodhound Gloves",
+    "glove_brokenfang": "Broken Fang Gloves",
+    "glove_driver": "Driver Gloves",
+    "glove_handwraps": "Hand Wraps",
+    "glove_hydra": "Hydra Gloves",
+    "glove_moto": "Moto Gloves",
+    "glove_specialist": "Specialist Gloves",
+    "glove_sport": "Sport Gloves"
+};
+const GLOVE_MODEL_MAP = {
+    glove_bloodhound: "bloodhound",
+    glove_brokenfang: "brokenfang",
+    glove_driver: "slick",
+    glove_slick: "slick",
+    glove_handwraps: "handwrap",
+    glove_handwrap: "handwrap",
+    glove_hydra: "hydra",
+    glove_moto: "motorcycle",
+    glove_motorcycle: "motorcycle",
+    glove_specialist: "specialist",
+    glove_sport: "sporty",
+    glove_sporty: "sporty"
+};
+const SUPPORTED_GLOVES = new Set(Object.keys(GLOVE_LABELS));
+const cs2BundleGloves = new Set();
 function cs2Compatible(key) {
-    return !!key && (key.startsWith("knife") ? CS2_KNIVES.has(key) : true);
+    if (!key) return false;
+    if (key.startsWith("knife")) return CS2_KNIVES.has(key) || cs2BundleKnives.has(key);
+    if (key.startsWith("glove")) return SUPPORTED_GLOVES.has(key) || cs2BundleGloves.has(key) || !!GLOVE_MODEL_MAP[key];
+    return true;
 }
 const SUPPORTED_KNIVES = new Set(Object.keys(KNIFE_LABELS));
 
@@ -14122,21 +14153,31 @@ function debugVM() {
 const CUSTOM_SKINS_KEY = "clutcher_custom_skins_v1";
 const ACTIVE_CUSTOM_SKIN_KEY = "clutcher_active_custom_texture_v1";
 
-const CUSTOM_HEAD_TO_KEY = Object.fromEntries([...SUPPORTED_KNIVES].map(k=>[k.slice(6).toUpperCase(),k]));
+const CUSTOM_HEAD_TO_KEY = {
+    ...Object.fromEntries([...SUPPORTED_KNIVES].map(k => [k.slice(6).toUpperCase(), k])),
+    ...Object.fromEntries([...SUPPORTED_GLOVES].map(k => [k.slice(6).toUpperCase(), k])),
+    SLICK: "glove_driver",
+    HANDWRAP: "glove_handwraps",
+    MOTORCYCLE: "glove_moto",
+    SPORTY: "glove_sport"
+};
 
 function resolveCustomWeaponTarget(headOrKey) {
     const raw = String(headOrKey || "knife_karambit").trim();
     const upper = raw.toUpperCase();
     const lower = raw.toLowerCase();
-    const mapped = CUSTOM_HEAD_TO_KEY[upper] || (lower.startsWith("knife_") ? lower : lower);
+    const mapped = CUSTOM_HEAD_TO_KEY[upper] || lower;
     const isKnife = mapped === "knife" || mapped.startsWith("knife_");
-    const weaponKey = mapped === "knife" ? "knife_karambit" : mapped;
-    const head = isKnife ? weaponKey.slice(6).toUpperCase() : weaponKey.toUpperCase();
+    const isGlove = !isKnife && (mapped === "gloves" || mapped === "glove" || mapped.startsWith("glove_"));
+    const weaponKey = mapped === "knife"
+        ? "knife_karambit"
+        : (mapped === "gloves" || mapped === "glove" ? "glove_bloodhound" : mapped);
+    const head = (isKnife || isGlove) ? weaponKey.slice(6).toUpperCase() : weaponKey.toUpperCase();
     return {
         weaponKey,
         head,
-        cat: isKnife ? "knife" : "gun",
-        slot: isKnife ? "knife" : weaponKey
+        cat: isKnife ? "knife" : (isGlove ? "glove" : "gun"),
+        slot: isKnife ? "knife" : (isGlove ? "gloves" : weaponKey)
     };
 }
 
@@ -16209,9 +16250,114 @@ function syncCustomTextureRuntime(force = false) {
     });
 }
 
+const glovePatchedMats = new Map();
+let gloveSkinBinding = null;
+
+function restoreCustomGloveMaterials() {
+    for (const [mat, saved] of glovePatchedMats.entries()) {
+        try {
+            if (mat) {
+                if (mat.map === saved.appliedTex) mat.map = saved.origMap;
+                if (saved.origColorHex != null && mat.color?.setHex) mat.color.setHex(saved.origColorHex);
+                mat.needsUpdate = true;
+            }
+        } catch {}
+    }
+    glovePatchedMats.clear();
+    gloveSkinBinding = null;
+}
+
+function resolveActiveCustomGloveTarget() {
+    if (uiOnly || !game || game.state !== "playing" || !game.player?.alive) return null;
+    const team = game.player.team === "T" ? "T" : "CT";
+    const rec = equippedRecord("gloves", team);
+    const item = rec && skinCatalogById.get(rec.skin);
+    const customSkin = item?.customDef;
+    if (!customSkin?.url) return null;
+    return { customSkin, expectedModel: item.weaponKey || customSkin.weaponKey || "" };
+}
+
+function isGloveAlbedoMaterial(mat) {
+    if (!mat || !/glove/i.test(mat.name || "")) return false;
+    return !/bare_?arm|sleeve/i.test(mat.name || "");
+}
+
+function syncCustomGloveTextureRuntime(force = false) {
+    const tgt = resolveActiveCustomGloveTarget();
+    if (!tgt) {
+        if (glovePatchedMats.size > 0 || gloveSkinBinding) restoreCustomGloveMaterials();
+        return false;
+    }
+    const rig = game?.kx7?.rig;
+    const arms = rig?.arms;
+    if (!arms || typeof arms.traverse !== "function") return false;
+    if (rig.armsSource && rig.armsSource !== "glove") return false;
+
+    const cachedImg = customImgCache.get(tgt.customSkin.url);
+    if (!cachedImg || (isZipTexture(tgt.customSkin.url) && !validBakedImage(cachedImg))) {
+        if (customImgPromises.has(tgt.customSkin.url)) return false;
+        const lastFail = customImgFailAt.get(tgt.customSkin.url) || 0;
+        if (Date.now() - lastFail > 5000) {
+            loadCustomImage(tgt.customSkin.url).then(() => {
+                syncCustomGloveTextureRuntime(true);
+            }).catch(() => {});
+        }
+        return false;
+    }
+
+    const now = performance.now();
+    const b = gloveSkinBinding;
+    if (!force && b && b.skin === tgt.customSkin && b.img === cachedImg && b.rev === skinApplyRev &&
+        b.rig === rig && b.arms === arms && now < b.next &&
+        b.mats.every(pair => pair.mat.map === pair.tex)) {
+        return true;
+    }
+
+    const gloveMeshes = [];
+    arms.traverse(o => {
+        if (!o || (!o.isMesh && !o.isSkinnedMesh) || o.visible === false || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        if (mats.some(isGloveAlbedoMaterial)) gloveMeshes.push(o);
+    });
+    if (!gloveMeshes.length) return false;
+
+    const baseTexInfo = findBaseTextureInfo(gloveMeshes) ||
+        findBaseTextureInfo(rig?.gun ? [rig.gun] : []) ||
+        (typeof window.THREE?.Texture === "function" ? { ctor: window.THREE.Texture, flipY: false, colorSpace: "srgb" } : null);
+    if (!baseTexInfo?.ctor) return false;
+
+    const tex = getOrCreateCustomTexture(tgt.customSkin.url, { ...baseTexInfo, flipY: game?.kx7 ? false : (baseTexInfo.flipY ?? true) }, cachedImg);
+    const applied = [];
+    for (const mesh of gloveMeshes) {
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const m of mats) {
+            if (!isGloveAlbedoMaterial(m)) continue;
+            if (!glovePatchedMats.has(m)) {
+                glovePatchedMats.set(m, {
+                    origMap: m.map || null,
+                    origColorHex: m.color?.getHex ? m.color.getHex() : null,
+                    appliedTex: tex
+                });
+            } else {
+                glovePatchedMats.get(m).appliedTex = tex;
+            }
+            if (m.map !== tex) {
+                m.map = tex;
+                if (m.color?.setHex) m.color.setHex(0xffffff);
+                m.needsUpdate = true;
+            }
+            applied.push({ mat: m, tex });
+        }
+    }
+    if (!applied.length) return false;
+    gloveSkinBinding = { skin: tgt.customSkin, img: cachedImg, rev: skinApplyRev, rig, arms, mats: applied, next: now + 250 };
+    return true;
+}
+
 // Fast per-frame viewmodel check (sync image cache, zero localStorage JSON parsing)
 function customSkinUpdate() {
     syncCustomTextureRuntime(false);
+    syncCustomGloveTextureRuntime(false);
 }
 
 /* ============================================================
@@ -16255,7 +16401,9 @@ function invSlot(id) {
     const sid = String(id);
     if (sid.startsWith("custom_skin_")) {
         const wk = itemWeaponKey(sid);
-        return wk.startsWith("knife_") ? "knife" : wk;
+        if (wk === "knife" || wk.startsWith("knife_")) return "knife";
+        if (wk === "gloves" || wk === "glove" || wk.startsWith("glove_")) return "gloves";
+        return wk;
     }
     if (sid.startsWith("knife_")) return "knife";
     if (sid.startsWith("glove_")) return "gloves";
@@ -16278,6 +16426,22 @@ for (const kn of SUPPORTED_KNIVES) {
         phase: "",
         img: kn,
         colors: ["#304848", "#606060", "#c0d8d8"],
+        isOur: false
+    });
+}
+for (const gl of SUPPORTED_GLOVES) {
+    DATA_SKINS.set(gl + "_vanilla", {
+        id: gl + "_vanilla",
+        fullName: (GLOVE_LABELS[gl] || gl) + " | Vanilla",
+        slot: gl,
+        kind: "gloves",
+        kit: "",
+        rarity: "gold",
+        wmin: 0,
+        wmax: 0,
+        phase: "",
+        img: gl,
+        colors: ["#3a322d", "#6e5c4f", "#241f1c"],
         isOur: false
     });
 }
@@ -16630,7 +16794,7 @@ function syncCustomSkinsToCatalog() {
             head: c.head,
             prettyHead,
             name: c.name,
-            rarityKey: c.cat === "knife" ? "gold" : "covert",
+            rarityKey: c.cat === "knife" || c.cat === "glove" ? "gold" : "covert",
             palette: ["#0A84FF", "#5E5CE6", "#BF5AF2"],
             isCustom: true,
             isCS2: isZipTexture(c.url),
@@ -16638,10 +16802,1001 @@ function syncCustomSkinsToCatalog() {
             hay: (`${c.id} ${c.head} ${prettyHead} ${c.name} ${c.weaponKey} custom texture`).toLowerCase()
         });
     }
+    if (typeof cs2ManifestSkins !== "undefined" && cs2ManifestSkins.size) {
+        const seen = new Set(CATALOG.map(x => x.id));
+        for (const c of cs2ManifestSkins.values()) {
+            if (seen.has(c.id)) continue;
+            const prettyHead = PRETTY_HEADS[c.head] || PRETTY_HEADS[String(c.weaponKey || "").toUpperCase()] || c.head;
+            CATALOG.push({
+                id: c.id,
+                imgKey: c.id,
+                cat: c.cat,
+                slot: c.slot,
+                weaponKey: c.weaponKey,
+                head: c.head,
+                prettyHead,
+                name: c.name,
+                rarityKey: c.cat === "knife" || c.cat === "glove" ? "gold" : "covert",
+                palette: ["#0A84FF", "#5E5CE6", "#BF5AF2"],
+                isCustom: true,
+                isCS2: true,
+                isCs2Manifest: true,
+                customDef: c,
+                hay: (`${c.id} ${c.head} ${prettyHead} ${c.name} ${c.weaponKey} cs2 bundle`).toLowerCase()
+            });
+        }
+    }
     skinCatalogById.clear();
     for (const item of CATALOG) if (!skinCatalogById.has(item.id)) skinCatalogById.set(item.id,item);
     inventoryIndex=null;
 }
+
+/* ============================================================
+   GITHUB CS2-SKINS MANIFEST FETCHER & MODEL/SKIN RESOLVER
+   ============================================================ */
+const GH_CS2_SKINS_RAW = "https://raw.githubusercontent.com/viceon/Phase/main/cs2-skins/";
+const GH_CS2_SKINS_MANIFEST_URL = GH_CS2_SKINS_RAW + "manifest.json";
+const GH_CS2_RETRY_MS = 30 * 1000;
+const CLUTCHER_MODEL_BASE = "./models/kx7/";
+const CLUTCHER_MODEL_FILES = {
+    glock: "weapon_pist_glock18.glb", usps: "weapon_pist_usp_silencer.glb", p2000: "weapon_pist_hkp2000.glb",
+    dualies: "weapon_pist_elite.glb", p250: "weapon_pist_p250.glb", fiveseven: "weapon_pist_fiveseven.glb",
+    tec9: "weapon_pist_tec9.glb", cz75: "weapon_pist_cz75a.glb", deagle: "weapon_pist_deagle.glb",
+    r8: "weapon_pist_revolver.glb", zeus: "weapon_pist_taser.glb", mac10: "weapon_smg_mac10.glb",
+    mp9: "weapon_smg_mp9.glb", mp7: "weapon_smg_mp7.glb", mp5sd: "weapon_smg_mp5sd.glb",
+    ump45: "weapon_smg_ump45.glb", p90: "weapon_smg_p90.glb", bizon: "weapon_smg_bizon.glb",
+    nova: "weapon_shot_nova.glb", xm1014: "weapon_shot_xm1014.glb", sawedoff: "weapon_shot_sawedoff.glb",
+    mag7: "weapon_shot_mag7.glb", m249: "weapon_mach_m249.glb", negev: "weapon_mach_negev.glb",
+    galil: "weapon_rif_galilar.glb", famas: "weapon_rif_famas.glb", ak47: "weapon_rif_ak47.glb",
+    m4a4: "weapon_rif_m4a4.glb", m4a1s: "weapon_rif_m4a1_silencer.glb", sg553: "weapon_rif_sg556.glb",
+    aug: "weapon_rif_aug.glb", ssg08: "weapon_snip_ssg08.glb", awp: "weapon_snip_awp.glb",
+    g3sg1: "weapon_snip_g3sg1.glb", scar20: "weapon_snip_scar20.glb", c4: "weapon_c4.glb",
+    knife_ct: "weapon_knife_ct.glb", knife_t: "weapon_knife_t.glb",
+    knife_bayonet: "weapon_knife_bayonet.glb", knife_bowie: "weapon_knife_bowie.glb",
+    knife_butterfly: "weapon_knife_butterfly.glb", knife_canis: "weapon_knife_canis.glb",
+    knife_cord: "weapon_knife_cord.glb", knife_css: "weapon_knife_css.glb",
+    knife_falchion: "weapon_knife_falchion.glb", knife_flip: "weapon_knife_flip.glb",
+    knife_gut: "weapon_knife_gut.glb", knife_huntsman: "weapon_knife_huntsman.glb",
+    knife_karambit: "weapon_knife_karambit.glb", knife_kukri: "weapon_knife_kukri.glb",
+    knife_m9: "weapon_knife_m9.glb", knife_navaja: "weapon_knife_navaja.glb",
+    knife_nomad: "weapon_knife_nomad.glb", knife_push: "weapon_knife_push.glb",
+    knife_skeleton: "weapon_knife_skeleton.glb", knife_stiletto: "weapon_knife_stiletto.glb",
+    knife_talon: "weapon_knife_talon.glb", knife_ursus: "weapon_knife_ursus.glb",
+    glove_default: "glove_fullfinger.glb", glove_fullfinger: "glove_fullfinger.glb",
+    glove_hardknuckle: "glove_hardknuckle.glb", glove_handwrap: "glove_handwrap.glb",
+    glove_motorcycle: "glove_motorcycle.glb", glove_slick: "glove_slick.glb",
+    glove_specialist: "glove_specialist.glb", glove_sporty: "glove_sporty.glb",
+    glove_bloodhound: "glove_bloodhound.glb", glove_brokenfang: "glove_brokenfang.glb",
+    glove_hydra: "glove_hydra.glb"
+};
+
+const CLUTCHER_FILE_TO_ID = new Map(
+    Object.entries(CLUTCHER_MODEL_FILES).map(([id, file]) => [file.toLowerCase(), id])
+);
+// Prefer canonical IDs matching manifest.json / Clutcher e$ / GLOVE_LABELS
+CLUTCHER_FILE_TO_ID.set("glove_fullfinger.glb", "glove_fullfinger");
+CLUTCHER_FILE_TO_ID.set("glove_handwrap.glb", "glove_handwraps");
+CLUTCHER_FILE_TO_ID.set("glove_motorcycle.glb", "glove_moto");
+CLUTCHER_FILE_TO_ID.set("glove_slick.glb", "glove_driver");
+CLUTCHER_FILE_TO_ID.set("glove_sporty.glb", "glove_sport");
+
+const CS2_KX7_GLB_RE = /(?:^|\/)models\/kx7\/([^/?#]+\.glb)(?:[?#]|$)/i;
+const CS2_KX7_VM_KNIFE_RE = /(?:^|\/)models\/kx7\/vm\/(knife_[^/?#]+)\.glb(?:[?#]|$)/i;
+const CS2_CDN_GLB_RE = /^https:\/\/assets\.clutcher\.io\/[^\s"'`]*\.glb(?:[?#]|$)/i;
+const CS2_VM_KNIFE_SEED_URLS = [
+    "https://assets.clutcher.io/models/a/c59fad7ec2d6.glb?v=091ef1dba3",
+    "https://assets.clutcher.io/z/models/a/4d288cadf808.glb?v=4ef5efe2cf"
+];
+let cs2CachedVmKnifeRig = null;
+let cs2CachedVmKnifeRigUrl = null;
+const cs2CheckedCdnUrls = new Set();
+
+function isClutcherVmKnifeRig(buf) {
+    if (!isValidGlbBuffer(buf)) return null;
+    try {
+        const bytes = new Uint8Array(buf);
+        const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const totalLen = dv.getUint32(8, true);
+        const jsonLen = dv.getUint32(12, true);
+        if (dv.getUint32(16, true) !== CS2_GLB_JSON || 20 + jsonLen > totalLen) return null;
+        const gltf = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + jsonLen)));
+        const nodeNames = (gltf.nodes || []).map(n => String(n?.name || ""));
+        const animNames = (gltf.animations || []).map(a => String(a?.name || ""));
+        const hasWpn = nodeNames.includes("wpn") || nodeNames.includes("weapon_offset");
+        const isKnifeAnim = animNames.some(a => /^(?:slash2?|backstab2?|slash_hit2?)$/i.test(a));
+        return {
+            ok: hasWpn && isKnifeAnim,
+            nodeCount: nodeNames.length,
+            meshCount: (gltf.meshes || []).length,
+            animNames: animNames.slice(0, 12),
+            hasWpn
+        };
+    } catch {
+        return null;
+    }
+}
+
+async function resolveClutcherVmKnifeRig(orig) {
+    if (cs2CachedVmKnifeRig && isValidGlbBuffer(cs2CachedVmKnifeRig)) {
+        return { url: cs2CachedVmKnifeRigUrl || "cached", buf: cs2CachedVmKnifeRig };
+    }
+    const candidates = [];
+    const seen = new Set();
+    const add = (u) => {
+        if (typeof u !== "string" || !CS2_CDN_GLB_RE.test(u) || /\/(?:agents|maps)\/|_props\.glb/i.test(u)) return;
+        if (!seen.has(u)) { seen.add(u); candidates.push(u); }
+    };
+    try {
+        for (const e of (performance?.getEntriesByType?.("resource") || [])) {
+            add(e?.name);
+        }
+    } catch {}
+    for (const u of CS2_VM_KNIFE_SEED_URLS) add(u);
+    for (const candUrl of candidates) {
+        try {
+            const fbRes = await orig.call(window, candUrl);
+            const ct = String(fbRes?.headers?.get?.("content-type") || "");
+            if (!fbRes || !fbRes.ok || /text\/html/i.test(ct)) {
+                cs2Trace("warn", "cdn vm probe skipped " + candUrl + " (status=" + (fbRes?.status ?? "?") + ", ct=" + ct + ")");
+                continue;
+            }
+            const fbBuf = await fbRes.arrayBuffer();
+            const probe = isClutcherVmKnifeRig(fbBuf);
+            if (probe?.ok) {
+                cs2CachedVmKnifeRig = fbBuf;
+                cs2CachedVmKnifeRigUrl = candUrl;
+                cs2Trace("info", "cached Clutcher vm knife rig from " + candUrl + " (" + fbBuf.byteLength + " bytes)", probe);
+                return { url: candUrl, buf: fbBuf };
+            }
+            cs2Trace("info", "cdn glb is not vm knife rig: " + candUrl, probe);
+        } catch (err) {
+            cs2Trace("warn", "cdn vm probe failed " + candUrl, String(err?.message || err));
+        }
+    }
+    return null;
+}
+const CS2_GLB_MAGIC = 0x46546c67;
+const CS2_GLB_JSON = 0x4e4f534a;
+const CS2_GLB_BIN = 0x004e4942;
+const CS2_METER_TO_INCH = 1 / 0.0254;
+const CS2_FETCH_TIMEOUT_MS = 10000;
+const CS2_ALLOWED_EXTS = new Set([
+    "KHR_draco_mesh_compression",
+    "KHR_texture_transform",
+    "KHR_materials_pbrSpecularGlossiness",
+    "KHR_materials_unlit",
+    "KHR_texture_basisu",
+    "EXT_texture_webp"
+]);
+const cs2TraceLog = [];
+function cs2Trace(level, msg, data = null) {
+    const entry = { t: Math.round(performance.now()), level, msg, data };
+    cs2TraceLog.push(entry);
+    if (cs2TraceLog.length > 50) cs2TraceLog.shift();
+    if (level === "warn") console.warn("[PHASE CS2] " + msg, data ?? "");
+    else console.info("[PHASE CS2] " + msg, data ?? "");
+}
+
+let cs2OrigFetch = null;
+let cs2FetchHookInstalled = false;
+
+function cs2RawFetch(url, opts = {}) {
+    const fn = cs2OrigFetch || (typeof window.fetch === "function" ? window.fetch : fetch);
+    if (typeof AbortController === "function" && !opts.signal) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), CS2_FETCH_TIMEOUT_MS);
+        return fn.call(window, url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+    }
+    return fn.call(window, url, opts);
+}
+
+function cs2ValidateBundleGlb(buf, id, expectedCategory = null) {
+    if (!isValidGlbBuffer(buf)) return { ok: false, reason: "invalid_glb_header" };
+    try {
+        const bytes = new Uint8Array(buf);
+        const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        const totalLen = dv.getUint32(8, true);
+        const jsonLen = dv.getUint32(12, true);
+        const jsonType = dv.getUint32(16, true);
+        if (totalLen < 20 || totalLen > bytes.byteLength || jsonType !== CS2_GLB_JSON || 20 + jsonLen > totalLen) {
+            return { ok: false, reason: "invalid_glb_chunk" };
+        }
+        const gltf = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + jsonLen)));
+        if (Array.isArray(gltf.extensionsRequired)) {
+            const bad = gltf.extensionsRequired.filter(ext => !CS2_ALLOWED_EXTS.has(ext));
+            if (bad.length) return { ok: false, reason: "unsupported_extensions", detail: bad };
+        }
+        const meshes = Array.isArray(gltf.meshes) ? gltf.meshes : [];
+        if (!meshes.length) return { ok: false, reason: "no_meshes" };
+        const nodes = Array.isArray(gltf.nodes) ? gltf.nodes : [];
+        const skins = Array.isArray(gltf.skins) ? gltf.skins : [];
+        const materials = Array.isArray(gltf.materials) ? gltf.materials : [];
+        const accessors = Array.isArray(gltf.accessors) ? gltf.accessors : [];
+        const cat = expectedCategory || (id.startsWith("glove_") ? "glove" : id.startsWith("knife_") ? "knife" : "weapon");
+
+        // Check meshes surviving Clutcher's lE / aE / worldmodel filters
+        const meshNames = meshes.map(m => String(m?.name || ""));
+        const hasBodyHd = meshNames.some(n => /body_hd/i.test(n));
+        const hasBodyLegacy = meshNames.some(n => /body_legacy/i.test(n));
+        const visibleMeshes = [];
+        for (let i = 0; i < meshes.length; i++) {
+            const name = meshNames[i];
+            const prims = Array.isArray(meshes[i]?.primitives) ? meshes[i].primitives : [];
+            if (!prims.length) continue;
+            if (cat === "glove" && /worldmodel/i.test(name)) continue;
+            if (/holster|_lod[1-9]|_low\b/i.test(name)) continue;
+            if (/body_legacy/i.test(name) && hasBodyHd) continue;
+            if (/body_hd/i.test(name) && hasBodyLegacy) continue;
+            const allStickerGap = prims.every(p => {
+                const mat = materials[p.material];
+                return mat && /sticker_gap/i.test(mat.name || "");
+            });
+            if (allStickerGap) continue;
+            visibleMeshes.push(name || `mesh_${i}`);
+        }
+        if (!visibleMeshes.length) {
+            return { ok: false, reason: "no_visible_meshes_after_filter", detail: meshNames };
+        }
+
+        // Check bounding box scale sanity (meters; viewmodel parts should be 0.02m..4.0m)
+        let minX = Infinity, minY = Infinity, minZ = Infinity;
+        let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+        let hasPos = false;
+        for (const m of meshes) {
+            for (const p of (m?.primitives || [])) {
+                const posAcc = accessors[p?.attributes?.POSITION];
+                if (posAcc && Array.isArray(posAcc.min) && Array.isArray(posAcc.max)) {
+                    if ([...posAcc.min, ...posAcc.max].every(Number.isFinite)) {
+                        hasPos = true;
+                        minX = Math.min(minX, posAcc.min[0]); maxX = Math.max(maxX, posAcc.max[0]);
+                        minY = Math.min(minY, posAcc.min[1]); maxY = Math.max(maxY, posAcc.max[1]);
+                        minZ = Math.min(minZ, posAcc.min[2]); maxZ = Math.max(maxZ, posAcc.max[2]);
+                    }
+                }
+            }
+        }
+        const span = hasPos ? [+(maxX - minX).toFixed(4), +(maxY - minY).toFixed(4), +(maxZ - minZ).toFixed(4)] : null;
+        const maxSpan = span ? Math.max(...span) : 0;
+        if (hasPos && (!Number.isFinite(maxSpan) || maxSpan < 0.01 || maxSpan > 4.0)) {
+            return { ok: false, reason: "bad_bounds_scale", detail: { span, maxSpan } };
+        }
+
+        // Check skeleton / bone names expected by Clutcher's eQ bone binder
+        const jointNames = [];
+        for (const s of skins) {
+            for (const jIdx of (s?.joints || [])) {
+                const nm = nodes[jIdx]?.name;
+                if (nm) jointNames.push(nm);
+            }
+        }
+        const warnings = [];
+        if (cat === "glove") {
+            if (!skins.length || !jointNames.length) return { ok: false, reason: "glove_missing_skeleton" };
+        } else if (skins.length) {
+            const hasWeapon = jointNames.includes("weapon");
+            const hasOffset = jointNames.includes("weapon_offset");
+            if (!hasWeapon && !hasOffset) {
+                return { ok: false, reason: "missing_weapon_bones", detail: jointNames };
+            }
+            const extra = jointNames.filter(n => n !== "weapon" && n !== "weapon_offset");
+            if (extra.length) warnings.push("unmapped_joints:" + extra.join(","));
+        }
+
+        const externalImages = (gltf.images || []).filter(im => im && typeof im.uri === "string" && im.bufferView === undefined).map(im => im.uri);
+        return { ok: true, category: cat, visibleMeshes, span, joints: jointNames, externalImages, warnings };
+    } catch (err) {
+        return { ok: false, reason: "parse_error", detail: String(err?.message || err) };
+    }
+}
+
+function cs2UnpackGlb(buf) {
+    if (!isValidGlbBuffer(buf)) return null;
+    const srcBytes = new Uint8Array(buf);
+    const dv = new DataView(srcBytes.buffer, srcBytes.byteOffset, srcBytes.byteLength);
+    const totalLen = dv.getUint32(8, true);
+    if (totalLen < 20 || totalLen > srcBytes.byteLength) return null;
+    const jsonLen = dv.getUint32(12, true);
+    const jsonType = dv.getUint32(16, true);
+    if (jsonType !== CS2_GLB_JSON || 20 + jsonLen > totalLen) return null;
+    const gltf = JSON.parse(new TextDecoder().decode(srcBytes.subarray(20, 20 + jsonLen)));
+    const tailStart = 20 + jsonLen;
+    let binOffset = -1;
+    let binLen = 0;
+    if (tailStart + 8 <= totalLen && dv.getUint32(tailStart + 4, true) === CS2_GLB_BIN) {
+        binLen = Math.min(dv.getUint32(tailStart, true), totalLen - (tailStart + 8));
+        binOffset = tailStart + 8;
+    }
+    return { srcBytes, totalLen, tailStart, gltf, binOffset, binLen };
+}
+
+function cs2PackGlb(gltf, binBytes = null, rawTail = null) {
+    const encoded = new TextEncoder().encode(JSON.stringify(gltf));
+    const paddedJsonLen = (encoded.byteLength + 3) & ~3;
+    const hasBin = !!(binBytes && binBytes.byteLength);
+    const paddedBinLen = hasBin ? ((binBytes.byteLength + 3) & ~3) : 0;
+    const tailLen = hasBin ? (8 + paddedBinLen) : (rawTail ? rawTail.byteLength : 0);
+    const outLen = 20 + paddedJsonLen + tailLen;
+    const out = new Uint8Array(outLen);
+    const outDv = new DataView(out.buffer);
+    outDv.setUint32(0, CS2_GLB_MAGIC, true);
+    outDv.setUint32(4, 2, true);
+    outDv.setUint32(8, outLen, true);
+    outDv.setUint32(12, paddedJsonLen, true);
+    outDv.setUint32(16, CS2_GLB_JSON, true);
+    out.set(encoded, 20);
+    for (let i = encoded.byteLength; i < paddedJsonLen; i++) out[20 + i] = 0x20;
+    if (hasBin) {
+        const binChunkOff = 20 + paddedJsonLen;
+        outDv.setUint32(binChunkOff, paddedBinLen, true);
+        outDv.setUint32(binChunkOff + 4, CS2_GLB_BIN, true);
+        out.set(binBytes, binChunkOff + 8);
+    } else if (rawTail && rawTail.byteLength) {
+        out.set(rawTail, 20 + paddedJsonLen);
+    }
+    return out.buffer;
+}
+
+function cs2RewriteGlbImageUris(buf, glbRawUrl) {
+    if (!isValidGlbBuffer(buf) || typeof glbRawUrl !== "string" || !/^https:\/\//i.test(glbRawUrl)) return buf;
+    try {
+        const parsed = cs2UnpackGlb(buf);
+        if (!parsed) return buf;
+        const { srcBytes, totalLen, tailStart, gltf } = parsed;
+        if (!gltf || !Array.isArray(gltf.images) || !gltf.images.length) return buf;
+        const baseDir = glbRawUrl.slice(0, glbRawUrl.lastIndexOf("/") + 1);
+        let changed = false;
+        for (const img of gltf.images) {
+            if (!img || typeof img.uri !== "string" || img.bufferView !== undefined) continue;
+            const uri = img.uri.trim();
+            if (!uri || /^(?:data:|blob:|https?:|\/\/)/i.test(uri)) continue;
+            const clean = uri.replace(/\\/g, "/").replace(/^(?:\.\/|\/)+/, "");
+            if (!clean || clean.split("/").some(seg => seg === "..")) continue;
+            img.uri = baseDir + clean.split("/").map(encodeURIComponent).join("/");
+            changed = true;
+        }
+        if (!changed) return buf;
+        return cs2PackGlb(gltf, null, srcBytes.subarray(tailStart, totalLen));
+    } catch (err) {
+        console.warn("[PHASE] Failed to rewrite GLB image URIs:", err);
+        return buf;
+    }
+}
+
+/**
+ * Source 2 Viewer exports GLBs in meters (span ~0.3-1.5m, IBM scale 1.0), whereas Clutcher's
+ * viewmodel & agent skeletons apply a 0.0254 world scale (inches -> meters). Convert meter-unit
+ * CS2 GLBs into Source inches so skinned bones & IBMs evaluate at true 1:1 world size.
+ */
+function cs2ScaleMeterGlbToInches(buf) {
+    try {
+        const parsed = cs2UnpackGlb(buf);
+        if (!parsed || parsed.binOffset < 0 || parsed.binLen <= 0) {
+            return { buffer: buf, scaled: false, reason: "no_bin" };
+        }
+        const { srcBytes, gltf, binOffset, binLen } = parsed;
+        if (gltf?.extras?.__phaseInchScaled) {
+            return { buffer: buf, scaled: false, reason: "already_scaled" };
+        }
+        const accessors = Array.isArray(gltf.accessors) ? gltf.accessors : [];
+        const bufferViews = Array.isArray(gltf.bufferViews) ? gltf.bufferViews : [];
+        const meshes = Array.isArray(gltf.meshes) ? gltf.meshes : [];
+        const skins = Array.isArray(gltf.skins) ? gltf.skins : [];
+
+        // Check meter-scale bounds (< 4.5m) & unit-scale IBM (< 2.0) before converting
+        let minX = Infinity, minY = Infinity, minZ = Infinity;
+        let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+        let hasPosBounds = false;
+        const posAccIndices = new Set();
+        for (const m of meshes) {
+            for (const p of (m?.primitives || [])) {
+                const posIdx = p?.attributes?.POSITION;
+                if (typeof posIdx !== "number") continue;
+                posAccIndices.add(posIdx);
+                const acc = accessors[posIdx];
+                if (acc && Array.isArray(acc.min) && Array.isArray(acc.max) && [...acc.min, ...acc.max].every(Number.isFinite)) {
+                    hasPosBounds = true;
+                    minX = Math.min(minX, acc.min[0]); maxX = Math.max(maxX, acc.max[0]);
+                    minY = Math.min(minY, acc.min[1]); maxY = Math.max(maxY, acc.max[1]);
+                    minZ = Math.min(minZ, acc.min[2]); maxZ = Math.max(maxZ, acc.max[2]);
+                }
+            }
+        }
+        const maxSpan = hasPosBounds ? Math.max(maxX - minX, maxY - minY, maxZ - minZ) : 0;
+        if (!hasPosBounds || maxSpan <= 0 || maxSpan >= 4.5) {
+            return { buffer: buf, scaled: false, reason: "not_meter_span", maxSpan };
+        }
+
+        const binBytes = srcBytes.slice(binOffset, binOffset + binLen);
+        const binDv = new DataView(binBytes.buffer, binBytes.byteOffset, binBytes.byteLength);
+
+        const ibmAccIndices = new Set();
+        let maxIbmNorm = 0;
+        for (const s of skins) {
+            if (typeof s?.inverseBindMatrices !== "number") continue;
+            ibmAccIndices.add(s.inverseBindMatrices);
+            const acc = accessors[s.inverseBindMatrices];
+            const bv = acc && bufferViews[acc.bufferView];
+            const off = (bv?.byteOffset || 0) + (acc?.byteOffset || 0);
+            if (acc?.componentType === 5126 && acc?.type === "MAT4" && acc.count > 0 && off + 12 <= binBytes.byteLength) {
+                const norm = Math.hypot(binDv.getFloat32(off, true), binDv.getFloat32(off + 4, true), binDv.getFloat32(off + 8, true));
+                if (norm > maxIbmNorm) maxIbmNorm = norm;
+            }
+        }
+        if (ibmAccIndices.size > 0 && maxIbmNorm >= 2.0) {
+            return { buffer: buf, scaled: false, reason: "already_inch_ibm", maxIbmNorm };
+        }
+
+        const S = CS2_METER_TO_INCH;
+        const scaleVec3Accessor = (accIdx) => {
+            const acc = accessors[accIdx];
+            if (!acc || acc.componentType !== 5126 || acc.type !== "VEC3" || !acc.count) return;
+            const bv = bufferViews[acc.bufferView];
+            if (!bv) return;
+            const stride = bv.byteStride || 12;
+            const base = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+            if (base < 0 || base + (acc.count - 1) * stride + 12 > binBytes.byteLength) return;
+            for (let i = 0; i < acc.count; i++) {
+                const o = base + i * stride;
+                binDv.setFloat32(o, binDv.getFloat32(o, true) * S, true);
+                binDv.setFloat32(o + 4, binDv.getFloat32(o + 4, true) * S, true);
+                binDv.setFloat32(o + 8, binDv.getFloat32(o + 8, true) * S, true);
+            }
+            if (Array.isArray(acc.min)) acc.min = acc.min.map(v => v * S);
+            if (Array.isArray(acc.max)) acc.max = acc.max.map(v => v * S);
+        };
+
+        for (const accIdx of posAccIndices) scaleVec3Accessor(accIdx);
+
+        for (const accIdx of ibmAccIndices) {
+            const acc = accessors[accIdx];
+            if (!acc || acc.componentType !== 5126 || acc.type !== "MAT4" || !acc.count) continue;
+            const bv = bufferViews[acc.bufferView];
+            if (!bv) continue;
+            const stride = bv.byteStride || 64;
+            const base = (bv.byteOffset || 0) + (acc.byteOffset || 0);
+            if (base < 0 || base + (acc.count - 1) * stride + 64 > binBytes.byteLength) continue;
+            for (let i = 0; i < acc.count; i++) {
+                const o = base + i * stride;
+                binDv.setFloat32(o + 48, binDv.getFloat32(o + 48, true) * S, true);
+                binDv.setFloat32(o + 52, binDv.getFloat32(o + 52, true) * S, true);
+                binDv.setFloat32(o + 56, binDv.getFloat32(o + 56, true) * S, true);
+            }
+        }
+
+        const animTransAccs = new Set();
+        for (const anim of (gltf.animations || [])) {
+            for (const ch of (anim?.channels || [])) {
+                if (ch?.target?.path !== "translation") continue;
+                const smp = anim?.samplers?.[ch.sampler];
+                if (typeof smp?.output === "number") animTransAccs.add(smp.output);
+            }
+        }
+        for (const accIdx of animTransAccs) scaleVec3Accessor(accIdx);
+
+        for (const node of (gltf.nodes || [])) {
+            if (!node) continue;
+            if (Array.isArray(node.translation) && node.translation.length === 3) {
+                node.translation = node.translation.map(v => v * S);
+            }
+            if (Array.isArray(node.matrix) && node.matrix.length === 16) {
+                node.matrix[12] *= S;
+                node.matrix[13] *= S;
+                node.matrix[14] *= S;
+            }
+        }
+
+        gltf.extras = { ...(gltf.extras && typeof gltf.extras === "object" ? gltf.extras : {}), __phaseInchScaled: true };
+        return { buffer: cs2PackGlb(gltf, binBytes), scaled: true, scale: S, origSpan: maxSpan };
+    } catch (err) {
+        console.warn("[PHASE] Failed to scale CS2 GLB to Clutcher inches:", err);
+        return { buffer: buf, scaled: false, reason: "error", detail: String(err?.message || err) };
+    }
+}
+
+function installCs2FetchHook() {
+    if (cs2FetchHookInstalled || typeof window.fetch !== "function" || window.fetch._phaseCs2FetchHooked) return;
+    cs2OrigFetch = window.fetch;
+    const orig = cs2OrigFetch;
+    const wrapped = function (input, init) {
+        try {
+            if (!destroyed && state.includeCS2) {
+                const rawUrl = typeof input === "string" ? input : (input && typeof input.url === "string" ? input.url : "");
+                if (!cs2CachedVmKnifeRig && CS2_CDN_GLB_RE.test(rawUrl) && !/\/(?:agents|maps)\/|_props\.glb/i.test(rawUrl) && !cs2CheckedCdnUrls.has(rawUrl)) {
+                    cs2CheckedCdnUrls.add(rawUrl);
+                    const p = orig.apply(window, arguments);
+                    p.then(res => {
+                        try {
+                            if (res && res.ok && !cs2CachedVmKnifeRig && typeof res.clone === "function") {
+                                res.clone().arrayBuffer().then(buf => {
+                                    const probe = isClutcherVmKnifeRig(buf);
+                                    if (probe?.ok && !cs2CachedVmKnifeRig) {
+                                        cs2CachedVmKnifeRig = buf;
+                                        cs2CachedVmKnifeRigUrl = rawUrl;
+                                        cs2Trace("info", "captured live vm knife rig from " + rawUrl + " (" + buf.byteLength + " bytes)", probe);
+                                    }
+                                }).catch(() => {});
+                            }
+                        } catch {}
+                    }).catch(() => {});
+                    return p;
+                }
+                const vmMatch = rawUrl && rawUrl.match(CS2_KX7_VM_KNIFE_RE);
+                if (vmMatch) {
+                    const vmId = vmMatch[1].toLowerCase();
+                    if (vmId !== "knife_ct" && vmId !== "knife_t") {
+                        const callArgs = arguments;
+                        return (async () => {
+                            const res = await orig.apply(window, callArgs);
+                            if (res && res.ok) return res;
+                            if (res && res.status === 404) {
+                                // 1. Try cached/CDN Clutcher vm knife rig (hashed assets.clutcher.io URLs)
+                                const cdnRig = await resolveClutcherVmKnifeRig(orig);
+                                if (cdnRig?.buf) {
+                                    cs2Trace("info", "vm/" + vmId + ".glb 404 -> served CDN rig " + cdnRig.url + " (" + cdnRig.buf.byteLength + " bytes)");
+                                    return new Response(cdnRig.buf.slice(0), {
+                                        status: 200,
+                                        statusText: "OK",
+                                        headers: { "Content-Type": "model/gltf-binary" }
+                                    });
+                                }
+                                // 2. Fallback to legacy relative ./models/kx7/vm/ paths if ever hosted
+                                const teamDef = game?.player?.team === "T" ? "knife_t" : "knife_ct";
+                                const otherDef = teamDef === "knife_t" ? "knife_ct" : "knife_t";
+                                for (const fbName of [teamDef, otherDef, "knife_karambit"]) {
+                                    if (fbName === vmId) continue;
+                                    const fbUrl = CLUTCHER_MODEL_BASE + "vm/" + fbName + ".glb";
+                                    try {
+                                        const fbRes = await orig.call(window, fbUrl);
+                                        const ct = String(fbRes?.headers?.get?.("content-type") || "");
+                                        if (fbRes && fbRes.ok && !/text\/html/i.test(ct)) {
+                                            const fbBuf = await fbRes.arrayBuffer();
+                                            if (isValidGlbBuffer(fbBuf)) {
+                                                cs2Trace("info", "vm/" + vmId + ".glb 404 -> served fallback " + fbUrl + " (" + fbBuf.byteLength + " bytes)");
+                                                return new Response(fbBuf, {
+                                                    status: 200,
+                                                    statusText: "OK",
+                                                    headers: { "Content-Type": "model/gltf-binary" }
+                                                });
+                                            }
+                                        }
+                                    } catch (fbErr) {
+                                        cs2Trace("warn", "vm fallback " + fbUrl + " threw", String(fbErr?.message || fbErr));
+                                    }
+                                }
+                            }
+                            return res;
+                        })();
+                    }
+                }
+                const match = rawUrl && rawUrl.match(CS2_KX7_GLB_RE);
+                if (match) {
+                    const id = CLUTCHER_FILE_TO_ID.get(match[1].toLowerCase());
+                    if (id && typeof Response === "function") {
+                        const callArgs = arguments;
+                        return (async () => {
+                            try {
+                                const manifest = await fetchCs2Manifest();
+                                const entry = manifest?.models?.[id];
+                                if (!entry || entry.source !== "bundle") {
+                                    cs2Trace("info", "fetch passthrough -> Clutcher for " + id + " (source=" + (entry?.source || "none") + ")");
+                                    return await orig.apply(window, callArgs);
+                                }
+                                const model = await fetchCs2Model(id);
+                                if (!model || model.source !== "bundle" || !model.buffer) {
+                                    cs2Trace("warn", "bundle unavailable for " + id + ", falling back to ./models/kx7/" + match[1]);
+                                    return await orig.apply(window, callArgs);
+                                }
+                                const report = cs2ValidateBundleGlb(model.buffer, id, entry.category);
+                                if (!report.ok) {
+                                    cs2ModelFailAt.set(model.url, Date.now());
+                                    cs2ModelBufferCache.delete(model.url);
+                                    cs2Trace("warn", "bundle GLB rejected for " + id + " (" + report.reason + "), falling back to ./models/kx7/", report.detail || report);
+                                    return await orig.apply(window, callArgs);
+                                }
+                                const uriRewritten = cs2RewriteGlbImageUris(model.buffer, model.url);
+                                const scaleRes = cs2ScaleMeterGlbToInches(uriRewritten);
+                                const patched = scaleRes.buffer;
+                                cs2Trace("info", "serving bundle GLB for " + id + " (" + patched.byteLength + " bytes)", {
+                                    visibleMeshes: report.visibleMeshes,
+                                    span: report.span,
+                                    inchScaled: !!scaleRes.scaled,
+                                    joints: report.joints,
+                                    warnings: report.warnings
+                                });
+                                return new Response(patched.slice(0), {
+                                    status: 200,
+                                    statusText: "OK",
+                                    headers: { "Content-Type": "model/gltf-binary" }
+                                });
+                            } catch (err) {
+                                cs2Trace("warn", "bundle GLB intercept fallback for " + id, String(err?.message || err));
+                                return await orig.apply(window, callArgs);
+                            }
+                        })();
+                    }
+                }
+            }
+        } catch {}
+        return orig.apply(this, arguments);
+    };
+    wrapped._phaseCs2FetchHooked = true;
+    window.fetch = wrapped;
+    cs2FetchHookInstalled = true;
+}
+
+function inspectCs2Viewmodel(reason = "manual", expectedWid = null) {
+    const kx = game?.kx7;
+    const rig = kx?.rig;
+    const camPos = game?.viewmodel?.camera?.position || game?.camera?.position || null;
+    const summarizeRoot = (root) => {
+        if (!root) return null;
+        const meshes = [];
+        root.traverse?.(o => {
+            if (!o || (!o.isMesh && !o.isSkinnedMesh)) return;
+            const sc = o.scale ? [+(o.scale.x ?? 1).toFixed(4), +(o.scale.y ?? 1).toFixed(4), +(o.scale.z ?? 1).toFixed(4)] : null;
+            const e = o.matrixWorld?.elements;
+            const wp = e ? [+e[12].toFixed(3), +e[13].toFixed(3), +e[14].toFixed(3)] : null;
+            const dist = (wp && camPos) ? +Math.hypot(wp[0] - camPos.x, wp[1] - camPos.y, wp[2] - camPos.z).toFixed(3) : null;
+            const hasNaN = e ? Array.from(e).some(v => !Number.isFinite(v)) : false;
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            const matInfo = mats.filter(Boolean).map(m => ({
+                name: m.name || "",
+                visible: m.visible !== false,
+                opacity: m.opacity ?? 1,
+                hasMap: !!m.map,
+                mapReady: !!(m.map?.image && (m.map.image.width || m.map.image.videoWidth))
+            }));
+            const joints = o.isSkinnedMesh && o.skeleton?.bones ? o.skeleton.bones.map(b => b?.name || "?") : [];
+            const missingBones = (rig?.boneByName && joints.length)
+                ? joints.filter(bn => bn !== "silencer" && bn !== "weapon" && bn !== "weapon_offset" && !rig.boneByName.has(bn))
+                : [];
+            let effectiveRadius = Number.isFinite(o.boundingSphere?.radius) ? +o.boundingSphere.radius.toFixed(4) : null;
+            if (o.isSkinnedMesh && o.skeleton?.bones?.length && effectiveRadius != null) {
+                const idx = o.skeleton.bones.findIndex(b => b && (b.name === "weapon_offset" || b.name === "weapon" || b.name === "hand_R" || b.name === "hand_L"));
+                const bi = idx >= 0 ? idx : 0;
+                const be = o.skeleton.bones[bi]?.matrixWorld?.elements;
+                const ie = o.skeleton.boneInverses?.[bi]?.elements;
+                if (be && ie) {
+                    const bScale = Math.hypot(be[0], be[1], be[2]);
+                    const iScale = Math.hypot(ie[0], ie[1], ie[2]);
+                    if (bScale > 0 && iScale > 0) effectiveRadius = +(effectiveRadius * bScale * iScale).toFixed(4);
+                }
+            }
+            meshes.push({
+                name: o.name || "(unnamed)",
+                visible: o.visible !== false,
+                skinned: !!o.isSkinnedMesh,
+                scale: sc,
+                worldPos: wp,
+                distFromCam: dist,
+                radius: Number.isFinite(o.boundingSphere?.radius) ? +o.boundingSphere.radius.toFixed(4) : null,
+                effectiveRadius,
+                hasNaN,
+                missingBones,
+                materials: matInfo
+            });
+        });
+        return { visible: root.visible !== false, meshes };
+    };
+    const gunInfo = summarizeRoot(rig?.gun);
+    const armsInfo = summarizeRoot(rig?.arms);
+    const report = {
+        reason,
+        expectedWid: expectedWid || game?.weapons?.current || null,
+        kx7Id: kx?.id || null,
+        kx7Ready: !!game?.kx7Ready,
+        kx7Busy: !!game?.kx7Busy,
+        rigWeaponId: rig?.weaponId || null,
+        rigHasPropFallback: !!rig?._prop,
+        gunBind: rig?.gunBind || null,
+        armsBind: rig?.armsBind || null,
+        skeletonRootPresent: !!rig?.skeletonRoot,
+        hasWpnBone: !!rig?.boneByName?.has?.("wpn"),
+        hasWpnOffsetBone: !!rig?.boneByName?.has?.("weapon_offset"),
+        gun: gunInfo,
+        arms: armsInfo
+    };
+    const wid = report.rigWeaponId || report.expectedWid;
+    const isBundled = !!(wid && cs2ManifestCache?.models?.[wid]?.source === "bundle");
+    const gunMeshes = gunInfo?.meshes || [];
+    const anyVisibleGun = gunMeshes.some(m => m.visible && !m.hasNaN && (!m.scale || m.scale.every(v => Math.abs(v) > 1e-4)));
+    const issues = [];
+    if (!report.kx7Ready && !report.kx7Busy) issues.push("kx7_not_ready");
+    if (report.gun && !anyVisibleGun) issues.push("no_visible_valid_gun_mesh");
+    if (gunMeshes.some(m => m.hasNaN)) issues.push("gun_nan_matrix");
+    if (gunMeshes.some(m => m.effectiveRadius != null && m.effectiveRadius < 0.025)) issues.push("tiny_world_scale_mismatch");
+    if (report.gunBind && report.gunBind.bound === 0 && !report.rigHasPropFallback) issues.push("zero_bound_bones_no_prop");
+    if (issues.length) {
+        report.issues = issues;
+        cs2Trace("warn", "Viewmodel issue for " + (wid || "?") + ": " + issues.join(", "), report);
+        if (isBundled) {
+            const rawUrl = cs2ResolveRawUrl(cs2ManifestCache.models[wid].path, cs2ManifestCache.baseUrl);
+            if (rawUrl) {
+                cs2ModelFailAt.set(rawUrl, Date.now());
+                cs2ModelBufferCache.delete(rawUrl);
+            }
+        }
+    } else if (isBundled) {
+        cs2Trace("info", "Viewmodel OK for bundled " + wid, report);
+    }
+    return report;
+}
+
+let cs2InspectTimers = [];
+function scheduleCs2ViewmodelInspect(wid) {
+    for (const t of cs2InspectTimers) clearTimeout(t);
+    cs2InspectTimers = [];
+    for (const ms of [80, 350, 900]) {
+        cs2InspectTimers.push(setTimeout(() => {
+            if (!destroyed) inspectCs2Viewmodel("setWeapon+" + ms + "ms", wid);
+        }, ms));
+    }
+}
+
+function restoreCs2FetchHook() {
+    if (cs2FetchHookInstalled && cs2OrigFetch && window.fetch?._phaseCs2FetchHooked) {
+        try { window.fetch = cs2OrigFetch; } catch {}
+    }
+    cs2FetchHookInstalled = false;
+    cs2OrigFetch = null;
+}
+
+let cs2ManifestCache = null;
+let cs2ManifestPromise = null;
+let cs2ManifestFailAt = 0;
+const cs2ModelBufferCache = new Map();
+const cs2ModelPending = new Map();
+const cs2ModelFailAt = new Map();
+const cs2ManifestSkins = new Map();
+
+function cs2ResolveRawUrl(relPath, baseUrl = cs2ManifestCache?.baseUrl || GH_CS2_SKINS_RAW) {
+    if (typeof relPath !== "string") return null;
+    const trimmed = relPath.trim();
+    if (!trimmed) return null;
+    if (/^https:\/\//i.test(trimmed)) return trimmed;
+    const clean = trimmed.replace(/\\/g, "/").replace(/^(?:\.\/|\/)+/, "");
+    if (!clean || clean.split("/").some(seg => seg === "..")) return null;
+    const base = (typeof baseUrl === "string" && /^https:\/\//i.test(baseUrl))
+        ? (baseUrl.endsWith("/") ? baseUrl : baseUrl + "/")
+        : GH_CS2_SKINS_RAW;
+    return base + clean.split("/").map(encodeURIComponent).join("/");
+}
+
+function cs2SyncManifestEntries(manifest) {
+    cs2BundleKnives.clear();
+    cs2BundleGloves.clear();
+    cs2ManifestSkins.clear();
+    const models = manifest?.models && typeof manifest.models === "object" ? manifest.models : {};
+    let addedCatalogModel = false;
+    const ensureBundledVanilla = (id, isGlove) => {
+        const vanillaId = id + "_vanilla";
+        const cat = isGlove ? "glove" : "knife";
+        const slot = isGlove ? "gloves" : "knife";
+        const head = id.slice(isGlove ? 6 : 6).toUpperCase();
+        const prettyHead = isGlove
+            ? (GLOVE_LABELS[id] || PRETTY_HEADS[head] || head)
+            : (KNIFE_LABELS[id] || PRETTY_HEADS[head] || head);
+        if (isGlove && !GLOVE_LABELS[id]) GLOVE_LABELS[id] = prettyHead;
+        if (isGlove && !GLOVE_MODEL_MAP[id]) GLOVE_MODEL_MAP[id] = id.slice(6);
+        if (!DATA_SKINS.has(vanillaId)) {
+            DATA_SKINS.set(vanillaId, {
+                id: vanillaId,
+                fullName: prettyHead + " | Vanilla",
+                slot: id,
+                kind: isGlove ? "gloves" : "knife",
+                kit: "",
+                rarity: "gold",
+                wmin: 0,
+                wmax: 0,
+                phase: "",
+                img: id,
+                colors: isGlove ? ["#3a322d", "#6e5c4f", "#241f1c"] : ["#304848", "#606060", "#c0d8d8"],
+                isOur: false
+            });
+        }
+        if (!CATALOG.some(item => item.id === vanillaId)) {
+            CATALOG.push({
+                id: vanillaId,
+                imgKey: id,
+                cat,
+                slot,
+                weaponKey: id,
+                head,
+                prettyHead,
+                name: "Vanilla",
+                rarityKey: "gold",
+                isCS2: isGlove ? true : !CS2_KNIVES.has(id),
+                isCs2Manifest: true,
+                palette: isGlove ? ["#3a322d", "#6e5c4f", "#241f1c"] : ["#304848", "#606060", "#c0d8d8"],
+                hay: (`${vanillaId} ${id} ${head} ${prettyHead} vanilla cs2 bundle`).toLowerCase()
+            });
+            addedCatalogModel = true;
+        }
+    };
+    for (const [id, entry] of Object.entries(models)) {
+        if (!entry || typeof entry !== "object") continue;
+        if (entry.source === "bundle") {
+            if (entry.category === "knife" || id.startsWith("knife_")) {
+                cs2BundleKnives.add(id);
+                ensureBundledVanilla(id, false);
+            } else if (entry.category === "glove" || id.startsWith("glove_")) {
+                cs2BundleGloves.add(id);
+                ensureBundledVanilla(id, true);
+            }
+        }
+    }
+    const skins = manifest?.skins && typeof manifest.skins === "object" ? manifest.skins : {};
+    for (const [id, entry] of Object.entries(skins)) {
+        if (!entry || typeof entry !== "object" || !entry.albedo) continue;
+        const albedoUrl = cs2ResolveRawUrl(entry.albedo, manifest.baseUrl);
+        if (!albedoUrl) continue;
+        const wKey = String(entry.weapon || "").trim();
+        const fullName = String(entry.name || id);
+        const skinName = fullName.includes("|") ? fullName.split("|").slice(1).join("|").trim() : fullName;
+        const norm = normalizeCustomSkin({
+            id,
+            name: skinName,
+            weaponKey: wKey || "ak47",
+            url: albedoUrl,
+            blendMode: entry.blendMode || "raw",
+            zipMapping: entry.zipMapping || "native"
+        });
+        if (!norm) continue;
+        cs2ManifestSkins.set(id, { ...norm, isCs2Manifest: true, modelSource: entry.modelSource || "clutcher", clutcherModel: entry.clutcherModel || null, manifestEntry: entry });
+    }
+    if (cs2ManifestSkins.size || addedCatalogModel) {
+        syncCustomSkinsToCatalog();
+        if (typeof skinUiRendered !== "undefined" && skinUiRendered && typeof renderSkinChanger === "function") {
+            renderSkinChanger();
+        }
+        if (typeof uiOnly !== "undefined" && !uiOnly && game?.state === "playing" && typeof applySkinsNow === "function") {
+            applySkinsNow(true);
+        }
+    }
+}
+
+async function fetchCs2Manifest(force = false) {
+    if (!force && cs2ManifestCache) return cs2ManifestCache;
+    if (!force && cs2ManifestPromise) return cs2ManifestPromise;
+    if (!force && cs2ManifestFailAt && Date.now() - cs2ManifestFailAt < GH_CS2_RETRY_MS) return null;
+    const req = (async () => {
+        try {
+            const res = await cs2RawFetch(GH_CS2_SKINS_MANIFEST_URL, { mode: "cors", cache: force ? "reload" : "default" });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const data = await res.json();
+            if (!data || typeof data !== "object" || (typeof data.models !== "object" && typeof data.skins !== "object")) {
+                throw new Error("Invalid cs2-skins manifest shape");
+            }
+            cs2ManifestCache = data;
+            cs2ManifestFailAt = 0;
+            cs2SyncManifestEntries(data);
+            return data;
+        } catch (err) {
+            cs2ManifestFailAt = Date.now();
+            console.warn("[PHASE] Failed to fetch cs2-skins manifest:", err);
+            return cs2ManifestCache || null;
+        } finally {
+            if (cs2ManifestPromise === req) cs2ManifestPromise = null;
+        }
+    })();
+    cs2ManifestPromise = req;
+    return req;
+}
+
+function cs2ClutcherModelUrl(key, explicit = null) {
+    if (typeof explicit === "string" && explicit.trim()) return explicit.trim();
+    const file = CLUTCHER_MODEL_FILES[key];
+    return file ? (CLUTCHER_MODEL_BASE + file) : null;
+}
+
+async function resolveCs2ModelUrl(id) {
+    if (!id || typeof id !== "string") return null;
+    const manifest = await fetchCs2Manifest();
+    const modelEntry = manifest?.models?.[id];
+    if (modelEntry && typeof modelEntry === "object") {
+        if (modelEntry.source === "bundle") {
+            const url = cs2ResolveRawUrl(modelEntry.path, manifest.baseUrl);
+            if (url) return { id, source: "bundle", url, clutcherUrl: cs2ClutcherModelUrl(id, modelEntry.clutcherModel), entry: modelEntry };
+        }
+        const fallback = cs2ClutcherModelUrl(id, modelEntry.clutcherModel);
+        return fallback ? { id, source: "clutcher", url: fallback, entry: modelEntry } : null;
+    }
+    const skinEntry = manifest?.skins?.[id];
+    if (skinEntry && typeof skinEntry === "object") {
+        const wKey = skinEntry.weapon;
+        if (skinEntry.modelSource === "bundle" && skinEntry.modelPath) {
+            const url = cs2ResolveRawUrl(skinEntry.modelPath, manifest.baseUrl);
+            if (url) return { id, source: "bundle", url, clutcherUrl: cs2ClutcherModelUrl(wKey, skinEntry.clutcherModel), entry: skinEntry };
+        }
+        const fallback = cs2ClutcherModelUrl(wKey, skinEntry.clutcherModel);
+        return fallback ? { id, source: "clutcher", url: fallback, entry: skinEntry } : null;
+    }
+    const direct = cs2ClutcherModelUrl(id);
+    return direct ? { id, source: "clutcher", url: direct, entry: null } : null;
+}
+
+function isValidGlbBuffer(buf) {
+    if (!buf || typeof buf.byteLength !== "number" || buf.byteLength < 12) return false;
+    try {
+        const dv = buf instanceof DataView ? buf : new DataView(buf);
+        return dv.getUint32(0, true) === 0x46546c67 && dv.getUint32(4, true) === 2;
+    } catch {
+        return false;
+    }
+}
+
+async function fetchCs2Model(id, force = false) {
+    const resolved = await resolveCs2ModelUrl(id);
+    if (!resolved) return null;
+    if (resolved.source !== "bundle") return { ...resolved, buffer: null };
+    if (!force && cs2ModelBufferCache.has(resolved.url)) {
+        return { ...resolved, buffer: cs2ModelBufferCache.get(resolved.url) };
+    }
+    if (!force && cs2ModelPending.has(resolved.url)) {
+        const buf = await cs2ModelPending.get(resolved.url);
+        return buf ? { ...resolved, buffer: buf } : (resolved.clutcherUrl ? { id, source: "clutcher", url: resolved.clutcherUrl, buffer: null, entry: resolved.entry } : null);
+    }
+    const failAt = cs2ModelFailAt.get(resolved.url) || 0;
+    if (!force && failAt && Date.now() - failAt < GH_CS2_RETRY_MS) {
+        return resolved.clutcherUrl ? { id, source: "clutcher", url: resolved.clutcherUrl, buffer: null, entry: resolved.entry } : null;
+    }
+    const req = (async () => {
+        try {
+            const res = await cs2RawFetch(resolved.url, { mode: "cors", cache: force ? "reload" : "default" });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const rawBuf = await res.arrayBuffer();
+            if (!isValidGlbBuffer(rawBuf)) throw new Error("Invalid GLB header");
+            const buf = cs2RewriteGlbImageUris(rawBuf, resolved.url);
+            cs2ModelBufferCache.set(resolved.url, buf);
+            cs2ModelFailAt.delete(resolved.url);
+            return buf;
+        } catch (err) {
+            cs2ModelFailAt.set(resolved.url, Date.now());
+            console.warn("[PHASE] Failed to fetch bundled CS2 model " + id + ":", err);
+            return null;
+        } finally {
+            if (cs2ModelPending.get(resolved.url) === req) cs2ModelPending.delete(resolved.url);
+        }
+    })();
+    cs2ModelPending.set(resolved.url, req);
+    const buffer = await req;
+    if (!buffer) {
+        return resolved.clutcherUrl ? { id, source: "clutcher", url: resolved.clutcherUrl, buffer: null, entry: resolved.entry } : null;
+    }
+    return { ...resolved, buffer };
+}
+
+async function applyCs2Skin(skinId, opts = null) {
+    try {
+        const manifest = await fetchCs2Manifest();
+        const entry = manifest?.skins?.[skinId];
+        if (!entry || !entry.albedo) {
+            console.warn("[PHASE] CS2 skin not found in manifest:", skinId);
+            return false;
+        }
+        const modelInfo = await resolveCs2ModelUrl(skinId);
+        const albedoUrl = cs2ResolveRawUrl(entry.albedo, manifest.baseUrl);
+        if (!albedoUrl) return false;
+        const customSkin = cs2ManifestSkins.get(skinId) || normalizeCustomSkin({
+            id: skinId,
+            name: entry.name || skinId,
+            weaponKey: entry.weapon || "ak47",
+            url: albedoUrl,
+            blendMode: entry.blendMode || "raw",
+            zipMapping: entry.zipMapping || "native"
+        });
+        if (!customSkin) return false;
+        return await applyCustomSkinToMesh(customSkin, opts?.seed ?? 1, opts?.wear ?? 0.001, {
+            ...(opts || {}),
+            weaponKey: entry.weapon || customSkin.weaponKey,
+            modelInfo
+        });
+    } catch (err) {
+        console.warn("[PHASE] Failed to apply CS2 skin " + skinId + ":", err);
+        return false;
+    }
+}
+
 enrichCatalogFromData();
 
 /* Detailed CS2 / Clutcher Weapon & Knife Vector Silhouettes */
@@ -16665,11 +17820,13 @@ const WEAPON_SHAPES = {
     DUALIES: `<path d="M38 33 L94 31 L95 40 L68 42 L60 58 L48 58 L52 42 L38 41 Z M66 39 L122 37 L123 46 L96 48 L88 64 L76 64 L80 48 L66 47 Z"/>`,
     REVOLVER: `<path d="M38 37 L74 33 L120 34 L120 39 L88 40 L84 48 L68 48 L56 62 L44 62 L52 45 L38 42 Z"/>`,
     DEAGLE: `<path d="M40 34 L116 32 L118 43 L78 45 L68 62 L52 62 L58 45 L42 44 Z"/>`,
+    GLOVES: `<path d="M36 42 C34 32 39 24 44 24 C47 24 48 31 48 36 L50 20 C50 17 55 17 55 21 L55 34 L58 18 C59 15 64 16 63 20 L61 34 L65 20 C66 17 70 19 69 23 L66 36 L70 25 C71 23 75 25 73 29 L68 48 L67 61 L40 61 L38 48 Z M88 48 L84 29 C82 25 86 23 87 25 L91 36 L88 23 C87 19 91 17 92 20 L96 34 L94 20 C93 16 98 15 99 18 L102 34 L102 21 C102 17 107 17 107 20 L109 36 C109 31 110 24 113 24 C118 24 123 32 121 42 L119 48 L117 61 L90 61 Z"/>`,
     DEFAULT_GUN: `<path d="M20 46 L52 42 L58 34 L126 34 L138 37 L138 41 L98 43 L90 58 L78 58 L82 44 L60 45 L52 58 L42 58 L48 46 L22 54 Z"/>`
 };
 
 function shapeForWeaponKey(wKey) {
     const k = String(wKey || "").toLowerCase();
+    if (k === "gloves" || k === "glove" || k.startsWith("glove_")) return WEAPON_SHAPES.GLOVES;
     if (k === "knife") return WEAPON_SHAPES.DEFAULT_KNIFE;
     if (k.startsWith("knife_")) {
         return WEAPON_SHAPES[k.slice(6).toUpperCase()] || WEAPON_SHAPES.DEFAULT_KNIFE;
@@ -16786,9 +17943,10 @@ function getSkinRarity(it) {
 
 const WEAPON_ROSTER = [
     {
-        col: "Knife",
+        col: "Knife & Gloves",
         items: [
-            { key: "knife", slot: "knife", name: "Knife", cat: "knife", sides: "both" }
+            { key: "knife", slot: "knife", name: "Knife", cat: "knife", sides: "both" },
+            { key: "gloves", slot: "gloves", name: "Gloves", cat: "glove", sides: "both" }
         ]
     },
     {
@@ -16901,7 +18059,7 @@ function syncWearPresetButtons() {
 
 function getWeaponFinishes(wKey) {
     return CATALOG.filter(i=>(!i.isCS2 || (state.includeCS2 && cs2Compatible(i.weaponKey))) &&
-        (wKey==="knife" ? i.cat==="knife" : i.weaponKey===wKey));
+        (wKey==="knife" ? i.cat==="knife" : (wKey==="gloves" ? i.cat==="glove" : i.weaponKey===wKey)));
 }
 
 function getEquippedSkinForWeapon(wKey, eqMap = equippedSkins(activeLoadoutSide)) {
@@ -16912,6 +18070,7 @@ function getEquippedSkinForWeapon(wKey, eqMap = equippedSkins(activeLoadoutSide)
     const item = CATALOG.find(c => c.id === eqId);
     if (!item) return null;
     if (wKey === "knife") return item.cat === "knife" ? item : null;
+    if (wKey === "gloves") return item.cat === "glove" ? item : null;
     return item.weaponKey === wKey ? item : null;
 }
 
@@ -17053,7 +18212,7 @@ function renderWeaponColumns() {
 
             const nameEl = document.createElement("div");
             nameEl.className = "wt-name";
-            nameEl.textContent = (eqItem && w.key === "knife") ? eqItem.prettyHead : w.name;
+            nameEl.textContent = (eqItem && (w.key === "knife" || w.key === "gloves")) ? eqItem.prettyHead : w.name;
 
             const subEl = document.createElement("div");
             subEl.className = "wt-sub";
@@ -17113,7 +18272,7 @@ function renderWeaponPicker() {
     const finishes = getWeaponFinishes(activeWeaponKey);
 
     if (skPickerTitleEl) {
-        const eqLabel = eqItem ? (activeWeaponKey === "knife" ? `${eqItem.prettyHead} | ${eqItem.name}` : eqItem.name) : "";
+        const eqLabel = eqItem ? ((activeWeaponKey === "knife" || activeWeaponKey === "gloves") ? `${eqItem.prettyHead} | ${eqItem.name}` : eqItem.name) : "";
         skPickerTitleEl.textContent = eqLabel ? `${meta.name} (${side}) — ${eqLabel}` : `${meta.name} (${side})`;
     }
     if (skClearWpnBtn) {
@@ -17204,7 +18363,7 @@ function renderWeaponPicker() {
         card.dataset.id = it.id;
         card.style.setProperty("--card-rarity", rarity.color);
 
-        if (it.isCustom) {
+        if (it.isCustom || it.isCS2) {
             const cBadge = document.createElement("span");
             cBadge.className = "custom-badge";
             cBadge.textContent = it.isCS2 ? "CS2" : "CUSTOM";
@@ -17230,7 +18389,7 @@ function renderWeaponPicker() {
 
         const nameEl = document.createElement("div");
         nameEl.className = "sc-name";
-        nameEl.textContent = activeWeaponKey === "knife" ? `${it.prettyHead} | ${it.name}` : it.name;
+        nameEl.textContent = (activeWeaponKey === "knife" || activeWeaponKey === "gloves") ? `${it.prettyHead} | ${it.name}` : it.name;
         nameEl.title = `${it.prettyHead} | ${it.name}`;
 
         const quickBtn = document.createElement("button");
@@ -17260,6 +18419,7 @@ function renderWeaponPicker() {
 
 function renderSkinChanger() {
     if (!skinUiRendered && !uiOnly && !game._starting) loadOfficialSkinData();
+    if (!cs2ManifestCache) fetchCs2Manifest();
     skinUiRendered = true;
     cs2Toggle.checked=!!state.includeCS2;
     if (skLoadoutEl) skLoadoutEl.classList.toggle("hidden", !!activeWeaponKey);
@@ -17356,6 +18516,9 @@ if (skNewCustomBtn) {
         if (targetKey === "knife") {
             const eqKnife = getEquippedSkinForWeapon("knife", equippedSkins(side));
             targetKey = eqKnife?.weaponKey || "knife_karambit";
+        } else if (targetKey === "gloves") {
+            const eqGloves = getEquippedSkinForWeapon("gloves", equippedSkins(side));
+            targetKey = eqGloves?.weaponKey || "glove_bloodhound";
         }
         if (typeof openCustomTextureCreatorForWeapon === "function") {
             openCustomTextureCreatorForWeapon(targetKey, side);
@@ -17446,7 +18609,10 @@ function readInv() {
         dirty = true;
     }
 
-    const filteredItems = inv.items.filter(i => i && typeof i === "object" && validIds.has(i.skin));
+    const manifestPending = !cs2ManifestCache && !cs2ManifestFailAt;
+    const filteredItems = manifestPending
+        ? inv.items.filter(i => i && typeof i === "object" && typeof i.skin === "string")
+        : inv.items.filter(i => i && typeof i === "object" && validIds.has(i.skin));
     if (filteredItems.length !== inv.items.length) {
         inv.items = filteredItems;
         dirty = true;
@@ -17526,7 +18692,7 @@ function buildEngineSkinDef(item) {
             name: `${item.prettyHead} | ${item.name}`,
             weapon: wKey,
             slot: wKey,
-            kind: item.cat === "knife" ? "knife" : "weapon",
+            kind: item.cat === "knife" ? "knife" : (item.cat === "glove" ? "gloves" : "weapon"),
             kit: "",
             vanilla: true,
             ours: false,
@@ -17581,7 +18747,10 @@ function getEquippedEngineEntry(slotKey, team = null) {
     const rec=equippedRecord(slotKey,resolvedSide);
     if (!rec) return null;
     const catItem=skinCatalogById.get(rec.skin);
-    if (!catItem) return null;
+    if (!catItem) {
+        if (!cs2ManifestCache && !cs2ManifestFailAt) fetchCs2Manifest();
+        return null;
+    }
     const def = buildEngineSkinDef(catItem);
     if (!def) return null;
     return {
@@ -17700,11 +18869,25 @@ for (const type of ["keydown", "keyup", "keypress"])
 
 let skinHooksInstalled = false;
 let origPovLoadout = null;
+let origOwnGloves = null;
 let origCarriedFinish = null;
 let origVmSetWeapon = null;
 let origRespawnPlayer = null;
 let origStartRound = null;
 let skinRefreshTimers = [];
+
+function resolvePhaseGloveOverride(team) {
+    const entry = getEquippedEngineEntry("gloves", team);
+    if (!entry?.skin) return null;
+    const wKey = String(entry.skin.weapon || "");
+    const model = GLOVE_MODEL_MAP[wKey] || (wKey.startsWith("glove_") ? wKey.slice(6) : "");
+    if (!model) return null;
+    return {
+        model,
+        kit: entry.skin.kit || "",
+        item: entry.item || { wear: entry.skin.wmin || 0.001, seed: entry.skin.seed || 1 }
+    };
+}
 
 function scheduleSkinRefresh() {
     for (const t of skinRefreshTimers) clearTimeout(t);
@@ -17715,12 +18898,26 @@ function scheduleSkinRefresh() {
 }
 
 function ensureSkinHooks() {
-    if (uiOnly || !game || skinHooksInstalled) return;
+    if (uiOnly || !game) return;
     skinHooksInstalled = true;
 
-    if (typeof game._povLoadout === "function") {
+    if (typeof game._ownGloves === "function" && !game._ownGloves._phaseSkinHooked) {
+        origOwnGloves = game._ownGloves;
+        const wrappedOwnGloves = function (teamArg) {
+            try {
+                const team = (teamArg === "T" || teamArg === "CT") ? teamArg : (game.player?.team === "T" ? "T" : "CT");
+                const glove = resolvePhaseGloveOverride(team);
+                if (glove) return glove;
+            } catch {}
+            return origOwnGloves.apply(this, arguments);
+        };
+        wrappedOwnGloves._phaseSkinHooked = true;
+        game._ownGloves = wrappedOwnGloves;
+    }
+
+    if (typeof game._povLoadout === "function" && !game._povLoadout._phaseSkinHooked) {
         origPovLoadout = game._povLoadout;
-        game._povLoadout = function (ent) {
+        const wrappedPovLoadout = function (ent) {
             const res = origPovLoadout.apply(this, arguments);
             try {
                 if (!res || (ent && ent !== game.player)) return res;
@@ -17739,14 +18936,20 @@ function ensureSkinHooks() {
                     po.kit = wpnEntry.skin.kit || "";
                     po.item = wpnEntry.item || { wear: 0.001, seed: 1 };
                 }
+                const glove = resolvePhaseGloveOverride(team);
+                if (glove) {
+                    po.glove = glove;
+                }
             } catch {}
             return res;
         };
+        wrappedPovLoadout._phaseSkinHooked = true;
+        game._povLoadout = wrappedPovLoadout;
     }
 
-    if (typeof game._carriedFinish === "function") {
+    if (typeof game._carriedFinish === "function" && !game._carriedFinish._phaseSkinHooked) {
         origCarriedFinish = game._carriedFinish;
-        game._carriedFinish = function (e, t) {
+        const wrappedCarriedFinish = function (e, t) {
             try {
                 if (t && t.skinOverride === "default") return null;
                 if (t && t.skinOverride) return { skin: t.skinOverride, item: t.skinItem || null };
@@ -17757,11 +18960,13 @@ function ensureSkinHooks() {
             } catch {}
             return origCarriedFinish.apply(this, arguments);
         };
+        wrappedCarriedFinish._phaseSkinHooked = true;
+        game._carriedFinish = wrappedCarriedFinish;
     }
 
-    if (game.viewmodel && typeof game.viewmodel.setWeapon === "function") {
+    if (game.viewmodel && typeof game.viewmodel.setWeapon === "function" && !game.viewmodel.setWeapon._phaseSkinHooked) {
         origVmSetWeapon = game.viewmodel.setWeapon;
-        game.viewmodel.setWeapon = function (e) {
+        const wrappedVmSetWeapon = function (e) {
             try {
                 const st = this.game?.weapons?.states?.[e];
                 if (st) {
@@ -17778,27 +18983,41 @@ function ensureSkinHooks() {
                 }
             } catch {}
             const ret = origVmSetWeapon.apply(this, arguments);
-            try { syncCustomTextureRuntime(true); } catch {}
+            try { syncCustomTextureRuntime(true); syncCustomGloveTextureRuntime(true); } catch {}
+            try {
+                const isKnife = e === "knife" || String(e).startsWith("knife_") || this.game?.weapons?.defs?.[e]?.class === "knife";
+                const eq = isKnife ? getEquippedEngineEntry("knife", this.game?.player?.team === "T" ? "T" : "CT") : null;
+                const wid = isKnife && eq?.skin?.weapon ? eq.skin.weapon : e;
+                if (isKnife || cs2ManifestCache?.models?.[wid]?.source === "bundle") {
+                    scheduleCs2ViewmodelInspect(wid);
+                }
+            } catch {}
             return ret;
         };
+        wrappedVmSetWeapon._phaseSkinHooked = true;
+        game.viewmodel.setWeapon = wrappedVmSetWeapon;
     }
 
-    if (typeof game.respawnPlayer === "function") {
+    if (typeof game.respawnPlayer === "function" && !game.respawnPlayer._phaseSkinHooked) {
         origRespawnPlayer = game.respawnPlayer;
-        game.respawnPlayer = function () {
+        const wrappedRespawn = function () {
             const res = origRespawnPlayer.apply(this, arguments);
             scheduleSkinRefresh();
             return res;
         };
+        wrappedRespawn._phaseSkinHooked = true;
+        game.respawnPlayer = wrappedRespawn;
     }
 
-    if (typeof game.startRound === "function") {
+    if (typeof game.startRound === "function" && !game.startRound._phaseSkinHooked) {
         origStartRound = game.startRound;
-        game.startRound = function () {
+        const wrappedStartRound = function () {
             const res = origStartRound.apply(this, arguments);
             scheduleSkinRefresh();
             return res;
         };
+        wrappedStartRound._phaseSkinHooked = true;
+        game.startRound = wrappedStartRound;
     }
 }
 
@@ -17807,18 +19026,20 @@ function restoreSkinHooks() {
     skinRefreshTimers = [];
     if (!uiOnly && game) {
         try { if (origPovLoadout) game._povLoadout = origPovLoadout; } catch {}
+        try { if (origOwnGloves) game._ownGloves = origOwnGloves; } catch {}
         try { if (origCarriedFinish) game._carriedFinish = origCarriedFinish; } catch {}
         try { if (origVmSetWeapon && game.viewmodel) game.viewmodel.setWeapon = origVmSetWeapon; } catch {}
         try { if (origRespawnPlayer) game.respawnPlayer = origRespawnPlayer; } catch {}
         try { if (origStartRound) game.startRound = origStartRound; } catch {}
     }
     skinHooksInstalled = false;
-    origPovLoadout = origCarriedFinish = origVmSetWeapon = origRespawnPlayer = origStartRound = null;
+    origPovLoadout = origOwnGloves = origCarriedFinish = origVmSetWeapon = origRespawnPlayer = origStartRound = null;
 }
 
 function applySkinsNow(force = false) {
     if (uiOnly || !game) return;
     ensureSkinHooks();
+    try { game.syncOwnGloves?.(); } catch {}
     if (game.state !== "playing" || !game.player) return;
     try {
         const team = game.player.team === "T" ? "T" : "CT";
@@ -17853,6 +19074,7 @@ function applySkinsNow(force = false) {
         if (cur && game.viewmodel?.setWeapon) game.viewmodel.setWeapon(cur);
         game.hud?.updateWeapon?.();
         syncCustomTextureRuntime(true);
+        syncCustomGloveTextureRuntime(true);
     } catch {}
 }
 
@@ -17977,9 +19199,17 @@ function populateCustomSkinWeaponSelect() {
         sel.appendChild(opt);
     }
 
+    const gloveEntries = Object.entries(GLOVE_LABELS).map(([key, label]) => ({ key, label: "Gloves · " + label }));
+    for (const g of gloveEntries) {
+        const opt = document.createElement("option");
+        opt.value = g.key;
+        opt.textContent = g.label;
+        sel.appendChild(opt);
+    }
+
     for (const group of WEAPON_ROSTER) {
-        if (group.col === "Knife") continue;
         for (const w of group.items) {
+            if (w.key === "knife" || w.key === "gloves") continue;
             const opt = document.createElement("option");
             opt.value = w.key;
             opt.textContent = `${group.col} · ${w.name}`;
@@ -18196,7 +19426,8 @@ function openCustomTextureCreatorForWeapon(wKey, side = null) {
         syncCustomSideTabs();
     }
     showTab("custom");
-    openCustomTextureCreator(null, wKey === "knife" ? "knife_karambit" : wKey);
+    const resolvedKey = wKey === "knife" ? "knife_karambit" : (wKey === "gloves" ? "glove_bloodhound" : wKey);
+    openCustomTextureCreator(null, resolvedKey);
     try { menu.querySelector("#sm-csm-name")?.focus(); } catch {}
 }
 
@@ -18775,7 +20006,7 @@ function renderCustomTabSkinList() {
 
         const card = document.createElement("div");
         card.className = "skin-card" + (anyEquipped ? " sel" : "");
-        card.style.setProperty("--card-rarity", c.cat === "knife" ? "#FFD60A" : "#0A84FF");
+        card.style.setProperty("--card-rarity", (c.cat === "knife" || c.cat === "glove") ? "#FFD60A" : "#0A84FF");
 
         if (onCT || onT) {
             const badges = document.createElement("div");
@@ -26458,9 +27689,15 @@ function destroy() {
     recFileInput.remove();
     try {
         unpatchAllCustomMaterials();
+        restoreCustomGloveMaterials();
     } catch {}
     try {
         restoreSkinHooks();
+    } catch {}
+    try {
+        for (const t of cs2InspectTimers) clearTimeout(t);
+        cs2InspectTimers = [];
+        restoreCs2FetchHook();
     } catch {}
     try {
         restorePlantEverywhere();
@@ -26552,6 +27789,26 @@ window.__phaseMove = {
     addAllSkins,
     loadCustomSkins,
     applyCustomSkinToMesh,
+    cs2Skins: {
+        manifestUrl: GH_CS2_SKINS_MANIFEST_URL,
+        rawBase: GH_CS2_SKINS_RAW,
+        fetchManifest: fetchCs2Manifest,
+        resolveModelUrl: resolveCs2ModelUrl,
+        fetchModel: fetchCs2Model,
+        applySkin: applyCs2Skin,
+        syncGloveTexture: syncCustomGloveTextureRuntime,
+        restoreGloveTextures: restoreCustomGloveMaterials,
+        getManifest: () => cs2ManifestCache,
+        isCompatible: cs2Compatible,
+        rewriteGlbImageUris: cs2RewriteGlbImageUris,
+        scaleMeterGlbToInches: cs2ScaleMeterGlbToInches,
+        validateBundleGlb: cs2ValidateBundleGlb,
+        isClutcherVmKnifeRig,
+        inspectViewmodel: inspectCs2Viewmodel,
+        getTrace: () => cs2TraceLog.slice(),
+        installFetchHook: installCs2FetchHook,
+        restoreFetchHook: restoreCs2FetchHook
+    },
     findActiveAlbedoTextures,
     exportTextureAsPng,
     recorder: {
@@ -26597,6 +27854,7 @@ syncFx();
 setMenuOpen(!!state.menu);
 
 try { hookWeaponsProto(); } catch(error) {reportVisualError("weapon update",error);}
+try { installCs2FetchHook(); } catch(error) { console.warn("[PHASE] Failed to install CS2 GLB fetch hook:", error); }
 
 try {
     cleanCustomSkinsFromNativeLocker();
