@@ -14591,7 +14591,8 @@ function disposeBakedMaps(record) {
     record.channels?.clear();
 }
 function bakedMap(skin,img,info,channel,flip=false) {
-    const base=getOrCreateCustomTexture(skin.url,{...info,flipY:false,colorSpace:"srgb"},img);
+    const useFlipY = typeof info?.flipY === "boolean" ? info.flipY : false;
+    const base=getOrCreateCustomTexture(skin.url,{...info,flipY:useFlipY,colorSpace:"srgb"},img);
     if (base.image!==img) { base.image=img; base.needsUpdate=true; }
     if (!channel && !flip) return base;
     const cache=customTexCache.get(skin.url);
@@ -15275,20 +15276,44 @@ function cs2GetSolidSurface(skin) {
     return c;
 }
 
+function cs2GetDopplerPalette(skin) {
+    const key = `${skin?.id || ""} ${skin?.name || ""} ${skin?.manifestEntry?.name || ""}`.toLowerCase();
+    if (/black\s*pearl|blackpearl/.test(key)) return [[6, 6, 11], [28, 16, 40], [20, 38, 54], [74, 32, 88]];
+    if (/ruby/.test(key)) return [[36, 3, 8], [110, 8, 20], [200, 16, 36], [255, 42, 60]];
+    if (/sapphire/.test(key)) return [[6, 10, 40], [13, 30, 122], [22, 62, 224], [58, 118, 255]];
+    if (/emerald/.test(key)) return [[4, 28, 13], [9, 94, 40], [12, 184, 76], [60, 255, 130]];
+    if (/gamma\s*doppler/.test(key)) {
+        if (/phase\s*1/.test(key)) return [[8, 12, 18], [20, 38, 64], [13, 74, 52], [31, 214, 110]];
+        if (/phase\s*2/.test(key)) return [[6, 28, 18], [10, 77, 44], [18, 184, 90], [93, 255, 107]];
+        if (/phase\s*3/.test(key)) return [[8, 20, 32], [12, 70, 84], [24, 196, 216], [32, 216, 100]];
+        if (/phase\s*4/.test(key)) return [[11, 22, 28], [14, 74, 68], [34, 212, 200], [138, 240, 58]];
+    }
+    if (/doppler/.test(key)) {
+        if (/phase\s*1/.test(key)) return [[8, 7, 15], [26, 18, 56], [74, 26, 102], [216, 43, 120]];
+        if (/phase\s*2/.test(key)) return [[18, 7, 22], [105, 20, 74], [217, 45, 136], [255, 96, 168]];
+        if (/phase\s*3/.test(key)) return [[7, 10, 18], [19, 38, 82], [16, 73, 70], [42, 104, 216]];
+        if (/phase\s*4/.test(key)) return [[7, 9, 22], [18, 32, 102], [34, 80, 230], [70, 136, 255]];
+    }
+    if (/marble\s*fade/.test(key)) return [[27, 27, 32], [20, 70, 216], [216, 30, 40], [240, 184, 24]];
+    if (/tiger\s*(?:orange|tooth)/.test(key)) return [[61, 30, 4], [143, 74, 8], [224, 150, 18], [255, 200, 46]];
+    return null;
+}
+
 function cs2ComposePatternSurface(skin, patImg, seed = 1) {
     const me = skin.manifestEntry || {};
     const style = Number.isFinite(+me.style) ? +me.style : 1;
     const scale = Math.max(0.5, Math.min(8.0, Math.abs(Number(me.scale) || 1.5)));
     const rotDeg = Number(me.rot) || 0;
     const sNum = Number.isFinite(+seed) ? Math.round(+seed) : 1;
-    const key = `pat|${skin.id}|${sNum}|${style}|${scale}|${rotDeg}`;
+    const key = `pat2|${skin.id}|${sNum}|${style}|${scale}|${rotDeg}`;
     if (cs2ComposedSurfaceCache.has(key)) return cs2ComposedSurfaceCache.get(key);
 
+    const dopPal = cs2GetDopplerPalette(skin);
     const cols = Array.isArray(skin.colors) && skin.colors.length ? skin.colors : (me.colors || ["#404040", "#707070", "#909090", "#b0b0b0"]);
-    const c0 = cs2ParseHexRgb(cols[0], [80, 80, 80]);
-    const c1 = cs2ParseHexRgb(cols[1], c0);
-    const c2 = cs2ParseHexRgb(cols[2], c1);
-    const c3 = cs2ParseHexRgb(cols[3], c2);
+    const c0 = dopPal ? dopPal[0] : cs2ParseHexRgb(cols[0], [80, 80, 80]);
+    const c1 = dopPal ? dopPal[1] : cs2ParseHexRgb(cols[1], c0);
+    const c2 = dopPal ? dopPal[2] : cs2ParseHexRgb(cols[2], c1);
+    const c3 = dopPal ? dopPal[3] : cs2ParseHexRgb(cols[3], c2);
 
     const size = 512;
     const srcCvs = document.createElement("canvas");
@@ -15299,7 +15324,9 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1) {
     const ox = hashSeed(sNum * 1.13 + 0.7) * size;
     const oy = hashSeed(sNum * 2.37 + 1.9) * size;
     const rad = rotDeg * Math.PI / 180;
-    const effScale = Math.max(0.5, Math.min(6.0, style === 5 ? 1.0 : scale * 0.5));
+    // Keep full multi-band swirling smoke visible on Doppler/Marble/Fade instead of zooming into 1 flat color band
+    const isSmokeFinish = !!dopPal || /smoke/i.test(me.pattern || "");
+    const effScale = Math.max(0.65, Math.min(6.0, style === 5 ? 1.0 : (isSmokeFinish ? Math.max(1.15, scale * 0.95) : scale * 0.65)));
 
     try {
         sCtx.fillStyle = cols[0] || "#404040";
@@ -15384,7 +15411,31 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1) {
             cg = cg * (1 - b) + c3[1] * b;
             cb = cb * (1 - b) + c3[2] * b;
             // Rich marbling contrast for Doppler / Gamma Doppler / Marble Fade / Tiger Tooth / Patina
-            if (style === 4 || style === 7) {
+            if (dopPal) {
+                // True anodized multicolored smoke blend: dark obsidian base + vivid smoke wisps from R/G/B plumes
+                const rPow = Math.pow(r, 1.15);
+                const gPow = Math.pow(g, 1.10);
+                const bPow = Math.pow(b, 1.10);
+                const sum = rPow + gPow + bPow;
+                const wNorm = Math.min(1, sum * 1.18);
+                if (sum > 0.001) {
+                    const inv = 1 / sum;
+                    const mr = (c1[0] * rPow + c2[0] * gPow + c3[0] * bPow) * inv;
+                    const mg = (c1[1] * rPow + c2[1] * gPow + c3[1] * bPow) * inv;
+                    const mb = (c1[2] * rPow + c2[2] * gPow + c3[2] * bPow) * inv;
+                    const wCurve = Math.pow(wNorm, 0.85);
+                    cr = c0[0] * (1 - wCurve) + mr * wCurve;
+                    cg = c0[1] * (1 - wCurve) + mg * wCurve;
+                    cb = c0[2] * (1 - wCurve) + mb * wCurve;
+                } else {
+                    cr = c0[0]; cg = c0[1]; cb = c0[2];
+                }
+                const wisp = Math.max(r, g, b);
+                const sheen = 0.55 + 0.72 * Math.pow(wisp, 0.9);
+                cr = Math.min(255, cr * sheen);
+                cg = Math.min(255, cg * sheen);
+                cb = Math.min(255, cb * sheen);
+            } else if (style === 4 || style === 7) {
                 const w = 0.299 * r + 0.587 * g + 0.114 * b;
                 const contrast = 0.42 + 0.92 * Math.min(1, w * 1.15);
                 cr = Math.min(255, cr * contrast);
@@ -15533,11 +15584,25 @@ function applyDirectRawTexture(skin, img, meshes, info, isKnife, inferredWid = "
     const tex = bakedMap(skin, img, { ...info, flipY: baseFlipY, colorSpace: "srgb" }, 0, flip);
     const me = skin.manifestEntry || {};
     const style = Number.isFinite(+me.style) ? +me.style : -1;
-    const metallicStyle = (style === 3 || style === 4 || style === 5 || style === 7);
+    const isDopplerLike = !!cs2GetDopplerPalette(skin);
+    const metallicStyle = isDopplerLike || (style === 3 || style === 4 || style === 5 || style === 7);
     const weaponKind = getWeaponShaderKind(inferredWid || skin.weaponKey || "", isKnife);
     const candidates = collectWeaponMaskCandidates(meshes, inferredWid || skin.weaponKey || "", isKnife);
     const paintMaskInfo = getWeaponPaintMaskSync(candidates, { ...info, flipY: baseFlipY }, isKnife);
     const patchSig = `${skin.id}|${skin.url}|dm|K${weaponKind}|${paintMaskInfo.key || "pbr"}|${mapping}|${img?.width || 0}`;
+    if (inferredWid && !directBodyLogOnce.has("uv|" + inferredWid)) {
+        directBodyLogOnce.add("uv|" + inferredWid);
+        const m0 = meshes[0];
+        const mat0 = m0 && (Array.isArray(m0.material) ? m0.material[0] : m0.material);
+        console.info("[PHASE CS2] mesh uv", {
+            wid: inferredWid,
+            mesh: m0?.name || "",
+            mat: mat0?.name || "",
+            flipY: mat0?.map?.flipY,
+            rep: mat0?.map?.repeat ? [mat0.map.repeat.x, mat0.map.repeat.y] : null,
+            hasUv1: !!m0?.geometry?.attributes?.uv1
+        });
+    }
 
     directShaderUniforms.uDirectSkin.value = tex;
     directShaderUniforms.uDirectHasMask.value = paintMaskInfo.tex ? 1.0 : 0.0;
@@ -15565,8 +15630,8 @@ function applyDirectRawTexture(skin, img, meshes, info, isKnife, inferredWid = "
                 patchDirectMaskedMaterial(m, patchSig, { ...info, flipY: baseFlipY });
             }
             if (metallicStyle) {
-                const targetMetal = style === 7 ? 0.55 : 0.72;
-                const targetRough = style === 5 ? 0.18 : (style === 4 ? 0.22 : 0.30);
+                const targetMetal = isDopplerLike ? 0.88 : (style === 7 ? 0.55 : 0.72);
+                const targetRough = isDopplerLike ? 0.16 : (style === 5 ? 0.18 : (style === 4 ? 0.22 : 0.30));
                 let dirty = false;
                 if (typeof m.metalness === "number" && m.metalness !== targetMetal) { m.metalness = targetMetal; dirty = true; }
                 if (typeof m.roughness === "number" && m.roughness !== targetRough) { m.roughness = targetRough; dirty = true; }
