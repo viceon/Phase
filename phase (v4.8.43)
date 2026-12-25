@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Phase (v4.8) · Movement recorder
 // @namespace    phase-movement
-// @version      4.8.44
+// @version      4.8.45
 // @description  Movement, aim, ESP, effects, skins and visuals
 // @match        https://www.clutcher.io/*
 // @match        https://clutcher.io/*
@@ -11,7 +11,7 @@
 
 (function () {
 "use strict";
-console.info("[PHASE v4.8.44] Starting");
+console.info("[PHASE v4.8.45] Starting");
 
 // Expose window.game on live clutcher.io (main.js gates window.game behind a localhost/LAN regex)
 const _origRegExpTest = RegExp.prototype.test;
@@ -4546,7 +4546,7 @@ menu.innerHTML = `
         <div class="logo">P</div>
         <div class="brand"><b>Phase</b></div>
     </div>
-    <span class="ver">4.8.44</span>
+    <span class="ver">4.8.45</span>
 </div>
 
 <div class="body">
@@ -18300,6 +18300,56 @@ function cs2ScaleMeterGlbToInches(buf) {
     }
 }
 
+// Clutcher caches the first rig and mesh promises, including failed loads.
+// Resolve both Classic files before returning a response to Three.js. Their
+// native URLs are missing. Keep the current idle2 rig when it is available.
+const CLASSIC_BACKUP_BASE = "https://raw.githubusercontent.com/viceon/Phase/08c7664531741f7fd739cce50e2be6efda8c8e44/cs2-skins/";
+async function classicKnifeAsset(rig, force = false) {
+    const path = rig ? "models/vm/knife_css.glb" : "models/knives/weapon_knife_css.glb";
+    const url = GH_CS2_SKINS_RAW + path;
+    const cache = rig ? cs2VmBufferCache : cs2ModelBufferCache;
+    const pending = rig ? cs2VmPending : cs2ModelPending;
+    const failures = rig ? cs2VmFailAt : cs2ModelFailAt;
+    if (!force && cache.has(url)) return cache.get(url);
+    if (pending.has(url)) return pending.get(url);
+    if (!force && Date.now() - (failures.get(url) || 0) < GH_CS2_RETRY_MS) return null;
+    const request = (async () => {
+        for (const base of [GH_CS2_SKINS_RAW, CLASSIC_BACKUP_BASE]) {
+            try {
+                const src = base + path;
+                const res = await cs2RawFetch(src, { mode: "cors", cache: force ? "reload" : "default" });
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                const raw = await res.arrayBuffer();
+                const parsed = cs2UnpackGlb(raw);
+                const required = parsed?.gltf?.buffers?.[0]?.byteLength;
+                if (!parsed || parsed.totalLen !== raw.byteLength || parsed.binOffset < 0 ||
+                    !Number.isSafeInteger(required) || required <= 0 || parsed.binLen < required)
+                    throw new Error("Incomplete GLB");
+                if (rig) {
+                    const clips = new Set(parsed.gltf.animations?.map(a => a.name));
+                    if (!clips.has("idle") || !clips.has("draw") || !isClutcherVmKnifeRig(raw)?.ok)
+                        throw new Error("Missing Classic rig or animations");
+                } else {
+                    const report = cs2ValidateBundleGlb(raw, "knife_css", "knife");
+                    if (!report.ok) throw new Error(report.reason);
+                }
+                const buf = rig ? raw : cs2RewriteGlbImageUris(raw, src);
+                cache.set(url, buf);
+                failures.delete(url);
+                if (base === CLASSIC_BACKUP_BASE) cs2Trace("info", "Recovered Classic Knife from " + src);
+                return buf;
+            } catch (error) {
+                cs2Trace("warn", "Classic Knife load failed for " + base + path, String(error));
+            }
+        }
+        failures.set(url, Date.now());
+        return null;
+    })();
+    pending.set(url, request);
+    try { return await request; }
+    finally { pending.delete(url); }
+}
+
 function installCs2FetchHook() {
     if (cs2FetchHookInstalled || typeof window.fetch !== "function" || window.fetch._phaseCs2FetchHooked) return;
     cs2OrigFetch = window.fetch;
@@ -18333,11 +18383,16 @@ function installCs2FetchHook() {
                     if (vmId !== "knife_ct" && vmId !== "knife_t") {
                         const callArgs = arguments;
                         return (async () => {
+                            const classic = vmId === "knife_css";
+                            if (classic) {
+                                const rig = await classicKnifeAsset(true);
+                                if (rig) return new Response(rig, { headers: { "Content-Type": "model/gltf-binary" } });
+                            }
                             const res = await orig.apply(window, callArgs);
                             if (res && res.ok) return res;
                             if (res && res.status === 404) {
                                 // 1. Try bundled CS2 viewmodel animation rig from manifest vmPath
-                                const bundleVm = await fetchCs2VmRig(vmId);
+                                const bundleVm = classic ? null : await fetchCs2VmRig(vmId);
                                 if (bundleVm?.buf) {
                                     cs2Trace("info", "vm/" + vmId + ".glb 404 -> served CS2 vm rig " + bundleVm.url + " (" + bundleVm.buf.byteLength + " bytes)");
                                     return new Response(bundleVm.buf.slice(0), {
@@ -18392,6 +18447,12 @@ function installCs2FetchHook() {
                         const callArgs = arguments;
                         return (async () => {
                             try {
+                                if (id === "knife_css") {
+                                    const mesh = await classicKnifeAsset(false);
+                                    if (!mesh) return await orig.apply(window, callArgs);
+                                    const patched = cs2ScaleMeterGlbToInches(mesh);
+                                    return new Response(patched.buffer, { headers: { "Content-Type": "model/gltf-binary" } });
+                                }
                                 const manifest = await fetchCs2Manifest();
                                 const entry = manifest?.models?.[id];
                                 if (!entry || entry.source !== "bundle") {
@@ -18502,7 +18563,8 @@ function inspectCs2Viewmodel(reason = "manual", expectedWid = null) {
         expectedWid: expectedWid || game?.weapons?.current || null,
         kx7Id: kx?.id || null,
         kx7Ready: !!game?.kx7Ready,
-        kx7Busy: !!game?.kx7Busy,
+        kx7Busy: (rig?.weaponId || expectedWid) === "knife_css"
+            ? !!(game?._kx7Busy || game?.kx7Busy) : !!game?.kx7Busy,
         rigWeaponId: rig?.weaponId || null,
         rigHasPropFallback: !!rig?._prop,
         gunBind: rig?.gunBind || null,
@@ -18526,7 +18588,9 @@ function inspectCs2Viewmodel(reason = "manual", expectedWid = null) {
     if (issues.length) {
         report.issues = issues;
         cs2Trace("warn", "Viewmodel issue for " + (wid || "?") + ": " + issues.join(", "), report);
-        if (isBundled) {
+        // A pending equip or an old rig is not evidence of a bad Classic GLB.
+        // Only the Classic loader can invalidate its download.
+        if (isBundled && wid !== "knife_css") {
             const rawUrl = cs2ResolveRawUrl(cs2ManifestCache.models[wid].path, cs2ManifestCache.baseUrl);
             if (rawUrl) {
                 cs2ModelFailAt.set(rawUrl, Date.now());
@@ -18545,7 +18609,10 @@ function scheduleCs2ViewmodelInspect(wid) {
     cs2InspectTimers = [];
     for (const ms of [80, 350, 900]) {
         cs2InspectTimers.push(setTimeout(() => {
-            if (!destroyed) inspectCs2Viewmodel("setWeapon+" + ms + "ms", wid);
+            if (destroyed) return;
+            // The scheduled probe may still see the previous knife while Classic loads.
+            if (wid === "knife_css" && (game?._kx7Busy || game?.kx7?.rig?.weaponId !== wid)) return;
+            inspectCs2Viewmodel("setWeapon+" + ms + "ms", wid);
         }, ms));
     }
 }
@@ -18771,6 +18838,10 @@ async function fetchCs2Model(id, force = false) {
     const resolved = await resolveCs2ModelUrl(id);
     if (!resolved) return null;
     if (resolved.source !== "bundle") return { ...resolved, buffer: null };
+    if (resolved.url === GH_CS2_SKINS_RAW + "models/knives/weapon_knife_css.glb") {
+        const buffer = await classicKnifeAsset(false, force);
+        return buffer ? { ...resolved, buffer } : null;
+    }
     if (!force && cs2ModelBufferCache.has(resolved.url)) {
         return { ...resolved, buffer: cs2ModelBufferCache.get(resolved.url) };
     }
@@ -18829,6 +18900,10 @@ async function phaseKukriRig(buf) {
 async function fetchCs2VmRig(vmId, force = false) {
     if (!vmId || typeof vmId !== "string") return null;
     const key = vmId.toLowerCase();
+    if (key === "knife_css") {
+        const buf = await classicKnifeAsset(true, force);
+        return buf ? { url: GH_CS2_SKINS_RAW + "models/vm/knife_css.glb", buf } : null;
+    }
     const manifest = await fetchCs2Manifest();
     const relPath = manifest?.models?.[key]?.vmPath;
     if (typeof relPath !== "string" || !relPath.trim()) return null;
@@ -28996,7 +29071,7 @@ try {
 requestAnimationFrame(loop);
 
 console.log(
-    "%c[PHASE v4.8.44] LOADED",
+    "%c[PHASE v4.8.45] LOADED",
     "color:#a78bfa;font-weight:bold;font-size:15px"
 );
 
