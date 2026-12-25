@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Phase (v4.8) · Movement recorder
 // @namespace    phase-movement
-// @version      4.8.45
+// @version      4.8.47
 // @description  Movement, aim, ESP, effects, skins and visuals
 // @match        https://www.clutcher.io/*
 // @match        https://clutcher.io/*
@@ -11,7 +11,7 @@
 
 (function () {
 "use strict";
-console.info("[PHASE v4.8.45] Starting");
+console.info("[PHASE v4.8.47] Starting");
 
 // Expose window.game on live clutcher.io (main.js gates window.game behind a localhost/LAN regex)
 const _origRegExpTest = RegExp.prototype.test;
@@ -380,6 +380,11 @@ const defaults = {
     sky: "off",
     skyColor: "#000000",
 
+    animChances: false,
+    rareInspect: 25,
+    rarePullout: 25,
+    rareIdle: 25,
+    knifeModelId: "", knifeFits: {},
     skinReload: false,
     includeCS2: true,
     skinInv: { items: [], equipped: {} },
@@ -1128,6 +1133,17 @@ button.danger:hover, .xbtn.danger:hover {
     font-size: 12.5px;
     padding: 6px;
 }
+
+#sm-knife-models [hidden] { display:none!important; }
+#sm-knife-models .custom-toolbar { padding:10px 0; }
+#sm-knife-models .custom-toolbar + .custom-toolbar { padding-top:0; }
+#sm-knife-models .val#sm-km-count { margin-left:auto; }
+#sm-knife-models .custom-toolbar .glass-select-trigger { flex:1; min-width:120px; max-width:100%; }
+#sm-knife-models .glass-select-lbl { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#sm-knife-models #sm-km-status { padding-top:0; overflow-wrap:anywhere; border:none; }
+#sm-knife-models #sm-km-fit { border-top:0.5px solid var(--sys-hairline); }
+#sm-knife-models #sm-km-credit { overflow-wrap:anywhere; border-top:0.5px solid var(--sys-hairline); }
+#sm-knife-models #sm-km-status.error { color:var(--apple-orange); }
 
 /* Custom Texture Studio Cards & Toolbar */
 .custom-toolbar {
@@ -2087,7 +2103,7 @@ button.danger:hover, .xbtn.danger:hover {
 }
 
 #sm-menu label,
-#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary {
+#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2101,7 +2117,7 @@ button.danger:hover, .xbtn.danger:hover {
     transition: color 0.14s ease;
 }
 #sm-menu label:hover,
-#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary:hover {
+#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) summary:hover {
     color: #ffffff;
 }
 #sm-menu .card > label:last-child,
@@ -3680,7 +3696,7 @@ button.danger:hover, .xbtn.danger:hover {
     box-shadow: 0 2px 10px rgba(10, 132, 255, 0.5), inset 0 0.5px 0 rgba(255, 255, 255, 0.4);
 }
 .glass-select-trigger .dropdown-chevron,
-:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary .dropdown-chevron {
+:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) summary .dropdown-chevron {
     width: 9px;
     height: 9px;
     stroke: currentColor;
@@ -3691,7 +3707,7 @@ button.danger:hover, .xbtn.danger:hover {
     flex-shrink: 0;
 }
 .glass-select-trigger.open .dropdown-chevron,
-:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) details[open] > summary .dropdown-chevron {
+:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) details[open] > summary .dropdown-chevron {
     transform: rotate(180deg);
 }
 
@@ -4067,7 +4083,7 @@ button.danger:hover, .xbtn.danger:hover {
 [data-sm-sizing][data-sm-dragging][data-sm-edit] { cursor:nwse-resize!important; }
 /* Recorder layout. Controls use the same styles as the other Phase pages. */
 #sm-menu #sm-rec [hidden], #sm-rec-hud[hidden] { display: none !important; }
-#sm-rec button:focus-visible, :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary:focus-visible {
+#sm-rec button:focus-visible, :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) summary:focus-visible {
     outline: 2px solid var(--apple-blue);
     outline-offset: 1px;
 }
@@ -4128,15 +4144,15 @@ button.danger:hover, .xbtn.danger:hover {
 #sm-misc details:last-child .rec-options { padding: 0 2px 12px; }
 :is(#sm-misc,#sm-move-visuals,#sm-esp) .rec-options > label:not(.sub-hidden):not(:has(~ label:not(.sub-hidden))) { border-bottom: 0; }
 #sm-menu #sm-rec .rec-files { justify-content: flex-start; }
-#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary { list-style: none; cursor: pointer; border: 0; }
-:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary::-webkit-details-marker { display: none; }
-:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary .dropdown-chevron { color: var(--label-secondary); margin-right: 6px; }
-:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) details + details { border-top: .5px solid var(--sys-hairline); }
-#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) .rec-options > :last-child, #sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) .rec-options > :has(+ [hidden]:last-child) { border-bottom: 0; }
-:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) .rec-options { padding-left: 12px; }
-:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) details[open] .rec-options { animation: smCreatorSlide .2s cubic-bezier(.16,1,.3,1); }
+#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) summary { list-style: none; cursor: pointer; border: 0; }
+:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) summary::-webkit-details-marker { display: none; }
+:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) summary .dropdown-chevron { color: var(--label-secondary); margin-right: 6px; }
+:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) details + details { border-top: .5px solid var(--sys-hairline); }
+#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) .rec-options > :last-child, #sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) .rec-options > :has(+ [hidden]:last-child) { border-bottom: 0; }
+:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) .rec-options { padding-left: 12px; }
+:is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) details[open] .rec-options { animation: smCreatorSlide .2s cubic-bezier(.16,1,.3,1); }
 @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
-    :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) details::details-content {
+    :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) details::details-content {
         interpolate-size: allow-keywords;
         block-size: 0;
         overflow: clip;
@@ -4145,8 +4161,8 @@ button.danger:hover, .xbtn.danger:hover {
         transition: block-size .28s cubic-bezier(.16,1,.3,1), opacity .24s cubic-bezier(.16,1,.3,1),
                     transform .28s cubic-bezier(.16,1,.3,1), content-visibility .28s allow-discrete;
     }
-    :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) details[open]::details-content { block-size: auto; opacity: 1; transform: translateY(0) scale(1); }
-    :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) details[open] .rec-options { animation: none; }
+    :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) details[open]::details-content { block-size: auto; opacity: 1; transform: translateY(0) scale(1); }
+    :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) details[open] .rec-options { animation: none; }
 }
 #sm-menu #sm-macro-editor-card { display: none; animation: smCreatorSlide .2s cubic-bezier(.16,1,.3,1); }
 #sm-menu #sm-macro-editor-card.open { display: block; }
@@ -4306,7 +4322,7 @@ function accentUpdate() {
     border-color: rgba(0, 0, 0, 0.13);
 }
 #sm-menu label:hover,
-#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card) summary:hover {
+#sm-menu :is(#sm-rec,#sm-misc,#sm-move-visuals,#sm-move,#sm-calc,#sm-esp,#sm-combat-config-card,#sm-knife-models) summary:hover {
     color: #000;
 }
 #sm-menu button:not(.tab):not(.subtab):not(.cfg-btn-primary):not(.cfg-btn-danger):not(.cfg-btn-amber):not(.danger):not(.bp-mode-btn.on):not(#sm-keys-menu-btn):not(#sm-motion-menu-btn):not(#sm-chat-menu-btn):not(.esp-multi-btn):not(.feat-bind-tag):not(#sm-custom-tab-add):not(#sm-close):not(.glass-select-option):not(.mc-option):not(.on),
@@ -4515,7 +4531,7 @@ const sidebarGroups = [
     { label: "Visuals", icon: "esp", pages: [["esp", "Overlays"], ["visuals", "World"], ["fx", "Audio &amp; FX"]] },
     { label: "Movement", icon: "move", pages: [["move", "Movement"], ["moveVisuals", "Visuals"], ["recorder", "Recorder"], ["calculator", "Calculator"]] },
     { label: "Misc", icon: "misc", pages: [["misc", "Misc"]] },
-    { label: "Inventory", icon: "skins", pages: [["skins", "Skinchanger"], ["custom", "Custom"]] },
+    { label: "Inventory", icon: "skins", pages: [["skins", "Skinchanger"], ["custom", "Custom"], ["inventorySettings", "Settings"]] },
     { label: "Settings", icon: "config", pages: [["config", "Config"], ["debug", "Debug"]] }
 ];
 function sidebarMarkup({label, icon, pages}) {
@@ -4546,7 +4562,7 @@ menu.innerHTML = `
         <div class="logo">P</div>
         <div class="brand"><b>Phase</b></div>
     </div>
-    <span class="ver">4.8.45</span>
+    <span class="ver">4.8.47</span>
 </div>
 
 <div class="body">
@@ -5557,7 +5573,43 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
 </div>
 
 <div class="page" data-page="custom">
-    <div class="sec">Custom</div>
+    <div class="sec">Knife models</div>
+    <div class="card" id="sm-knife-models">
+        <div class="custom-toolbar">
+            <button type="button" class="cfg-action-btn cfg-btn-primary" id="sm-km-import">Import .glb</button>
+            <input id="sm-km-file" type="file" accept=".glb,model/gltf-binary" multiple hidden style="display:none">
+            <button type="button" class="xbtn" id="sm-km-refresh" title="Refresh cs2-skins/custom on GitHub">Refresh GitHub</button>
+            <span class="val" id="sm-km-count"></span>
+        </div>
+        <div class="custom-toolbar" id="sm-km-controls" hidden>
+            <select id="sm-km-model" aria-label="Knife model"></select>
+            <button type="button" class="xbtn" id="sm-km-off">Unequip</button>
+            <button type="button" class="xbtn" id="sm-km-delete" title="Remove this model from this browser">Remove</button>
+        </div>
+        <div class="note" id="sm-km-status" role="status" aria-live="polite">Import a self-contained GLB to replace the knife in your hands on both teams. The equipped knife supplies the animations.</div>
+        <details id="sm-km-fit" hidden>
+            <summary class="row">Adjust grip<svg aria-hidden="true" class="dropdown-chevron" viewBox="0 0 10 10"><path d="M2 3.5L5 6.5L8 3.5"/></svg></summary>
+            <div class="rec-options">
+                <label>Size <input type="range" data-kfit="size" min="20" max="250" step="1" data-suffix="%"></label>
+                <label>Side <input type="range" data-kfit="x" min="-150" max="150" step="1" data-suffix=" mm"></label>
+                <label>Height <input type="range" data-kfit="y" min="-150" max="150" step="1" data-suffix=" mm"></label>
+                <label>Along handle <input type="range" data-kfit="z" min="-250" max="250" step="1" data-suffix=" mm"></label>
+                <label>Pitch <input type="range" data-kfit="rx" min="-180" max="180" step="1" data-suffix="°"></label>
+                <label>Yaw <input type="range" data-kfit="ry" min="-180" max="180" step="1" data-suffix="°"></label>
+                <label>Roll <input type="range" data-kfit="rz" min="-180" max="180" step="1" data-suffix="°"></label>
+                <div class="custom-toolbar">
+                    <button type="button" class="xbtn" id="sm-km-flip">Reverse blade</button>
+                    <button type="button" class="xbtn" id="sm-km-reset">Reset fit</button>
+                </div>
+            </div>
+        </details>
+        <details id="sm-km-credits" hidden>
+            <summary class="row">Model credits<svg aria-hidden="true" class="dropdown-chevron" viewBox="0 0 10 10"><path d="M2 3.5L5 6.5L8 3.5"/></svg></summary>
+            <div class="note" id="sm-km-credit"></div>
+        </details>
+    </div>
+
+    <div class="sec">Custom textures</div>
     <div class="card" style="padding: 12px 14px;">
         <div class="note" style="margin-bottom: 10px;">Select one or more Skinweb ZIPs. Supports all 35 weapon types, plus Karambit, Butterfly, M9 Bayonet, Gut, Flip and Huntsman. Other knife models are skipped.</div>
         <div class="custom-toolbar">
@@ -5679,6 +5731,21 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
         </div>
     </div>
     <div id="sm-custom-skin-list"></div>
+</div>
+
+<div class="page" data-page="inventorySettings">
+    <div class="sec">First-person animations</div>
+    <div class="card">
+        <label>Custom chances <input data-bool="animChances" type="checkbox"></label>
+        <label class="sub-row sub-hidden">Rare inspect <input type="range" data-range="rareInspect" min="0" max="100" step="1" data-suffix="%"></label>
+        <label class="sub-row sub-hidden">Rare pullout <input type="range" data-range="rarePullout" min="0" max="100" step="1" data-suffix="%"></label>
+        <label class="sub-row sub-hidden">Rare idle <input type="range" data-range="rareIdle" min="0" max="100" step="1" data-suffix="%"></label>
+        <div class="note" id="sm-anim-hint"></div>
+    </div>
+    <div class="sec" id="sm-anim-model">Equipped weapon</div>
+    <div class="card">
+        <div class="note" id="sm-anim-status" aria-live="polite"></div>
+    </div>
 </div>
 
 <div class="page" data-page="config">
@@ -6291,9 +6358,11 @@ function setMenuOpen(open) {
     updateRecStatusUI();
 
     if (open) {
+        if (state.tab === "inventorySettings") showInventoryVariants();
         if (state.tab === "calculator") mcRender();
         if (state.tab === "aim" || state.tab === "rage") syncCombatUI();
         if (state.tab === "skins" && !skinUiRendered && typeof renderSkinChanger === "function") renderSkinChanger();
+        if (state.tab === "custom") kmScan();
         if (state.tab === "custom" && !customUiRendered && typeof renderCustomTabSkinList === "function") renderCustomTabSkinList();
     }
     menu.style.display = open ? "" : "none";
@@ -6386,9 +6455,11 @@ function showTab(name) {
     });
 
     if (name === "aim" || name === "rage") syncCombatUI();
+    if (name === "inventorySettings") showInventoryVariants();
     if (name === "debug") combatStatus(0,true);
     if (name === "calculator") mcRender();
     if (name === "skins" && !skinUiRendered && typeof renderSkinChanger === "function") renderSkinChanger();
+    if (name === "custom" && state.menu) kmScan();
     if (name === "custom" && !customUiRendered && typeof renderCustomTabSkinList === "function") renderCustomTabSkinList();
 
 }
@@ -6492,6 +6563,15 @@ try { initConfigTabEvents(); } catch (e) { console.warn("[PHASE CONFIG] init err
         }
     }
 
+    for (const key of ["rareInspect","rarePullout","rareIdle"]) {
+        const sel = "[data-range=" + key + "]";
+        setRowVisible(sel, !!state.animChances);
+        menu.querySelector(sel).closest("label").inert = !state.animChances;
+    }
+    menu.querySelector("#sm-anim-hint").textContent = state.animChances
+        ? "0% keeps the standard animation. 100% always uses an available variant. Rare idle gets a chance every 4–9 seconds at rest."
+        : "Turn on to adjust rare inspect, pullout and idle animations. When off, Phase keeps the original animations.";
+    syncInventoryAnimations();
     setRowVisible("[data-range=thirdDistance]", !!state.thirdPerson);
     setRowVisible("[data-select=vmWeaponStyle]", state.whiteView);
     setRowVisible("[data-color=vmWeaponColor]", state.whiteView && state.vmWeaponStyle!=="off");
@@ -16262,7 +16342,7 @@ function getVmNodeRoots(g = game) {
 function hasExcludedAncestor(node, stopRoot, isKnife = false, modelUVs = false) {
     let cur = node;
     while (cur && cur !== stopRoot) {
-        if (isExcludedVmName(cur.name) || (!modelUVs && isUnpaintablePartName(cur.name, isKnife))) return true;
+        if (cur===kmActive?.root || isExcludedVmName(cur.name) || (!modelUVs && isUnpaintablePartName(cur.name, isKnife))) return true;
         cur = cur.parent;
     }
     return isExcludedVmName(cur?.name) || (!modelUVs && isUnpaintablePartName(cur?.name, isKnife));
@@ -17116,6 +17196,7 @@ async function applyCustomSkinToMesh(customSkin, seed = 1, wear = 0.001, opts = 
 }
 
 function resolveActiveCustomTextureTarget() {
+    if (kmMount && game?.kx7?.rig?.gun===kmMount.gun && isKnifeWeaponId(game?.weapons?.current)) return null;
     if (uiOnly || !game || game.state !== "playing" || !game.player?.alive) return null;
     const curWid = game.weapons?.current;
     if (!curWid) return null;
@@ -17337,17 +17418,625 @@ function syncCustomGloveTextureRuntime(force = false) {
     return true;
 }
 
+// Local first-person animation choices. Keep the native action names, timing
+// and sound cues, and leave explicit playback requests alone.
+const inventoryRolls = new WeakMap();
+let inventoryHooks = null, inventoryShownRig = null, inventoryShownActions = null, inventoryShownState = null;
+function animationRoll(field) {
+    const value = Number(state[field]);
+    const pct = Number.isFinite(value) ? value : defaults[field];
+    return pct >= 100 || (pct > 0 && Math.random() * 100 < pct);
+}
+function animationVariants(rig, base) {
+    return [base + "2", base + "3"].filter(name => rig?.has?.(name));
+}
+function pickVariant(names) {
+    return names.length === 1 ? names[0] : names[Math.floor(Math.random() * names.length)];
+}
+function rollSkeleton(rig) {
+    if (!rig?.weaponId?.startsWith("knife_") || !rig.actions?.draw || !rig.mixer) return null;
+    const bones = rig.boneByName, root = bones?.get("wpn");
+    if (!root?.parent) return null;
+    const dual = rig.weaponId === "knife_push";
+    const parts = [];
+    for (const side of dual ? ["R","L"] : ["R"]) {
+        const arm = bones.get("arm_lower_" + side), shoulder = arm?.parent;
+        const wpn = dual ? bones.get("weapon_hand_" + side.toLowerCase()) : root;
+        if (!shoulder || shoulder.parent !== root.parent || !wpn || !bones.get("hand_" + side) ||
+            (dual ? wpn.parent !== root : !rig._grip)) return null;
+        parts.push({arm, shoulder, wpn, mount: dual ? root : null, sign: side==="R" ? 1 : -1});
+    }
+    return parts;
+}
+
+// For knives with only one draw, add a short forearm roll to a private
+// copy. Rotate the independent weapon track about the same elbow and axis.
+// The original clip, draw duration and endpoints remain unchanged.
+function rollDrawArm(clip, {arm, shoulder, wpn, mount, sign}) {
+    const tracks = new Map(clip.tracks.map(t => [t.name, t]));
+    const track = (bone, prop) => tracks.get(bone.name + "." + prop);
+    const forearm = track(arm,"quaternion");
+    const gunRot = track(wpn,"quaternion"), gunPos = track(wpn,"position");
+    if (!forearm || !gunRot || !gunPos || forearm.times.length < 4 || !(clip.duration > 0)) return null;
+    const sample = (bone, prop) => {
+        const source = track(bone,prop)?.createInterpolant();
+        const out = bone[prop].clone();
+        return t => source ? out.fromArray(source.evaluate(t)) : out;
+    };
+    const topPos = sample(shoulder,"position"), topRot = sample(shoulder,"quaternion");
+    const armPos = sample(arm,"position"), armRot = sample(arm,"quaternion");
+    const bladePos = sample(wpn,"position"), bladeRot = sample(wpn,"quaternion");
+    const mountPos = mount && sample(mount,"position"), mountRot = mount && sample(mount,"quaternion");
+    // Extra samples keep the blade in the grip between the original 30 Hz keys.
+    const keys = new Set([...forearm.times, ...gunPos.times, ...gunRot.times]);
+    for (let i=1; i<forearm.times.length; i++) {
+        const start = forearm.times[i-1], step = (forearm.times[i]-start)/6;
+        for (let k=1; k<6; k++) keys.add(Math.fround(start + k*step));
+    }
+    const times = Float32Array.from([...keys].sort((a,b)=>a-b));
+    const armQ = new Float32Array(times.length*4), bladeQ = new Float32Array(times.length*4);
+    const bladeP = new Float32Array(times.length*3);
+    const axis = arm.position.clone().set(1,0,0), pivot = arm.position.clone();
+    const basis = arm.quaternion.clone(), roll = basis.clone(), delta = basis.clone();
+    for (let i=0; i<times.length; ++i) {
+        const t=times[i], u=Math.min(1,t/clip.duration);
+        const angle = u===0 || u===1 ? 0 : 1.22*Math.sin(Math.PI*u)**2*Math.sin(1.55*Math.PI*u);
+        const parent = topRot(t), local = armRot(t);
+        pivot.copy(armPos(t)).applyQuaternion(parent).add(topPos(t));
+        basis.copy(parent).multiply(local);
+        // Each Shadow Dagger has a separate anchor relative to the shared weapon node.
+        if (mount) {
+            const inv = mountRot(t).invert();
+            pivot.sub(mountPos(t)).applyQuaternion(inv);
+            basis.premultiply(inv);
+        }
+        roll.setFromAxisAngle(axis,sign*angle);
+        delta.copy(basis).multiply(roll).multiply(basis.invert()).normalize();
+        local.multiply(roll).toArray(armQ,i*4);
+        bladeRot(t).premultiply(delta).toArray(bladeQ,i*4);
+        bladePos(t).sub(pivot).applyQuaternion(delta).add(pivot).toArray(bladeP,i*3);
+    }
+    for (const [tr,values] of [[forearm,armQ],[gunRot,bladeQ],[gunPos,bladeP]]) {
+        if (!values.every(Number.isFinite)) return null;
+        tr.times=times; tr.values=values;
+    }
+    return true;
+}
+function makeRollDraw(rig, action) {
+    const parts = rollSkeleton(rig);
+    if (!parts) return null;
+    const clip = action.getClip().clone();
+    for (const part of parts) if (!rollDrawArm(clip,part)) return null;
+    const alt = rig.mixer.clipAction(clip);
+    alt.clampWhenFinished = action.clampWhenFinished;
+    return alt;
+}
+function getRollDraw(rig) {
+    const base = rig.actions?.draw;
+    if (!base) return null;
+    if (!inventoryRolls.has(base)) {
+        let alt = null;
+        try { alt = makeRollDraw(rig,base); }
+        catch (error) { reportVisualError("knife pullout",error); }
+        inventoryRolls.set(base,alt);
+    }
+    return inventoryRolls.get(base);
+}
+function inventoryLocal() {
+    return !destroyed && state.animChances && !uiOnly && game.state === "playing" &&
+        game.player?.alive && !game.spectating && !game._starting;
+}
+function inventoryInspect(original, view, args) {
+    const rig = view.rig, opts = args[0];
+    if (!inventoryLocal() || !rig?.has?.("inspect") || opts?.take || opts?.at ||
+        rig.current?.getClip?.()?.name?.startsWith("inspect")) return original.apply(view,args);
+    const variants = animationVariants(rig,"inspect");
+    if (!variants.length) return original.apply(view,args);
+    const selected = animationRoll("rareInspect") ? pickVariant(variants) : "inspect";
+    // The game normally samples from the list of available takes. Narrow
+    // that list for this synchronous call only, including deploy transitions.
+    const has = rig.has, own = Object.hasOwn(rig,"has");
+    rig.has = function(name) {
+        return (!/^inspect[23]?$/.test(name) || name===selected) && has.apply(this,arguments);
+    };
+    try { return original.apply(view,args); }
+    finally { if (own) rig.has=has; else delete rig.has; }
+}
+function inventoryPlay(original, rig, args) {
+    const name = args[0];
+    if (name !== "draw" || !inventoryLocal() || !rig.actions?.draw || !animationRoll("rarePullout"))
+        return original.apply(rig,args);
+    const variants = animationVariants(rig,"draw");
+    if (variants.length) return original.call(rig,pickVariant(variants),...args.slice(1));
+    const alt = getRollDraw(rig);
+    if (!alt) return original.apply(rig,args);
+    const actions=rig.actions, normal=actions.draw;
+    actions.draw=alt;
+    try { return original.apply(rig,args); }
+    finally { actions.draw=normal; }
+}
+function detachInventoryAnimations() {
+    if (!inventoryHooks) return;
+    for (const {owner,key,original,wrapper,own} of inventoryHooks.methods) {
+        if (owner[key] !== wrapper) continue;
+        if (own) owner[key]=original; else delete owner[key];
+    }
+    inventoryHooks=null;
+}
+function syncInventoryAnimations() {
+    const view = game?.kx7, rig = view?.rig;
+    if (inventoryHooks && (!state.animChances || inventoryHooks.view!==view || inventoryHooks.rig!==rig))
+        detachInventoryAnimations();
+    if (!destroyed && state.animChances && !inventoryHooks && rig && typeof rig.play==="function") {
+        const methods=[];
+        inventoryHooks={view,rig,methods};
+        for (const [owner,key,handler] of [[view,"inspect",inventoryInspect],[rig,"play",inventoryPlay]]) {
+            const original=owner[key];
+            if (typeof original!=="function") continue;
+            const own=Object.hasOwn(owner,key);
+            function wrapper(...args) { return handler(original,this,args); }
+            owner[key]=wrapper;
+            methods.push({owner,key,original,wrapper,own});
+        }
+    }
+    if (state.menu && state.tab==="inventorySettings" &&
+        (inventoryShownRig!==rig || inventoryShownActions!==rig?.actions || inventoryShownState!==game?.state)) showInventoryVariants();
+}
+function showInventoryVariants() {
+    const rig = game?.kx7?.rig;
+    inventoryShownRig=rig;
+    inventoryShownActions=rig?.actions;
+    inventoryShownState=game?.state;
+    const ready = !!(game?.state==="playing" && rig?.weaponId && rig?.mixer && typeof rig.has==="function");
+    const label = ready ? (KNIFE_LABELS[rig.weaponId] || rig.weaponId.replaceAll("_"," ").toUpperCase()) : "Equipped weapon";
+    menu.querySelector("#sm-anim-model").textContent=label;
+    const available=[];
+    if (ready) {
+        if (rig.has("inspect") && animationVariants(rig,"inspect").length) available.push("Rare inspect");
+        if (animationVariants(rig,"draw").length) available.push("Rare pullout");
+        else if (rollSkeleton(rig)) available.push("Wrist-roll pullout");
+        if (rig.has("idle2") || rig.has("idle3")) available.push("Rare idle");
+    }
+    menu.querySelector("#sm-anim-status").textContent=!ready ? "Equip a weapon in a match to see its available animations." :
+        (available.join("  ·  ") || "This model has no alternate animations.");
+}
+
 let cs2Idle2Rig = null;
 let cs2Idle2NextAt = 0;
 
+// First-person GLBs use the equipped knife's animated anchor. No game files
+// are replaced. Keep only the active model decoded and retain its textures.
+const km = key => menu.querySelector("#sm-km-"+key);
+const kmLocal = new Map(), kmRemote = new Map(), kmMax = 32*1024*1024;
+const kmFields = [...km("fit").querySelectorAll("[data-kfit]")];
+let kmUnsupported=null, kmActive=null, kmMount=null, kmRevision=0, kmScanned=false, kmLibrary=null, kmBusy=false;
+
+function kmStatus(message, error=false) {
+    km("status").textContent=message;
+    km("status").classList.toggle("error",error);
+}
+function kmMenu() {
+    const sel=km("model"), count=kmLocal.size;
+    const names=new Map(), downloaded=new Map();
+    for (const {name,remote,rev} of kmLocal.values()) {
+        names.set(name,(names.get(name)||0)+1);
+        if (remote) downloaded.set(remote,rev);
+    }
+    sel.replaceChildren(new Option("Equipped knife", ""));
+    for (const {id,name} of kmLocal.values())
+        sel.add(new Option(names.get(name)>1 ? name+" · "+id.slice(0,6) : name,id));
+    let hosted=0;
+    for (const [id,file] of kmRemote) {
+        if (downloaded.has(id) && downloaded.get(id)===file.sha) continue;
+        sel.add(new Option(file.name.replace(/\.glb$/i,"")+" · GitHub",id));
+        hosted++;
+    }
+    sel.value=kmActive?.id || "";
+    allGlassSelects.get(sel)?.renderOptions();
+    km("controls").hidden= !count && !hosted;
+    km("off").hidden=km("delete").hidden=km("fit").hidden=!kmActive;
+    km("count").textContent=[count ? count+" saved" : "",hosted ? hosted+" on GitHub" : ""].filter(Boolean).join(" · ");
+    km("credits").hidden=!kmActive?.credit;
+    km("credit").textContent=kmActive?.credit || "";
+    if (kmActive) kmShowFit();
+}
+function kmFit() {
+    const a=kmActive;
+    if (!a) return;
+    const f=a.fit, d=Math.PI/180;
+    a.root.scale.setScalar(f.size/100);
+    a.root.position.set(f.x/25.4,f.y/25.4,f.z/25.4);
+    a.root.rotation.set(f.rx*d,f.ry*d,f.rz*d,"ZYX");
+    a.flip.rotation.x=f.flip ? Math.PI : 0;
+    km("flip").classList.toggle("on",f.flip);
+    km("flip").setAttribute("aria-pressed",String(f.flip));
+}
+function kmShowFit() {
+    for (const input of kmFields) {
+        input.value=kmActive.fit[input.dataset.kfit];
+        paintRange(input);
+    }
+    kmFit();
+}
+function kmSaveFit() {
+    if (!kmActive) return;
+    state.knifeFits={...state.knifeFits,[kmActive.id]:{...kmActive.fit}};
+    save();
+}
+function kmDefaultFit(saved) {
+    const fit={flip:saved?.flip===true};
+    for (const el of kmFields) {
+        const k=el.dataset.kfit, n=saved?.[k];
+        fit[k]=Number.isFinite(n) ? Math.max(+el.min,Math.min(+el.max,n)) : k==="size" ? 100 : 0;
+    }
+    return fit;
+}
+function kmUnmount() {
+    if (!kmMount) return;
+    kmMount.root.removeFromParent();
+    for (const [mesh,visible] of kmMount.stock) mesh.visible=visible;
+    kmMount=null;
+    customResolvedSig="";
+    skinBinding=null;
+}
+function kmAttach() {
+    const rig=game?.kx7?.rig, gun=rig?.gun;
+    if (!kmActive || destroyed || !gun || game.state!=="playing" || !game.player?.alive ||
+        game.spectating || !isKnifeWeaponId(rig.weaponId) || !isKnifeWeaponId(game.weapons?.current)) {
+        if (kmMount) kmUnmount();
+        return;
+    }
+    if (kmMount?.gun===gun && kmMount.root.parent===kmMount.anchor) {
+        for (let i=0;i<kmMount.stock.length;i++) kmMount.stock[i][0].visible=false;
+        return;
+    }
+    kmUnmount();
+    const links=rig._gunLinks || [];
+    const linked=name=>links.find(l=>l.d?.name===name)?.d;
+    // rig.boneByName also contains the off-screen animation rig. Only
+    // attach to a bone in the drawn weapon, outside any mesh we will hide.
+    const anchor=linked("weapon_offset") || linked("weapon_r") || linked("weapon") ||
+        gun.getObjectByName?.("weapon_offset") || gun.getObjectByName?.("wpn_grip");
+    let parent=anchor;
+    while (parent && parent!==gun && !parent.isMesh && parent.visible) parent=parent.parent;
+    if (parent!==gun || gun.isMesh || !anchor?.add) {
+        if (kmUnsupported!==gun) {
+            kmUnsupported=gun;
+            kmStatus("No visible grip on this knife. Equip a different base knife to use the model.",true);
+        }
+        return;
+    }
+    if (customActiveSkinId!==null || customDirectPatchedMats.size || customPatchedMats.size)
+        unpatchAllCustomMaterials();
+    const stock=[];
+    gun.traverse(o=>{ if(o.isMesh) stock.push([o,o.visible]); });
+    if (!stock.length) return;
+    if (kmUnsupported) kmStatus("Equipped on both teams. Adjust the grip below.");
+    kmUnsupported=null;
+    const root=kmActive.root;
+    anchor.add(root);
+    kmMount={root,gun,anchor,stock};
+    for (const [mesh] of stock) mesh.visible=false;
+}
+function kmDispose(root) {
+    if (!root) return;
+    root.removeFromParent();
+    const resources=new Set();
+    root.traverse(o=>{
+        if (o.geometry) resources.add(o.geometry);
+        if (o.skeleton) resources.add(o.skeleton);
+        for (const mat of [].concat(o.material || [])) {
+            resources.add(mat);
+            for (const prop of Object.values(mat)) if(prop?.isTexture) resources.add(prop);
+        }
+    });
+    for (const r of resources) {
+        if (r.isTexture) r.image?.close?.();
+        r.dispose?.();
+    }
+}
+function kmClear() {
+    kmUnmount();
+    kmDispose(kmActive?.root);
+    kmActive=null;
+    kmUnsupported=null;
+}
+async function kmThree() {
+    if (kmLibrary) return kmLibrary;
+    function library(mod) {
+        const values=Object.values(mod||{});
+        const T=mod?.Box3 ? mod : values.find(x=>x?.Box3 && x?.Group && x?.Vector3);
+        const Loader=mod?.GLTFLoader || values.find(x=>x?.prototype?.setDRACOLoader && x.prototype.parseAsync);
+        return T && Loader ? {T,Loader} : null;
+    }
+    kmLibrary=library(window.THREE);
+    if (kmLibrary) return kmLibrary;
+    const names=new Set(performance.getEntriesByType("resource").map(r=>r.name));
+    for (const el of document.querySelectorAll('link[rel="modulepreload"][href],script[type="module"][src]'))
+        names.add(el.href || el.src);
+    for (const name of names) {
+        const url=new URL(name,location.href);
+        if (url.origin!==location.origin || !/\/three(?:-[\w-]+)?(?:\.module)?\.js$/i.test(url.pathname)) continue;
+        try { kmLibrary=library(await import(url.href)); } catch {}
+        if (kmLibrary) return kmLibrary;
+    }
+    throw Error("Wait for the game’s 3D loader, then try again.");
+}
+function kmValidate(raw) {
+    if (!raw?.byteLength) throw Error("Missing or empty GLB. Import the file again.");
+    if (raw.byteLength>kmMax) throw Error("Maximum size is 32 MB.");
+    let parsed;
+    try { parsed=cs2UnpackGlb(raw); } catch {}
+    if (!parsed || parsed.totalLen!==raw.byteLength || !parsed.binLen) throw Error("Invalid or incomplete GLB 2.0 file.");
+    const g=parsed.gltf;
+    if (g.asset?.version!=="2.0" || g.buffers?.length!==1 || g.buffers[0].uri!=null ||
+        !(g.buffers[0].byteLength>0 && g.buffers[0].byteLength<=parsed.binLen))
+        throw Error("Export a binary glTF 2.0 model with embedded data.");
+    if (!g.meshes?.length || !g.nodes?.length || g.nodes.length>4096 || g.meshes.length>1024)
+        throw Error("Choose a knife mesh, not a scene or animation rig.");
+    if (g.images?.some(i=>i.uri!=null && !/^data:image\/(png|jpeg|webp);base64,/i.test(i.uri)))
+        throw Error("Textures are external. Embed them in the GLB and import it again.");
+    if (g.extensionsRequired?.some(k=>!["KHR_materials_unlit","KHR_texture_transform","KHR_materials_specular","KHR_materials_clearcoat","KHR_mesh_quantization","EXT_texture_webp","KHR_materials_ior","KHR_materials_emissive_strength"].includes(k)))
+        throw Error("Re-export without compression or required extensions.");
+    if (g.extensionsUsed?.some(k=>["EXT_mesh_gpu_instancing","KHR_draco_mesh_compression","EXT_meshopt_compression"].includes(k)))
+        throw Error("Export an uncompressed, non-instanced GLB.");
+    let vertices=0;
+    for (const mesh of g.meshes) for (const p of mesh.primitives || []) {
+        const a=g.accessors?.[p.attributes?.POSITION];
+        if (!a || !Number.isInteger(a.count) || a.count<1 || (vertices+=a.count)>1000000)
+            throw Error("This model needs valid geometry under one million vertices.");
+    }
+    for (const v of g.bufferViews || []) if ((v.byteOffset||0)<0 || v.byteLength<0 ||
+        (v.byteOffset||0)+v.byteLength>parsed.binLen) throw Error("Damaged GLB buffer.");
+    let components=0;
+    for (const a of g.accessors || []) {
+        const width=({SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT2:4,MAT3:9,MAT4:16})[a.type];
+        if (!Number.isInteger(width) || !Number.isInteger(a.count) || a.count<1 ||
+            a.count>3000000 || (components+=width*a.count)>24000000) throw Error("Invalid or oversized GLB geometry.");
+    }
+    const seen=new Set();
+    function visit(i,depth) {
+        if (!Number.isInteger(i) || !g.nodes[i] || depth>96 || seen.has(i)) throw Error("Invalid GLB scene hierarchy.");
+        seen.add(i);
+        for (const child of g.nodes[i].children||[]) visit(child,depth+1);
+    }
+    for (const i of g.scenes?.[g.scene||0]?.nodes||[]) visit(i,0);
+    if (!seen.size) throw Error("The GLB has no active scene.");
+    return g;
+}
+async function kmParse(raw,id) {
+    const g=kmValidate(raw), {T,Loader}=await kmThree();
+    const manager=new T.LoadingManager();
+    let failed=false;
+    manager.onError=()=>{failed=true;};
+    manager.setURLModifier(url=>{
+        if (!/^(blob:|data:image\/(png|jpeg|webp);base64,)/i.test(url)) throw Error("Embed all textures in the GLB.");
+        return url;
+    });
+    const asset=await new Loader(manager).parseAsync(raw,"");
+    const model=asset.scene;
+    try {
+        if (failed) throw Error("A texture could not be decoded.");
+        const remove=[];
+        let meshes=0;
+        model.traverse(o=>{
+            if (o.isLight || o.isCamera || o.isLine || o.isPoints) remove.push(o);
+        });
+        for (const o of remove) o.removeFromParent();
+        model.traverseVisible(o=>{
+            if (!o.isMesh) return;
+            if (o.material?.visible && (!o.material.transparent || o.material.opacity>0) &&
+                (o.geometry.index || o.geometry.attributes.position).count>=3) meshes++;
+            o.frustumCulled=false;
+            if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
+            if (o.isSkinnedMesh) o.skeleton?.update();
+        });
+        model.updateMatrixWorld(true);
+        const bounds=new T.Box3().setFromObject(model,true);
+        const center=bounds.getCenter(new T.Vector3()), size=bounds.getSize(new T.Vector3());
+        const longest=Math.max(size.x,size.y,size.z);
+        if (!meshes || !Number.isFinite(longest) || longest<1e-7 || bounds.isEmpty())
+            throw Error("No usable knife surface in this file.");
+        const root=new T.Group(), flip=new T.Group(), align=new T.Group(), shift=new T.Group();
+        root.name="Phase knife model";
+        root.add(flip);flip.add(align);align.add(shift);shift.add(model);
+        const dir=new T.Vector3(), thin=new T.Vector3();
+        let scale;
+        // This Sketchfab export is diagonal and its origin is ~20 m outside the handle.
+        if (id==="0c68328ffca34104788a3b91865b29e719e8fc86b55c73a70bcb59b8caa190bf") {
+            center.set(1.17437,20.46744,0.04995);
+            dir.set(.34,.94,0).normalize();
+            thin.set(0,0,1);
+            scale=1/.0254;
+        } else {
+            const axes=["x","y","z"].sort((a,b)=>size[b]-size[a]);
+            dir[axes[0]]=1;
+            thin[axes[2]]=1;
+            center.addScaledVector(dir,-longest*.26);
+            scale=.31/(.0254*longest);
+        }
+        const edge=new T.Vector3().crossVectors(dir,thin);
+        const axes=new T.Matrix4().makeBasis(thin,edge,dir).transpose();
+        align.quaternion.setFromRotationMatrix(axes);
+        align.scale.setScalar(scale);
+        shift.position.copy(center).negate();
+        const x=g.asset.extras||{};
+        const credit=[x.author,x.license,x.source].filter(v=>typeof v==="string").map(v=>v.slice(0,180)).join(" · ");
+        return {root,flip,credit};
+    } catch (err) { kmDispose(model); throw err; }
+}
+function kmEnd(id,model) {
+    kmClear();
+    kmActive=model;
+    state.knifeModelId=id;
+    save();
+    kmMenu();
+    kmAttach();
+    if (!kmUnsupported) kmStatus(model ? (kmMount ? "Equipped on both teams. Adjust the grip below." :
+        "Saved for both teams. Pull out your knife to see the model.") : "Using your equipped knife.");
+}
+async function kmChoose(key, files=null) {
+    const rev=++kmRevision;
+    const current=()=>!destroyed && rev===kmRevision;
+    if (!key && !files) { kmBusy=false; kmEnd("",null); return; }
+    const remote=kmRemote.get(key);
+    kmBusy=true;
+    kmStatus(files ? "Importing knife…" : remote ? "Downloading knife…" : "Loading knife…");
+    const errors=[];
+    let first=null;
+    try {
+        for (const file of files || [null]) {
+            if (!current()) return;
+            let parsed=null;
+            try {
+                let raw,name,meta;
+                if (file || remote) {
+                    const source=file || remote;
+                    if (source.size>kmMax) throw Error("Maximum size is 32 MB.");
+                    name=source.name.replace(/\.glb$/i,"").trim().slice(0,90) || "Custom knife";
+                    if (file) raw=await file.arrayBuffer();
+                    else {
+                        const url=GH_CS2_SKINS_RAW+"custom/"+encodeURIComponent(remote.name);
+                        const response=await cs2RawFetch(url,{cache:"no-cache"});
+                        if (!response.ok) throw Error("GitHub returned "+response.status+".");
+                        if (+response.headers.get("content-length")>kmMax) throw Error("Maximum size is 32 MB.");
+                        raw=await response.arrayBuffer();
+                    }
+                    if (raw.byteLength>kmMax) throw Error("Maximum size is 32 MB.");
+                    const hash=await crypto.subtle.digest("SHA-256",raw);
+                    const id=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
+                    meta={id,name,remote:remote ? key : kmLocal.get(id)?.remote,rev:remote?.sha || kmLocal.get(id)?.rev};
+                } else {
+                    meta=kmLocal.get(key);
+                    if (!meta) throw Error("This model is missing. Import its GLB again.");
+                    raw=await zipStore("readonly",store=>store.get("km:file:"+key));
+                }
+                if (!current()) return;
+                parsed=await kmParse(raw,meta.id);
+                if (!current()) return;
+                if (file || remote) {
+                    await zipStore("readwrite",store=>{
+                        store.put(raw,"km:file:"+meta.id);
+                        store.put(meta,"km:meta:"+meta.id);
+                    });
+                    kmLocal.set(meta.id,meta);
+                }
+                if (!first && current()) {
+                    first={...meta,...parsed,fit:kmDefaultFit(state.knifeFits?.[meta.id])};
+                    parsed=null;
+                }
+            } catch (err) {
+                errors.push((file ? file.name+": " : "")+(err?.message || "Could not load this model."));
+            } finally { kmDispose(parsed?.root); }
+        }
+        if (!current()) return;
+        if (first) {
+            const model=first; first=null;
+            kmEnd(model.id,model);
+        } else {
+            state.knifeModelId=kmActive?.id || "";
+            if (!files && !remote && !kmLocal.has(key)) save();
+            kmMenu();
+        }
+        if (errors.length) kmStatus(errors.slice(0,2).join(" ") + (errors.length>2 ? " ("+errors.length+" skipped)" : ""),true);
+    } finally {
+        kmDispose(first?.root);
+        if (current()) kmBusy=false;
+    }
+}
+async function kmScan(force=false) {
+    if (destroyed || (kmScanned && !force) || km("refresh").disabled) return;
+    kmScanned=true;
+    km("refresh").disabled=true;
+    km("refresh").textContent="Checking…";
+    try {
+        const response=await cs2RawFetch("https://api.github.com/repos/viceon/Phase/contents/cs2-skins/custom?ref=main",{cache:"no-cache"});
+        if (destroyed) return;
+        if (response.status===404) {
+            kmRemote.clear();
+            kmMenu();
+            if (force && !kmBusy) kmStatus("No GitHub folder yet. Use Import .glb or refresh after pushing cs2-skins/custom.");
+            return;
+        }
+        if (!response.ok) throw Error("GitHub returned "+response.status);
+        const entries=await response.json();
+        if (destroyed || !Array.isArray(entries)) return;
+        kmRemote.clear();
+        for (const file of entries) if (file?.type==="file" && /^[^/\\]+\.glb$/i.test(file.name))
+            kmRemote.set("gh:"+file.name,file);
+        kmMenu();
+        if (force && !kmBusy) kmStatus(kmRemote.size ? "GitHub refreshed. Select a model to download and equip it." : "No .glb files found in cs2-skins/custom.");
+    } catch (err) {
+        if (force && !kmBusy && !destroyed) kmStatus("GitHub unavailable. Local imports still work.",true);
+    } finally {
+        km("refresh").disabled=false;
+        km("refresh").textContent="Refresh GitHub";
+    }
+}
+async function kmRestore() {
+    const rev=kmRevision;
+    try {
+        const list=await zipStore("readonly",store=>store.getAll(IDBKeyRange.bound("km:meta:","km:meta:\uffff")));
+        if (destroyed) return;
+        for (const meta of list) if (/^[0-9a-f]{64}$/.test(meta?.id)) kmLocal.set(meta.id,meta);
+        kmMenu();
+        if (rev===kmRevision && state.knifeModelId) await kmChoose(state.knifeModelId);
+    } catch { if(!destroyed) kmStatus("Model storage unavailable. Check browser storage permissions.",true); }
+}
+km("import").onclick=()=>km("file").click();
+km("file").onchange=e=>{
+    const files=Array.from(e.target.files);
+    e.target.value="";
+    if (files.length) kmChoose(null,files);
+};
+km("model").onchange=e=>kmChoose(e.target.value);
+km("off").onclick=()=>kmChoose("");
+km("refresh").onclick=()=>kmScan(true);
+km("delete").onclick=async()=>{
+    const item=kmActive;
+    if (!item || !confirm("Remove "+item.name+" and its saved fit from this browser?")) return;
+    try {
+        await zipStore("readwrite",store=>{
+            store.delete("km:file:"+item.id);
+            store.delete("km:meta:"+item.id);
+        });
+        kmLocal.delete(item.id);
+        if (state.knifeFits) delete state.knifeFits[item.id];
+        if (kmActive===item) kmChoose("");
+        else kmMenu();
+    } catch { kmStatus("Could not remove this model.",true); }
+};
+for (const input of kmFields) {
+    input.oninput=()=>{
+        if (!kmActive) return;
+        kmActive.fit[input.dataset.kfit]=+input.value;
+        paintRange(input);
+        kmFit();
+    };
+    input.onchange=kmSaveFit;
+}
+km("flip").onclick=()=>{
+    if (!kmActive) return;
+    kmActive.fit.flip=!kmActive.fit.flip;
+    kmFit(); kmSaveFit();
+};
+km("reset").onclick=()=>{
+    if (!kmActive) return;
+    kmActive.fit=kmDefaultFit();
+    kmShowFit(); kmSaveFit();
+};
+
 function tickCs2KnifeIdle2() {
-    if (!state.includeCS2 || destroyed) {
+    const custom = !!state.animChances;
+    if (destroyed || (custom ? !inventoryLocal() : !state.includeCS2)) {
         cs2Idle2Rig = null;
         cs2Idle2NextAt = 0;
         return;
     }
     const rig = game?.kx7?.rig;
-    if (!rig || rig.weaponId !== "knife_css" || !rig.has?.("idle2") || typeof rig.play !== "function") {
+    if (!rig || typeof rig.play !== "function" || (custom
+        ? !rig.has?.("idle2") && !rig.has?.("idle3")
+        : rig.weaponId !== "knife_css" || !rig.has?.("idle2"))) {
         cs2Idle2Rig = null;
         cs2Idle2NextAt = 0;
         return;
@@ -17366,13 +18055,17 @@ function tickCs2KnifeIdle2() {
     if (now >= cs2Idle2NextAt) {
         cs2Idle2NextAt = 0;
         try {
-            rig.play("idle2", { loop: false, fade: 0.25, idleAfter: "idle", idleFade: 0.25 });
+            if (custom && !animationRoll("rareIdle")) return;
+            const name = custom ? pickVariant(animationVariants(rig,"idle")) : "idle2";
+            rig.play(name, { loop: false, fade: 0.25, idleAfter: "idle", idleFade: 0.25 });
         } catch {}
     }
 }
 
 // Fast per-frame viewmodel check (sync image cache, zero localStorage JSON parsing)
 function customSkinUpdate() {
+    if (kmActive) kmAttach();
+    syncInventoryAnimations();
     syncCustomTextureRuntime(false);
     syncCustomGloveTextureRuntime(false);
     tickCs2KnifeIdle2();
@@ -21497,7 +22190,8 @@ function applyConfigPayload(cfg, configName) {
             if (!("rageSilentAim" in cfg.state)) {
                 for (const k of ["legitEnabled","rageEnabled","rageSilentAim","rageSilentFov","rageFovCircle","rageHitboxes","rageNoSpread","rageWallbang","rageMinDmg","rageCrosshairMinDmg","rageScope","rageCat","rageWeapon","rageCatOverrides","rageWeaponOverrides"]) state[k]=defaults[k];
             }
-            Object.assign(state, {hudPositions:{}}, cfg.state, {menu:state.menu});
+            for (const key of ["animChances","rareInspect","rarePullout","rareIdle"]) state[key] = defaults[key];
+            Object.assign(state, {hudPositions:{},knifeModelId:""}, cfg.state, {menu:state.menu});
             if (state.weatherType === "embers") state.weatherType = "ash";
             delete state.rainMode;
             delete state.nativePractice;
@@ -21511,6 +22205,7 @@ function applyConfigPayload(cfg, configName) {
                 migrateRecorderKeys();
                 mcResolveBinds();
             }
+            kmChoose(state.knifeModelId);
             save();
         }
 
@@ -21761,6 +22456,7 @@ function initConfigTabEvents() {
                     rageWeaponOverrides: {},
                     recBindsVersion: 1
                 });
+                kmChoose("");
                 invalidateCombat();
                 mcReset();
             clearLayoutHistory();
@@ -28754,10 +29450,12 @@ document.getElementById("sm-macro-btn-save")?.addEventListener("click", () => {
    ============================================================ */
 
 function destroy() {
+    detachInventoryAnimations();
 
     if (destroyed) return;
 
     destroyed = true;
+    ++kmRevision; kmClear();
     combatFlush();combatCancel();combatEvents.abort();restorePellets();
     hitboxPopover.remove();rageHitboxPopover.remove();triggerbotPopover.remove();
     mrInvalidate();
@@ -29053,6 +29751,7 @@ menu.querySelector(".pages")?.addEventListener("scroll", () => {
 }, { passive: true });
 
 menu.querySelectorAll("select").forEach(createGlassSelect);
+kmRestore();
 
 syncMenu();
 renderBinds();
@@ -29071,7 +29770,7 @@ try {
 requestAnimationFrame(loop);
 
 console.log(
-    "%c[PHASE v4.8.45] LOADED",
+    "%c[PHASE v4.8.47] LOADED",
     "color:#a78bfa;font-weight:bold;font-size:15px"
 );
 
