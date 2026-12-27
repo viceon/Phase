@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Phase (v4.8) · Movement recorder
 // @namespace    phase-movement
-// @version      4.8.47
+// @version      4.8.48
 // @description  Movement, aim, ESP, effects, skins and visuals
 // @match        https://www.clutcher.io/*
 // @match        https://clutcher.io/*
@@ -11,7 +11,7 @@
 
 (function () {
 "use strict";
-console.info("[PHASE v4.8.47] Starting");
+console.info("[PHASE v4.8.48] Starting");
 
 // Expose window.game on live clutcher.io (main.js gates window.game behind a localhost/LAN regex)
 const _origRegExpTest = RegExp.prototype.test;
@@ -380,6 +380,7 @@ const defaults = {
     sky: "off",
     skyColor: "#000000",
 
+    skinFillSide: true,
     animChances: false,
     rareInspect: 25,
     rarePullout: 25,
@@ -4562,7 +4563,7 @@ menu.innerHTML = `
         <div class="logo">P</div>
         <div class="brand"><b>Phase</b></div>
     </div>
-    <span class="ver">4.8.47</span>
+    <span class="ver">4.8.48</span>
 </div>
 
 <div class="body">
@@ -5745,6 +5746,11 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
     <div class="sec" id="sm-anim-model">Equipped weapon</div>
     <div class="card">
         <div class="note" id="sm-anim-status" aria-live="polite"></div>
+    </div>
+    <div class="sec">Team loadouts</div>
+    <div class="card">
+        <label>Use other side for empty slots <input data-bool="skinFillSide" type="checkbox"></label>
+        <div class="note">If a slot is empty, use the skin from the other team. Saved CT and T choices stay separate.</div>
     </div>
 </div>
 
@@ -6941,6 +6947,7 @@ menu.addEventListener("change", e => {
     if (el.dataset.bool) {
         const feat = el.dataset.bool;
         state[feat] = el.checked;
+        if (feat==="skinFillSide") { skinApplyRev++; applySkinsNow(true); }
         if (feat==="dbgShotStatus") combatStatus(0,true);
         if (feat==="forceSpectating") syncForceSpectating();
 if (feat==="plantEverywhere") syncPlantEverywhere();
@@ -14009,9 +14016,12 @@ game.renderer.render = function (scene, camera) {
         if (!destroyed && game.state==="playing" && !game._buyPreview && !game._skinView &&
             !game._caseView && !game._switchingMap && !game._starting && !game.spectating) {
             if (state.vmMode==="hidden") return;
-            if (state.whiteView || state.vmMode==="custom") {
+            const localArms=state.chams===true && state.chamsTargetArms===true &&
+                (!state.whiteView || state.vmArmsStyle==="off");
+            if (state.whiteView || state.vmMode==="custom" || localArms) {
                 try {
-                    return originalRender.call(this,scene,vmApply(scene,camera));
+                    const view=state.whiteView || state.vmMode==="custom" ? vmApply(scene,camera) : camera;
+                    return localArms ? chamsRender(this,scene,view,true) : originalRender.call(this,scene,view);
                 } catch (err) {
                     reportVisualError("viewmodel",err);
                     state.whiteView=false;
@@ -14029,6 +14039,8 @@ game.renderer.render = function (scene, camera) {
     try {
         if (scene===worldFxScene && scene && (thirdRoot || camera===game.camera) && nightLevel()>0)
             lighting=dimWorld(scene,nightLevel());
+        if ((state.chams===true || state.ragdollChams===true) && scene && scene===game.scene &&
+            (camera===game.camera || thirdRoot)) return chamsRender(this,scene,camera);
         return originalRender.call(this, scene, camera);
 
     } catch (err) {
@@ -14101,8 +14113,8 @@ function vmPart(mesh,rig) {
 }
 function vmRestorePass() {
     while (vmSwaps.length) {
-        const material=vmSwaps.pop(), mesh=vmSwaps.pop();
-        mesh.material=material;
+        const applied=vmSwaps.pop(), material=vmSwaps.pop(), mesh=vmSwaps.pop();
+        if (mesh.material===applied) mesh.material=material;
     }
 }
 function vmRelease() {
@@ -14141,6 +14153,8 @@ function vmStyled(source,part,now) {
     let item=cache.get(source);
     if (!item || item.style!==style || item.version!==source.version || item.map!==source.map) {
         const copy=source.clone();
+        if (!copy || copy===source || copy.color===source.color ||
+            (copy.emissive && copy.emissive===source.emissive)) return source;
         if (style!=="tint") {
             copy.map=null;
             if ("emissiveMap" in copy) copy.emissiveMap=null;
@@ -14192,7 +14206,7 @@ function vmApply(scene,camera) {
             const replacement=Array.isArray(original) ?
                 original.map(m=>vmStyled(m,part,now)) : vmStyled(original,part,now);
             if (replacement===original) return;
-            vmSwaps.push(mesh,original);
+            vmSwaps.push(mesh,original,replacement);
             mesh.material=replacement;
         });
     }
@@ -17195,9 +17209,15 @@ async function applyCustomSkinToMesh(customSkin, seed = 1, wear = 0.001, opts = 
     }
 }
 
+function localSkinReady() {
+    const p=game?.player, side=p?.team, rig=game?.kx7?.rig;
+    return !uiOnly && !destroyed && game.state==="playing" && p?.alive && !game.spectating &&
+        !game._starting && !game._switchingMap && (side==="CT" || side==="T") &&
+        (!rig?._sleeveTeam || rig._sleeveTeam===side);
+}
 function resolveActiveCustomTextureTarget() {
     if (kmMount && game?.kx7?.rig?.gun===kmMount.gun && isKnifeWeaponId(game?.weapons?.current)) return null;
-    if (uiOnly || !game || game.state !== "playing" || !game.player?.alive) return null;
+    if (!localSkinReady()) return null;
     const curWid = game.weapons?.current;
     if (!curWid) return null;
     const isKnife = isKnifeWeaponId(curWid);
@@ -17273,7 +17293,10 @@ function syncCustomTextureRuntime(force = false) {
         }
         return;
     }
-    const rigWid = game?.kx7?.rig?.weaponId;
+    const currentRig=game?.kx7?.rig;
+    if (skinBinding && (skinBinding.gun!==currentRig?.gun || skinBinding.skin!==tgt.customSkin))
+        unpatchAllCustomMaterials();
+    const rigWid = currentRig?.weaponId;
     if (rigWid) {
         const sameWeapon = tgt.isKnife
             ? (rigWid === tgt.expectedWid || (tgt.expectedWid === "knife" && String(rigWid).startsWith("knife")))
@@ -17321,7 +17344,8 @@ function restoreCustomGloveMaterials() {
     for (const [mat, saved] of glovePatchedMats.entries()) {
         try {
             if (mat) {
-                if (mat.map === saved.appliedTex) mat.map = saved.origMap;
+                if (mat.map !== saved.appliedTex) continue;
+                mat.map = saved.origMap;
                 if (saved.origColorHex != null && mat.color?.setHex) mat.color.setHex(saved.origColorHex);
                 mat.needsUpdate = true;
             }
@@ -17332,7 +17356,7 @@ function restoreCustomGloveMaterials() {
 }
 
 function resolveActiveCustomGloveTarget() {
-    if (uiOnly || !game || game.state !== "playing" || !game.player?.alive) return null;
+    if (!localSkinReady()) return null;
     const team = game.player.team === "T" ? "T" : "CT";
     const rec = equippedRecord("gloves", team);
     const item = rec && skinCatalogById.get(rec.skin);
@@ -17354,7 +17378,11 @@ function syncCustomGloveTextureRuntime(force = false) {
     }
     const rig = game?.kx7?.rig;
     const arms = rig?.arms;
-    if (!arms || typeof arms.traverse !== "function") return false;
+    const expected=GLOVE_MODEL_MAP[tgt.expectedModel];
+    const wrongModel=expected && rig?._gloveModel && rig._gloveModel!==expected;
+    if (gloveSkinBinding && (gloveSkinBinding.arms!==arms || gloveSkinBinding.skin!==tgt.customSkin || wrongModel))
+        restoreCustomGloveMaterials();
+    if (wrongModel || !arms || typeof arms.traverse !== "function") return false;
     if (rig.armsSource && rig.armsSource !== "glove") return false;
 
     const cachedImg = customImgCache.get(tgt.customSkin.url);
@@ -17681,8 +17709,7 @@ function kmUnmount() {
 }
 function kmAttach() {
     const rig=game?.kx7?.rig, gun=rig?.gun;
-    if (!kmActive || destroyed || !gun || game.state!=="playing" || !game.player?.alive ||
-        game.spectating || !isKnifeWeaponId(rig.weaponId) || !isKnifeWeaponId(game.weapons?.current)) {
+    if (!kmActive || !gun || !localSkinReady() || !isKnifeWeaponId(rig.weaponId) || !isKnifeWeaponId(game.weapons?.current)) {
         if (kmMount) kmUnmount();
         return;
     }
@@ -19304,7 +19331,8 @@ function scheduleCs2ViewmodelInspect(wid) {
         cs2InspectTimers.push(setTimeout(() => {
             if (destroyed) return;
             // The scheduled probe may still see the previous knife while Classic loads.
-            if (wid === "knife_css" && (game?._kx7Busy || game?.kx7?.rig?.weaponId !== wid)) return;
+            if (game?._kx7Busy || game?.kx7Busy || (game?.kx7?.rig?.weaponId !== wid && wid!=="knife") ||
+                (game.kx7?.rig?._sleeveTeam && game.kx7.rig._sleeveTeam!==game.player?.team)) return;
             inspectCs2Viewmodel("setWeapon+" + ms + "ms", wid);
         }, ms));
     }
@@ -20468,7 +20496,8 @@ function sanitizeInvForNativeGame(inv) {
     if (!inv || typeof inv !== "object") return { items: [], equipped: {}, equippedT: {} };
     const validIds = skinCatalogById;
     const items = Array.isArray(inv.items)
-        ? inv.items.filter(i => i && typeof i === "object" && validIds.has(i.skin)).map(i => ({ ...i }))
+        ? inv.items.filter(i => i && typeof i === "object" && typeof i.skin==="string" &&
+            (validIds.has(i.skin) || !cs2ManifestCache || cs2ManifestFailAt)).map(i => ({ ...i }))
         : [];
     const uidToSkin = new Map(items.map(i => [i.uid, i.skin]));
     const cleanSide = map => {
@@ -20507,7 +20536,8 @@ function readInv() {
         dirty = true;
     }
 
-    const manifestPending = !cs2ManifestCache && !cs2ManifestFailAt;
+    // A failed download does not mean the user removed those skins.
+    const manifestPending = !cs2ManifestCache || !!cs2ManifestFailAt;
     const filteredItems = manifestPending
         ? inv.items.filter(i => i && typeof i === "object" && typeof i.skin === "string")
         : inv.items.filter(i => i && typeof i === "object" && validIds.has(i.skin));
@@ -20639,7 +20669,9 @@ function equippedRecord(slotKey,team) {
     if (!c || inv!==c.inv || inv.items!==c.items || c.count!==inv.items.length ||
         inv.equipped!==c.ct || inv.equippedT!==c.t) readInv();
     const index=inventoryIndex;
-    const uid=(team==="T"?index.t:index.ct)[slotKey];
+    const current=team==="T" ? index.t : index.ct;
+    const other=team==="T" ? index.ct : index.t;
+    const uid=current[slotKey] || (state.skinFillSide && other[slotKey]);
     return uid ? index.byUid.get(uid) : null;
 }
 function getEquippedEngineEntry(slotKey, team = null) {
@@ -20648,7 +20680,8 @@ function getEquippedEngineEntry(slotKey, team = null) {
     if (!rec) return null;
     const catItem=skinCatalogById.get(rec.skin);
     if (!catItem) {
-        if (!cs2ManifestCache && !cs2ManifestFailAt) fetchCs2Manifest();
+        if (!cs2ManifestCache && !cs2ManifestPromise && (!cs2ManifestFailAt ||
+            Date.now()-cs2ManifestFailAt>=GH_CS2_RETRY_MS)) fetchCs2Manifest();
         return null;
     }
     const def = buildEngineSkinDef(catItem);
@@ -20985,6 +21018,7 @@ let _lastSyncFrozen = false;
 let _lastSyncRound = null;
 let _lastSyncModeState = null;
 let _lastSyncRefreshAt = 0;
+let _skinRepairAt=0, _skinRepairs=0, _skinRepairKey="";
 
 function skinRoundSyncTick(now = performance.now()) {
     if (uiOnly || !game) return;
@@ -20994,12 +21028,26 @@ function skinRoundSyncTick(now = performance.now()) {
         return;
     }
     const p = game.player;
-    const team = p?.team === "T" ? "T" : "CT";
+    const team = p?.team;
+    if ((team!=="CT" && team!=="T") || game._starting || game._switchingMap) {
+        _lastSyncTeam=null;
+        return;
+    }
     const alive = !!p?.alive;
     const frozen = !!game.frozen;
     const roundNum = game.modeCtl?.round ?? game.online?.round ?? -1;
     const mState = game.modeCtl?.state || "";
 
+    if (_lastSyncTeam!==team) {
+        // Drop old references before the new team's rig and textures arrive.
+        if (skinBinding || customActiveSkinId!=null || customPatchedMats.size || customDirectPatchedMats.size)
+            unpatchAllCustomMaterials();
+        if (gloveSkinBinding || glovePatchedMats.size) restoreCustomGloveMaterials();
+        if (vmOwner) vmRelease();
+        if (kmMount) kmUnmount();
+        _skinRepairAt=0;
+        _skinRepairs=0;
+    }
     const transitioned =
         _lastSyncState !== "playing" ||
         _lastSyncTeam !== team ||
@@ -21016,23 +21064,42 @@ function skinRoundSyncTick(now = performance.now()) {
     _lastSyncModeState = mState;
 
     if (transitioned) {
+        _skinRepairs=0;
+        _skinRepairAt=0;
         _lastSyncRefreshAt = now;
         skinApplyRev++;
         applySkinsNow(true);
         return;
     }
 
-    if (alive && now - _lastSyncRefreshAt > 250) {
+    if (alive && !game.spectating && now - _lastSyncRefreshAt > 250) {
         _lastSyncRefreshAt=now;
-        const cur = game.weapons?.current;
-        const st = cur && game.weapons?.states?.[cur];
-        if (cur && st) {
-            const isKnife = cur === "knife" || String(cur).startsWith("knife_") || game.weapons?.defs?.[cur]?.class === "knife";
-            const expected=equippedRecord(isKnife ? "knife" : cur,team);
-            if (expected && st.skinOverride?.id!==expected.skin) {
-                skinApplyRev++;
-                applySkinsNow(true);
-            }
+        const cur=game.weapons?.current;
+        if (!cur || game._kx7Busy || game.kx7Busy) return;
+        const st=game.weapons?.states?.[cur], knife=isKnifeWeaponId(cur);
+        const item=equippedRecord(knife ? "knife" : cur,team);
+        const glove=equippedRecord("gloves",team);
+        if (!item && !glove) return;
+        if (!cs2ManifestCache && !cs2ManifestPromise && cs2ManifestFailAt &&
+            Date.now()-cs2ManifestFailAt>=GH_CS2_RETRY_MS) fetchCs2Manifest();
+        const cat=item && skinCatalogById.get(item.skin);
+        const hand=glove && skinCatalogById.get(glove.skin);
+        if (!cat && !hand) return;
+        const rig=game.kx7?.rig;
+        const staleItem=cat && st && (st.skinOverride?.id!==item.skin ||
+            st.skinItem?.uid!==item.uid+"_r"+skinApplyRev);
+        const staleRig=rig && ((rig._sleeveTeam && rig._sleeveTeam!==team) ||
+            (knife && cat && rig.weaponId!==cat.weaponKey) ||
+            (hand && GLOVE_MODEL_MAP[hand.weaponKey] && rig._gloveModel!==GLOVE_MODEL_MAP[hand.weaponKey]) ||
+            game.kx7Ready===false);
+        const key=[team,cur,item?.uid,glove?.uid].join("|");
+        if (key!==_skinRepairKey || (!staleItem && !staleRig)) {
+            _skinRepairKey=key; _skinRepairs=0; _skinRepairAt=0;
+        }
+        // Avoid repeatedly restarting a slow or unavailable model download.
+        if ((staleItem || staleRig) && _skinRepairs<3 && now>=_skinRepairAt) {
+            _skinRepairAt=now+800*(1<<_skinRepairs++);
+            applySkinsNow(true);
         }
     }
 }
@@ -24324,173 +24391,280 @@ function drawHitboxDebug() {
     ctx.restore();
 }
 
-const chamsOrig = new Map();
-let chamsT = 0;
+// Clutcher recycles agents, dropped weapons and corpse fade materials. Only
+// swap a mesh during its draw. Game updates must see native materials/order.
+const chamsLive = { key:"chams", copies:new Map(), samples:new WeakMap() };
+const chamsDead = { key:"ragdollChams", copies:new Map(), samples:new WeakMap() };
+const chamsSwaps = [], chamsRoots = new Map(), chamsVisited = new Set();
+let chamsOwner=null, chamsPruned=0, chamsDrawing=false;
 
-function chamsMaterial(mat, hex, opacity, ignoreZ, matMode, overlayMode, overlayHex) {
-    if (!mat) return;
-    try {
-        const isWire = matMode === "wireframe" || overlayMode === "wireframe";
-        const isGlass = matMode === "glass";
-        const isMetallic = matMode === "metallic";
-        const isFlat = matMode === "flat";
-        const effOpacity = isGlass ? Math.min(opacity, 0.45) : opacity;
-
-        mat.depthTest = !ignoreZ;
-        mat.depthWrite = !ignoreZ && effOpacity >= 0.99;
-        mat.transparent = effOpacity < 0.99;
-        mat.opacity = effOpacity;
-        if ("wireframe" in mat) mat.wireframe = isWire;
-
-        if (matMode !== "textured") {
-            mat.color?.setHex?.(hex);
-        }
-        if (mat.emissive) {
-            if (overlayMode === "glow") {
-                mat.emissive.setHex(overlayHex);
-                if ("emissiveIntensity" in mat) mat.emissiveIntensity = 1.6;
-            } else if (isFlat || matMode === "wireframe") {
-                mat.emissive.setHex(hex);
-                if ("emissiveIntensity" in mat) mat.emissiveIntensity = 1;
-            } else if (isMetallic) {
-                mat.emissive.setHex(hex);
-                if ("emissiveIntensity" in mat) mat.emissiveIntensity = 0.35;
-            } else {
-                mat.emissive.setHex(0x000000);
-                if ("emissiveIntensity" in mat) mat.emissiveIntensity = 0;
-            }
-        }
-        if ("metalness" in mat) mat.metalness = isMetallic ? 0.92 : isGlass ? 0.15 : 0.0;
-        if ("roughness" in mat) mat.roughness = isMetallic ? 0.18 : isGlass ? 0.08 : 0.85;
-        if ("fog" in mat) mat.fog = false;
-        if ("toneMapped" in mat) mat.toneMapped = !isFlat;
-        mat.needsUpdate = true;
-    } catch {}
+function chamsDispose(entry) {
+    try { entry?.copy?.dispose?.(); } catch {}
 }
-
-function applyChamsRoot(root, hex, opacity, ignoreZ, matMode, overlayMode, overlayHex, store = chamsOrig) {
-    if (!root) return;
-    try {
-        root.traverse(mesh => {
-            if (!(mesh.isMesh || mesh.isSkinnedMesh) || !mesh.material) return;
-            if (!store.has(mesh)) {
-                store.set(mesh, {
-                    material: mesh.material,
-                    renderOrder: mesh.renderOrder
-                });
-                mesh.material = Array.isArray(mesh.material)
-                    ? mesh.material.map(m => m?.clone?.() || m)
-                    : (mesh.material.clone?.() || mesh.material);
-            }
-            for (const m of [].concat(mesh.material)) {
-                chamsMaterial(m, hex, opacity, ignoreZ, matMode, overlayMode, overlayHex);
-            }
-            const orig = store.get(mesh);
-            mesh.renderOrder = ignoreZ ? 999 : (orig?.renderOrder ?? mesh.renderOrder);
-        });
-    } catch {}
+function chamsRelease(group) {
+    for (const slots of group.copies.values()) for (const slot of slots) chamsDispose(slot);
+    group.copies.clear();
+    group.samples=new WeakMap();
 }
-
-function applyChams(bot, hex, opacity, ignoreZ, matMode, overlayMode, overlayHex) {
-    const root = bot?.kx7Agent?.root || bot?.cs2Agent?.root || bot?.agent?.root || bot?.model || bot?.root;
-    applyChamsRoot(root, hex, opacity, ignoreZ, matMode, overlayMode, overlayHex, chamsOrig);
-}
-
-const ragdollChamsOrig = new Map();
-
-function restoreChamsMap(store) {
-    for (const [mesh, o] of store) {
-        try {
-            mesh.material = o.material;
-            mesh.renderOrder = o.renderOrder;
-        } catch {}
-    }
-    store.clear();
-}
-
 function restoreChams() {
-    restoreChamsMap(chamsOrig);
-    restoreChamsMap(ragdollChamsOrig);
+    while (chamsSwaps.length) {
+        const assigned=chamsSwaps.pop(), order=chamsSwaps.pop(), source=chamsSwaps.pop(), mesh=chamsSwaps.pop();
+        // Do not overwrite a material or order installed by the game mid-draw.
+        try { if (mesh.material===assigned) mesh.material=source; } catch {}
+        try { if (order!=null && mesh.renderOrder===999 && order!==999) mesh.renderOrder=order; } catch {}
+    }
+    chamsRoots.clear();
+    chamsVisited.clear();
+}
+function chamsReleaseAll() {
+    restoreChams();
+    chamsRelease(chamsLive);
+    chamsRelease(chamsDead);
+    chamsOwner=null;
+    chamsPruned=0;
+}
+function chamsReady() {
+    return !destroyed && game.state==="playing" && !!game.player && !game._starting &&
+        !game._switchingMap && !game._buyPreview && !game._skinView && !game._caseView;
+}
+function chamsMaintenance(now) {
+    if (!chamsOwner || chamsDrawing) return;
+    if (!chamsReady() || chamsOwner!==game.scene || (!state.chams && !state.ragdollChams)) {
+        chamsReleaseAll();
+        return;
+    }
+    const prune=now-chamsPruned>=1000;
+    for (const group of [chamsLive,chamsDead]) {
+        if (!group.copies.size) continue;
+        if (state[group.key]!==true) { chamsRelease(group); continue; }
+        if (!prune) continue;
+        for (const [source,slots] of group.copies) {
+            for (let i=0;i<slots.length;i++) {
+                if (slots[i] && now-slots[i].used>2500) {
+                    chamsDispose(slots[i]);
+                    slots[i]=null;
+                }
+            }
+            if (!slots.some(Boolean)) group.copies.delete(source);
+        }
+    }
+    if (prune) chamsPruned=now;
 }
 
-function chamsUpdate(now) {
-    if (!state.chams && chamsOrig.size) restoreChamsMap(chamsOrig);
-    if (!state.ragdollChams && ragdollChamsOrig.size) restoreChamsMap(ragdollChamsOrig);
-    if (!state.chams && !state.ragdollChams) return;
-    if (now - chamsT < 160) return;
-    chamsT = now;
+function chamsStyle(group,arms=false) {
+    const k=group.key, dead=group===chamsDead;
+    const get=field=>state[k+field] ?? defaults[k+field];
+    const opacity=field=>Math.max(.1,Math.min(1,(Number(get(field)) || defaults[k+field])/100));
+    return {group,dead,arms,used:false,ignoreZ:!arms && !get("VisOnly"),
+        mode:get("Material"),overlay:get("Overlay"),overlayHex:hexToRgb(get("OverlayColor")).n,
+        visible:hexToRgb(get("Color")).n,hidden:hexToRgb(get("OccColor")).n,
+        alpha:opacity("Opacity"),hiddenAlpha:opacity("OccOpacity"),
+        enemies:get("TargetEnemies")===true, teammates:get("TargetTeammates")===true};
+}
 
-    const p = game.player;
-    if (!p) return;
-    const eye = eyePosition();
-
-    if (state.chams) {
-        const visHex = hexToRgb(state.chamsColor).n;
-        const occHex = hexToRgb(state.chamsOccColor || state.chamsColor).n;
-        const ovHex = hexToRgb(state.chamsOverlayColor || "#ffffff").n;
-        const visAlpha = Math.max(0.1, Math.min(1, (Number(state.chamsOpacity) || 100) / 100));
-        const occAlpha = Math.max(0.1, Math.min(1, (Number(state.chamsOccOpacity) || 65) / 100));
-        const visOnly = !!state.chamsVisOnly;
-        const ignoreZ = !visOnly;
-        const matMode = state.chamsMaterial || "flat";
-        const ovMode = state.chamsOverlay || "none";
-
-        if (state.chamsTargetEnemies || state.chamsTargetTeammates) {
-            for (const bot of game.botMgr?.bots || []) {
-                if (!bot?.alive || bot._netHidden || (bot.y ?? 0) < -1000) continue;
-                const isEnemy = bot.team !== p.team;
-                if (isEnemy && !state.chamsTargetEnemies) continue;
-                if (!isEnemy && !state.chamsTargetTeammates) continue;
-                const isVis = ignoreZ ? espPlayerVisible(eye, bot.x, bot._visY ?? bot.y, bot.z, 1.8, bot) : true;
-                applyChams(bot, isVis ? visHex : occHex, isVis ? visAlpha : occAlpha, ignoreZ, matMode, ovMode, ovHex);
-            }
+// Separate cache slots allow two meshes sharing one original to have different
+// styles in the same frame. Only the clones belong to Phase, never the maps.
+function chamsCopy(source,style,hidden,now) {
+    if (!source?.clone || source.visible===false || !source.color || source.isShaderMaterial ||
+        source.opacity===0 || source.isShadowMaterial) return source;
+    const {group,mode,overlay,overlayHex,ignoreZ}=style;
+    const hex=hidden ? style.hidden : style.visible;
+    const alpha=Math.min(mode==="glass" ? .45 : 1,hidden ? style.hiddenAlpha : style.alpha);
+    const opacity=alpha*Math.min(1,Math.max(0,source.opacity ?? 1));
+    const index=style.arms ? 2 : hidden ? 1 : 0;
+    let slots=group.copies.get(source);
+    let entry=slots?.[index];
+    if (!entry || entry.version!==source.version || entry.map!==source.map ||
+        entry.mode!==mode || entry.overlay!==overlay) {
+        let copy;
+        try { copy=source.clone(); } catch { return source; }
+        // A custom or uncloneable material must never be styled in place.
+        if (!copy || copy===source) return source;
+        if (!copy.color || copy.color===source.color || (copy.emissive && copy.emissive===source.emissive)) {
+            chamsDispose({copy});
+            return source;
         }
-        if (state.chamsTargetArms && game.viewmodel?.root) {
-            applyChamsRoot(game.viewmodel.root, visHex, visAlpha, false, matMode, ovMode, ovHex, chamsOrig);
+        if (!slots) { slots=[]; group.copies.set(source,slots); }
+        chamsDispose(entry);
+        slots[index]=entry={copy,version:source.version,map:source.map,mode,overlay};
+        if (mode!=="textured") {
+            copy.map=null;
+            if ("emissiveMap" in copy) copy.emissiveMap=null;
+            copy.vertexColors=false;
         }
-        if (state.chamsTargetDrops && Array.isArray(game.drops)) {
-            for (const d of game.drops) {
-                if (d?.mesh) applyChamsRoot(d.mesh, visHex, visAlpha, ignoreZ, matMode, ovMode, ovHex, chamsOrig);
-            }
+        if ("wireframe" in copy) copy.wireframe=mode==="wireframe" || overlay==="wireframe";
+        if ("metalness" in copy) copy.metalness=mode==="metallic" ? .92 : mode==="glass" ? .15 : 0;
+        if ("roughness" in copy) copy.roughness=mode==="metallic" ? .18 : mode==="glass" ? .08 : .85;
+        if ("fog" in copy) copy.fog=false;
+        copy.toneMapped=mode!=="flat";
+    }
+    const m=entry.copy;
+    entry.used=now;
+    if (entry.hex!==hex || entry.overlayHex!==overlayHex) {
+        entry.hex=hex;
+        entry.overlayHex=overlayHex;
+        const tint=overlay==="wireframe" ? overlayHex : hex;
+        if (mode!=="textured" || overlay==="wireframe") m.color.setHex(tint);
+        if (m.emissive) {
+            const glow=overlay==="glow";
+            const strength=glow ? 1.6 : mode==="flat" || mode==="wireframe" ? 1 : mode==="metallic" ? .35 : 0;
+            m.emissive.setHex(glow ? overlayHex : strength ? tint : 0);
+            if ("emissiveIntensity" in m) m.emissiveIntensity=strength;
         }
     }
+    if (mode==="textured" && overlay!=="wireframe") m.color.copy(source.color);
+    m.depthTest=!ignoreZ;
+    m.depthWrite=!ignoreZ && opacity>=.99;
+    m.opacity=opacity;
+    const transparent=opacity<.99;
+    if (m.transparent!==transparent) {m.transparent=transparent;m.needsUpdate=true;}
+    return m;
+}
 
-    if (state.ragdollChams) {
-        const rVisHex = hexToRgb(state.ragdollChamsColor).n;
-        const rOccHex = hexToRgb(state.ragdollChamsOccColor || state.ragdollChamsColor).n;
-        const rOvHex = hexToRgb(state.ragdollChamsOverlayColor || "#ffffff").n;
-        const rVisAlpha = Math.max(0.1, Math.min(1, (Number(state.ragdollChamsOpacity) || 85) / 100));
-        const rOccAlpha = Math.max(0.1, Math.min(1, (Number(state.ragdollChamsOccOpacity) || 55) / 100));
-        const rVisOnly = !!state.ragdollChamsVisOnly;
-        const rIgnoreZ = !rVisOnly;
-        const rMatMode = state.ragdollChamsMaterial || "flat";
-        const rOvMode = state.ragdollChamsOverlay || "none";
-
-        // 1. Handed-over ragdolls / corpses in game.corpses
-        if (Array.isArray(game.corpses)) {
-            for (const c of game.corpses) {
-                if (!c?.root) continue;
-                const team = c.agent?.team || c.team;
-                const isEnemy = !team || team !== p.team;
-                if (isEnemy && !state.ragdollChamsTargetEnemies) continue;
-                if (!isEnemy && !state.ragdollChamsTargetTeammates) continue;
-                const pos = c.root.position;
-                const isVis = (rIgnoreZ && pos) ? espRayOpaqueClear(eye, { x: pos.x, y: pos.y + 0.35, z: pos.z }) : true;
-                applyChamsRoot(c.root, isVis ? rVisHex : rOccHex, isVis ? rVisAlpha : rOccAlpha, rIgnoreZ, rMatMode, rOvMode, rOvHex, ragdollChamsOrig);
+function chamsRoot(root,style,hidden,now) {
+    if (!root || root.visible===false || root===game.scene || root===thirdRig?.agent?.root) return;
+    const visit=mesh=>{
+        if ((!mesh.isMesh && !mesh.isSkinnedMesh) || !mesh.material || mesh.visible===false ||
+            chamsVisited.has(mesh) || (style.arms && vmPart(mesh,game.kx7?.rig)!==1)) return;
+        const source=mesh.material;
+        let next=source;
+        if (Array.isArray(source)) {
+            for (let i=0;i<source.length;i++) {
+                const copy=chamsCopy(source[i],style,hidden,now);
+                if (copy===source[i]) continue;
+                if (next===source) next=source.slice();
+                next[i]=copy;
             }
-        }
-        // 2. Active death-animation ragdolls on dead bots before _handOverCorpse
-        for (const bot of game.botMgr?.bots || []) {
-            if (!bot || bot.alive || !(bot.deathAnimT > 0)) continue;
-            const root = bot.kx7Agent?.root || bot.cs2Agent?.root || bot.agent?.root;
-            if (!root || !root.visible) continue;
-            const isEnemy = bot.team !== p.team;
-            if (isEnemy && !state.ragdollChamsTargetEnemies) continue;
-            if (!isEnemy && !state.ragdollChamsTargetTeammates) continue;
-            const isVis = rIgnoreZ ? espPlayerVisible(eye, bot.x, bot._visY ?? bot.y, bot.z, 1.0, bot) : true;
-            applyChamsRoot(root, isVis ? rVisHex : rOccHex, isVis ? rVisAlpha : rOccAlpha, rIgnoreZ, rMatMode, rOvMode, rOvHex, ragdollChamsOrig);
-        }
+        } else next=chamsCopy(source,style,hidden,now);
+        if (next===source) return;
+        chamsVisited.add(mesh);
+        style.used=true;
+        chamsSwaps.push(mesh,source,style.ignoreZ ? mesh.renderOrder : null,next);
+        mesh.material=next;
+        if (style.ignoreZ) mesh.renderOrder=999;
+    };
+    if (root.traverseVisible) root.traverseVisible(visit);
+    else if (root.traverse) root.traverse(visit);
+    else visit(root);
+}
+
+function chamsTeam(team) {
+    if (team==="CT" || team==="T") return team;
+    if (typeof team!=="string") return null;
+    const value=team.trim().toUpperCase();
+    return value==="CT" || value==="T" ? value : null;
+}
+function chamsAgent(bot) {
+    return bot.kx7Agent?.root ? bot.kx7Agent : bot.cs2Agent?.root ? bot.cs2Agent : bot.agent;
+}
+function chamsActorRoot(bot) {
+    return chamsAgent(bot)?.root || bot.model || bot.root;
+}
+function chamsClaim(root,owner) {
+    if (!root || root.visible===false) return;
+    // Reassignment may briefly leave the same root on two roster entries.
+    if (chamsRoots.has(root) && chamsRoots.get(root)!==owner) chamsRoots.set(root,null);
+    else chamsRoots.set(root,owner);
+}
+function chamsWorld(live,dead,now) {
+    const p=game.player, own=chamsTeam(p.team);
+    const bots=game.botMgr?.bots || [], corpses=game.corpses || [];
+    const online=game.online, roster=online?.roster;
+    const myEntry=online?.you!=null ? roster?.get?.(online.you) : null;
+    const changing=(online?.team!=null && chamsTeam(online.team)!==own) ||
+        (myEntry?.team!=null && chamsTeam(myEntry.team)!==own);
+    for (const bot of bots) if (bot) chamsClaim(chamsActorRoot(bot),bot);
+    for (const corpse of corpses) if (corpse) chamsClaim(corpse.root,corpse);
+    chamsClaim(chamsActorRoot(p),null);
+    chamsClaim(game._deathCam?.agent?.root,null);
+    chamsClaim(game.previewAgent?.root,null);
+    chamsClaim(thirdRig?.agent?.root,null);
+    chamsClaim(game.viewmodel?.root,null);
+    const rig=game.kx7?.rig;
+    if (rig) {
+        chamsClaim(rig.clonesRoot,null);
+        chamsClaim(rig.arms,null);
+        chamsClaim(rig.sleeves,null);
+        chamsClaim(rig.gun,null);
     }
+    if (game.spectating) chamsClaim(chamsActorRoot(game.spectating),null);
+    const eye=eyePosition();
+    function actor(owner,root,style,corpse) {
+        if (changing || !style || !root || chamsRoots.get(root)!==owner || !own) return;
+        for (let parent=root.parent;parent && parent!==game.scene;parent=parent.parent)
+            if (chamsRoots.has(parent)) return;
+        const agent=corpse ? owner.agent : chamsAgent(owner);
+        const modelTeam=chamsTeam(agent?.team);
+        const team=chamsTeam(owner.team ?? (corpse ? modelTeam : null));
+        if (!corpse && owner.isNet && owner.netId!=null) {
+            if (owner.netId===online?.you) return;
+            if (roster?.get && chamsTeam(roster.get(owner.netId)?.team)!==team) return;
+        }
+        // Don't guess when team data is missing, or during a model/team swap.
+        if (!team || (agent?.team!=null && team!==modelTeam) ||
+            (team===own ? !style.teammates : !style.enemies)) return;
+        let hidden=false;
+        if (style.ignoreZ) {
+            // Only the expensive visibility sample is throttled. Recheck
+            // ownership, life, team and switches on every draw.
+            const samples=style.group.samples;
+            let sample=samples.get(owner);
+            if (!sample || sample.root!==root || sample.team!==team || sample.own!==own || now>=sample.next) {
+                const pos=root.position;
+                const visible=corpse
+                    ? !pos || espRayOpaqueClear(eye,{x:pos.x,y:pos.y+.35,z:pos.z})
+                    : espPlayerVisible(eye,owner.x,owner._visY ?? owner.y,owner.z,style.dead?1:1.8,owner);
+                samples.set(owner,sample={root,team,own,next:now+160,hidden:!visible});
+            }
+            hidden=sample.hidden;
+        }
+        chamsRoot(root,style,hidden,now);
+    }
+    for (const bot of bots) {
+        if (!bot || bot===p || bot===game.spectating || bot._netHidden || (bot.y ?? 0)<-1000) continue;
+        if (bot.alive) actor(bot,chamsActorRoot(bot),live,false);
+        else if (bot.deathAnimT>0) actor(bot,chamsActorRoot(bot),dead,false);
+    }
+    if (dead) for (const c of corpses) if (c?.root) actor(c,c.root,dead,true);
+    if (live && state.chamsTargetDrops===true) for (const drop of game.drops || []) {
+        const root=drop?.mesh;
+        if (!root) continue;
+        let parent=root;
+        while (parent && !chamsRoots.has(parent)) parent=parent.parent;
+        if (!parent) chamsRoot(root,live,false,now);
+    }
+}
+function chamsRender(renderer,scene,camera,arms=false) {
+    if (chamsDrawing || !chamsReady()) return originalRender.call(renderer,scene,camera);
+    if (chamsOwner && chamsOwner!==game.scene) chamsReleaseAll();
+    chamsOwner=game.scene;
+    const now=performance.now();
+    const live=state.chams===true ? chamsStyle(chamsLive,arms) : null;
+    const dead=!arms && state.ragdollChams===true ? chamsStyle(chamsDead) : null;
+    let error,preparing=true;
+    chamsDrawing=true;
+    try {
+        if (arms) {
+            if (live) chamsRoot(scene,live,false,now);
+        } else chamsWorld(live,dead,now);
+        preparing=false;
+        return originalRender.call(renderer,scene,camera);
+    } catch (err) {
+        if (!preparing && !chamsSwaps.length) throw err;
+        error=err;
+    } finally {
+        restoreChams();
+        chamsDrawing=false;
+    }
+    // Retry with the real materials before attributing a failure to a style.
+    const result=originalRender.call(renderer,scene,camera);
+    if (live && (preparing || live.used)) state.chams=false;
+    if (dead && (preparing || dead.used)) state.ragdollChams=false;
+    chamsReleaseAll();
+    reportVisualError("chams",error);
+    save();
+    try { syncMenu(); } catch {}
+    return result;
 }
 
 /* ============================================================
@@ -25708,19 +25882,6 @@ function renderGuard(err) {
         state.fog = false;
         removeFog();
         skyRestore();
-        save();
-
-        try { syncMenu(); } catch {}
-
-        return true;
-    }
-
-    if (chamsOrig.size) {
-
-        console.error("[PHASE] chams caused a render error and were turned off:", err);
-
-        state.chams = false;
-        restoreChams();
         save();
 
         try { syncMenu(); } catch {}
@@ -28940,6 +29101,7 @@ function loop(now) {
     }
     mrWatch(now);
     watchMatchLoad(now);
+    if (chamsOwner) chamsMaintenance(now);
     if (game.state!=="playing" || game._starting || game._switchingMap) {
         try { removeFog(); skyRestore(); clearWorldFilter(); if(worldFxScene) clearAtmosphere(); if (vmOwner) vmRelease(); }
         catch (e) { reportVisualError("world cleanup",e); }
@@ -29019,7 +29181,7 @@ function loop(now) {
     try { ensureSkinHooks(); } catch {}
     try { skinRoundSyncTick(now); } catch {}
     try { customSkinUpdate(); } catch {}
-    try { chamsUpdate(now); } catch {}
+
     try { fogUpdate(); } catch (e) { reportVisualError("fog",e); }
     try { skyUpdate(now); } catch (e) { reportVisualError("sky",e); }
     try { updateAtmosphere(now,dt); } catch (e) {
@@ -29531,7 +29693,7 @@ function destroy() {
         ljCrouchInjected = false;
     }
     try { game.renderer.domElement.style.transform = ""; } catch {}
-    try { restoreChams(); } catch {}
+    try { chamsReleaseAll(); } catch {}
     try { audio?.close(); } catch {}
     try { removeFog(); } catch {}
     try { skyRestore(); } catch {}
@@ -29770,7 +29932,7 @@ try {
 requestAnimationFrame(loop);
 
 console.log(
-    "%c[PHASE v4.8.47] LOADED",
+    "%c[PHASE v4.8.48] LOADED",
     "color:#a78bfa;font-weight:bold;font-size:15px"
 );
 
