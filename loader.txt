@@ -1,0 +1,109 @@
+// ==UserScript==
+// @name         Phase Loader
+// @namespace    phase-movement
+// @version      1.0.0
+// @description  Auto-fetches and runs the latest Phase userscript from GitHub
+// @match        https://www.clutcher.io/*
+// @match        https://clutcher.io/*
+// @run-at       document-start
+// @grant        GM_xmlhttpRequest
+// @grant        unsafeWindow
+// @connect      raw.githubusercontent.com
+// ==/UserScript==
+
+(function () {
+    "use strict";
+
+    const SCRIPT_URL = "https://raw.githubusercontent.com/viceon/Phase/main/phase.txt";
+    const CACHE_KEY = "phase_loader_cache_v1";
+    const PAGE = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
+
+    let executed = false;
+
+    function runCode(code, source) {
+        if (executed || !code || typeof code !== "string") return false;
+        executed = true;
+        try {
+            const root = document.documentElement || document.head;
+            if (root) {
+                const s = document.createElement("script");
+                s.textContent = code;
+                root.appendChild(s);
+                s.remove();
+            } else {
+                PAGE.eval(code);
+            }
+            console.info(`[PHASE LOADER] Loaded from ${source} (${code.length} bytes)`);
+            return true;
+        } catch (err) {
+            try {
+                PAGE.eval(code);
+                console.info(`[PHASE LOADER] Loaded via eval from ${source} (${code.length} bytes)`);
+                return true;
+            } catch (err2) {
+                executed = false;
+                console.error("[PHASE LOADER] Failed to execute script:", err, err2);
+                return false;
+            }
+        }
+    }
+
+    function readCache() {
+        try {
+            const raw = PAGE.localStorage.getItem(CACHE_KEY);
+            return raw ? JSON.parse(raw) : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function writeCache(code) {
+        try {
+            PAGE.localStorage.setItem(CACHE_KEY, JSON.stringify({
+                code,
+                ts: Date.now()
+            }));
+        } catch (err) {
+            console.warn("[PHASE LOADER] Could not cache script:", err);
+        }
+    }
+
+    function fetchLatest(onDone) {
+        const url = `${SCRIPT_URL}?t=${Date.now()}`;
+        GM_xmlhttpRequest({
+            method: "GET",
+            url,
+            onload(res) {
+                if (res.status >= 200 && res.status < 300 && res.responseText && res.responseText.includes("==UserScript==")) {
+                    onDone(res.responseText);
+                } else {
+                    console.warn("[PHASE LOADER] Unexpected response:", res.status);
+                }
+            },
+            onerror(err) {
+                console.error("[PHASE LOADER] Fetch failed:", err);
+            }
+        });
+    }
+
+    // Run cached copy synchronously at document-start so hooks attach before main.js loads
+    const cached = readCache();
+    if (cached?.code) {
+        runCode(cached.code, "cache");
+    }
+
+    // Always fetch latest in the background; execute immediately if no cache existed,
+    // otherwise save it so the next reload runs the new version.
+    fetchLatest(code => {
+        if (cached?.code !== code) {
+            writeCache(code);
+            console.info("[PHASE LOADER] Updated cache to latest GitHub version.");
+            if (executed) {
+                console.info("[PHASE LOADER] Refresh the page to apply the update.");
+            }
+        }
+        if (!executed) {
+            runCode(code, "GitHub");
+        }
+    });
+})();
