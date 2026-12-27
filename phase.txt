@@ -916,11 +916,21 @@ for (const [k, mode] of Object.entries(state.bindModes)) {
     }
 }
 
-function save() {
-    try {
-        localStorage.setItem(STORAGE, JSON.stringify(state));
-    } catch {}
+let _saveTimer = 0;
+function save(immediate = false) {
+    if (immediate) {
+        if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = 0; }
+        try { localStorage.setItem(STORAGE, JSON.stringify(state)); } catch {}
+        return;
+    }
+    if (_saveTimer) return;
+    _saveTimer = setTimeout(() => {
+        _saveTimer = 0;
+        try { localStorage.setItem(STORAGE, JSON.stringify(state)); } catch {}
+    }, 180);
 }
+window.addEventListener("pagehide", () => save(true));
+window.addEventListener("beforeunload", () => save(true));
 
 /* ============================================================
    STYLE + MENU (APPLE DESIGN SYSTEM / visionOS + macOS Sequoia)
@@ -1146,8 +1156,8 @@ button.danger:hover, .xbtn.danger:hover {
 #sm-knife-models #sm-km-fit { border-top:0.5px solid var(--sys-hairline); }
 #sm-knife-models #sm-km-credit { overflow-wrap:anywhere; border-top:0.5px solid var(--sys-hairline); }
 #sm-knife-models #sm-km-status.error { color:var(--apple-orange); }
-label.anim-row.is-disabled { opacity:0.42; cursor:not-allowed; }
-label.anim-row.is-disabled input { pointer-events:none; }
+#sm-menu label.anim-row.sub-visible.is-disabled { opacity:0.32; cursor:not-allowed; filter:grayscale(1); }
+#sm-menu label.anim-row.is-disabled input { pointer-events:none; }
 #sm-anim-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 #sm-anim-reset { font-size:10.5px; padding:2px 8px; }
 #sm-anim-reset:disabled { opacity:0.42; cursor:not-allowed; }
@@ -4506,7 +4516,7 @@ function perfUpdate() {
     lastGlass = glassKey;
 
     perfStyle.textContent = state.glassBlur ? "" : `
-#sm-menu, #sm-mini, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover, #sm-esp-popover, .glass-select-popover, .wpn-col-head {
+#sm-menu, #sm-mini, #sm-layout-bar, #sm-hud, #sm-keybinds, #sm-rec-hud, #sm-cp-popover, #sm-bind-popover, #sm-keys-popover, #sm-motion-popover, #sm-esp-popover, .glass-select-popover, .wpn-col-head {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }
@@ -13776,8 +13786,9 @@ function drawRouteBreadcrumbs(frames, color, lineWidth = 2, label = "", alpha = 
                 ctx.font = "600 10px sans-serif";
                 ctx.fillStyle = "#ffffff";
                 ctx.textAlign = "center";
-                ctx.shadowColor = "rgba(0,0,0,0.8)";
-                ctx.shadowBlur = 4;
+                ctx.strokeStyle = "rgba(0,0,0,0.85)";
+                ctx.lineWidth = 2.5;
+                ctx.strokeText(label, startScr.x, startScr.y - 7);
                 ctx.fillText(label, startScr.x, startScr.y - 7);
             }
         }
@@ -17288,6 +17299,7 @@ function bindingCurrent(tgt,img) {
     }
     return true;
 }
+let skinBindingRawImg = null;
 function rememberBinding(tgt,img,meshes,overrideKey=null) {
     const skin=tgt.customSkin,rig=game.kx7?.rig;
     const isBaked=customPatchMode==="baked";
@@ -17300,9 +17312,9 @@ function rememberBinding(tgt,img,meshes,overrideKey=null) {
     } else {
         for(const mat of customPatchedMats) maps.push({mat,tex:mat.map});
     }
-    skinBinding={skin,img,seed:tgt.seed,wear:tgt.wear,weapon:tgt.expectedWid,rev:skinApplyRev,
+    skinBinding={skin,img,rawImg:skinBindingRawImg||img,seed:tgt.seed,wear:tgt.wear,weapon:tgt.expectedWid,rev:skinApplyRev,
         sig:customResolvedSig,key,direct:isBaked,layout:key?bakedLayouts.get(key):null,maps,
-        next:performance.now()+200,rig,gun:rig?.gun,paint:rig?._paintGun,
+        next:performance.now()+1000,rig,gun:rig?.gun,paint:rig?._paintGun,
         vm:vmScene,root:game.viewmodel?.root,model:game._viewmodel,view:game.viewmodel?.mesh,
         vmScene:game.viewmodel?.scene,alt:game.viewModel?.root,camera:game.camera,
         meshes:meshes.map(mesh=>{
@@ -17343,6 +17355,8 @@ function syncCustomTextureRuntime(force = false) {
         }
         return;
     }
+    if (!force && skinBinding && skinBinding.rawImg === cachedImg && bindingCurrent(tgt, skinBinding.img)) return;
+    skinBindingRawImg = cachedImg;
     const isPatTarget = tgt.customSkin.blendMode === "pattern" || tgt.customSkin.manifestBlendMode === "pattern";
     const meT = tgt.customSkin.manifestEntry || {};
     const stT = Number.isFinite(+meT.style) ? +meT.style : -1;
@@ -17469,7 +17483,7 @@ function syncCustomGloveTextureRuntime(force = false) {
         }
     }
     if (!applied.length) return false;
-    gloveSkinBinding = { skin: tgt.customSkin, img: cachedImg, rev: skinApplyRev, rig, arms, mats: applied, next: now + 250 };
+    gloveSkinBinding = { skin: tgt.customSkin, img: cachedImg, rev: skinApplyRev, rig, arms, mats: applied, next: now + 1000 };
     return true;
 }
 
@@ -17593,7 +17607,7 @@ function showInventoryVariants() {
             row.classList.toggle("is-disabled", !!state.animChances && !caps[key]);
             row.inert = !enabled;
         }
-        const val = caps[key] ? getModelAnimChance(wid, key) : (defaults[key] ?? 25);
+        const val = caps[key] ? getModelAnimChance(wid, key) : 0;
         input.value = val;
         paintRange(input);
         if (!caps[key] && input._val) {
@@ -20804,6 +20818,7 @@ function scheduleSkinRefresh() {
     ];
 }
 
+let _skinHookCheckAt = 0;
 function ensureSkinHooks() {
     if (uiOnly || !game) return;
     skinHooksInstalled = true;
@@ -27278,7 +27293,7 @@ function mcDraw() {
     try {
         ctx.lineJoin="round"; ctx.lineCap="round";
         ctx.font="600 12px Inter, sans-serif"; ctx.textBaseline="middle";
-        ctx.shadowColor="rgba(0,0,0,.8)"; ctx.shadowBlur=3;
+        ctx.shadowBlur=0;
         if (state.calcPath && mc.nodes.length) {
             ctx.globalAlpha=state.calcAlpha/100;
             ctx.lineWidth=state.calcWidth;
@@ -29100,7 +29115,10 @@ function loop(now) {
     }
     if (game?.state !== "playing") {
         recorderUpdate(dt);
+        if (!skinHooksInstalled || now - _skinHookCheckAt > 500) {
+        _skinHookCheckAt = now;
         try { ensureSkinHooks(); } catch {}
+    }
         try { skinRoundSyncTick(now); } catch {}
         try { customSkinUpdate(); } catch {}
         try { vignetteUpdate(); } catch {}
@@ -29155,7 +29173,10 @@ function loop(now) {
     try { movementUpdate(dt); } catch {}
     try { recorderUpdate(dt); } catch {}
     try { vmMaintenance(now); } catch (e) { reportVisualError("viewmodel cache",e); }
-    try { ensureSkinHooks(); } catch {}
+    if (!skinHooksInstalled || now - _skinHookCheckAt > 500) {
+        _skinHookCheckAt = now;
+        try { ensureSkinHooks(); } catch {}
+    }
     try { skinRoundSyncTick(now); } catch {}
     try { customSkinUpdate(); } catch {}
 
@@ -29629,6 +29650,7 @@ function destroy() {
         }
     } catch {}
     thirdClear();
+    try { save(true); } catch {}
     try { game.renderer.render = originalRender; } catch {}
     try { game.playerShoot = originalPlayerShoot; } catch {}
     if (game.fireBullet===localFireBullet) game.fireBullet=originalFireBullet;
