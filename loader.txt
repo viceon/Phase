@@ -86,14 +86,11 @@
         });
     }
 
-    // Run cached copy synchronously at document-start so hooks attach before main.js loads
     const cached = readCache();
     if (cached?.code) {
         runCode(cached.code, "cache");
     }
 
-    // Always fetch latest in the background; execute immediately if no cache existed,
-    // otherwise save it so the next reload runs the new version.
     fetchLatest(code => {
         if (cached?.code !== code) {
             writeCache(code);

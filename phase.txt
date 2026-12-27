@@ -13,7 +13,7 @@
 "use strict";
 console.info("[PHASE v4.8.48] Starting");
 
-// Expose window.game on live clutcher.io (main.js gates window.game behind a localhost/LAN regex)
+// Expose window.game on live clutcher.io
 const _origRegExpTest = RegExp.prototype.test;
 let _gameCaptureHookActive = true;
 function restoreRegExpTest() {
@@ -385,6 +385,7 @@ const defaults = {
     rareInspect: 25,
     rarePullout: 25,
     rareIdle: 25,
+    animChancesByModel: {},
     knifeModelId: "", knifeFits: {},
     skinReload: false,
     includeCS2: true,
@@ -1145,6 +1146,11 @@ button.danger:hover, .xbtn.danger:hover {
 #sm-knife-models #sm-km-fit { border-top:0.5px solid var(--sys-hairline); }
 #sm-knife-models #sm-km-credit { overflow-wrap:anywhere; border-top:0.5px solid var(--sys-hairline); }
 #sm-knife-models #sm-km-status.error { color:var(--apple-orange); }
+label.anim-row.is-disabled { opacity:0.42; cursor:not-allowed; }
+label.anim-row.is-disabled input { pointer-events:none; }
+#sm-anim-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#sm-anim-reset { font-size:10.5px; padding:2px 8px; }
+#sm-anim-reset:disabled { opacity:0.42; cursor:not-allowed; }
 
 /* Custom Texture Studio Cards & Toolbar */
 .custom-toolbar {
@@ -4241,7 +4247,7 @@ button.danger:hover, .xbtn.danger:hover {
 
 document.head.appendChild(style);
 
-/* performance: backdrop-filter blur over a live WebGL canvas is expensive, so it is off unless enabled */
+/* Off by default: backdrop blur over WebGL is expensive */
 
 const perfStyle = document.createElement("style");
 document.head.appendChild(perfStyle);
@@ -5735,17 +5741,17 @@ ${sidebarGroups.map(sidebarMarkup).join("")}
 </div>
 
 <div class="page" data-page="inventorySettings">
-    <div class="sec">First-person animations</div>
+    <div class="sec" id="sm-anim-head">
+        <span id="sm-anim-model">Equipped weapon</span>
+        <button id="sm-anim-reset" class="xbtn" type="button" disabled>Reset model</button>
+    </div>
     <div class="card">
         <label>Custom chances <input data-bool="animChances" type="checkbox"></label>
-        <label class="sub-row sub-hidden">Rare inspect <input type="range" data-range="rareInspect" min="0" max="100" step="1" data-suffix="%"></label>
-        <label class="sub-row sub-hidden">Rare pullout <input type="range" data-range="rarePullout" min="0" max="100" step="1" data-suffix="%"></label>
-        <label class="sub-row sub-hidden">Rare idle <input type="range" data-range="rareIdle" min="0" max="100" step="1" data-suffix="%"></label>
-        <div class="note" id="sm-anim-hint"></div>
-    </div>
-    <div class="sec" id="sm-anim-model">Equipped weapon</div>
-    <div class="card">
+        <label class="sub-row sub-hidden anim-row">Rare inspect <input type="range" data-anim-chance="rareInspect" min="0" max="100" step="1" data-suffix="%"></label>
+        <label class="sub-row sub-hidden anim-row">Rare pullout <input type="range" data-anim-chance="rarePullout" min="0" max="100" step="1" data-suffix="%"></label>
+        <label class="sub-row sub-hidden anim-row">Rare idle <input type="range" data-anim-chance="rareIdle" min="0" max="100" step="1" data-suffix="%"></label>
         <div class="note" id="sm-anim-status" aria-live="polite"></div>
+        <div class="note" id="sm-anim-hint"></div>
     </div>
     <div class="sec">Team loadouts</div>
     <div class="card">
@@ -6259,7 +6265,7 @@ function placeMenu() {
 
 placeMenu();
 
-/* menu clicks must never reach the game (mouseup is NOT blocked: the drag handler needs it) */
+/* Block menu clicks from game (keep mouseup for drag) */
 
 for (const type of ["mousedown", "pointerdown", "click", "dblclick", "contextmenu"])
     menu.addEventListener(type, e => e.stopPropagation());
@@ -6331,7 +6337,7 @@ menu.addEventListener("click", e => {
     const b = e.target.closest?.("button");
     if (b) b.blur();
 
-    // Restrict toggle switch hitbox: only the toggle (and small 8px padding around it) activates the switch
+    // Limit toggle hitbox to switch + 8px padding
     if (e.target.tagName === "LABEL") {
         const cb = e.target.querySelector("input[type=checkbox]");
         if (cb) {
@@ -6570,14 +6576,14 @@ try { initConfigTabEvents(); } catch (e) { console.warn("[PHASE CONFIG] init err
     }
 
     for (const key of ["rareInspect","rarePullout","rareIdle"]) {
-        const sel = "[data-range=" + key + "]";
+        const sel = "[data-anim-chance=" + key + "]";
         setRowVisible(sel, !!state.animChances);
-        menu.querySelector(sel).closest("label").inert = !state.animChances;
     }
     menu.querySelector("#sm-anim-hint").textContent = state.animChances
-        ? "0% keeps the standard animation. 100% always uses an available variant. Rare idle gets a chance every 4–9 seconds at rest."
-        : "Turn on to adjust rare inspect, pullout and idle animations. When off, Phase keeps the original animations.";
+        ? "Saved separately for each model. 0% always plays the default; 100% always plays the rare variant."
+        : "Turn on to customize per-model rare inspect, pullout and idle chances. When off, Phase uses original behavior.";
     syncInventoryAnimations();
+    showInventoryVariants();
     setRowVisible("[data-range=thirdDistance]", !!state.thirdPerson);
     setRowVisible("[data-select=vmWeaponStyle]", state.whiteView);
     setRowVisible("[data-color=vmWeaponColor]", state.whiteView && state.vmWeaponStyle!=="off");
@@ -6962,6 +6968,14 @@ if (feat==="plantEverywhere") syncPlantEverywhere();
 
         syncMenu();
     }
+    if (el.dataset.animChance) {
+        const wid = game?.kx7?.rig?.weaponId;
+        if (wid && !el.disabled) {
+            setModelAnimChance(wid, el.dataset.animChance, +el.value);
+            paintRange(el);
+            updateAnimResetBtn(wid);
+        }
+    }
     if (el.dataset.range) {
         const k=el.dataset.range, refresh=k==="vignette" && !!state[k]!==!!+el.value;
         state[k]=+el.value;
@@ -6977,6 +6991,18 @@ if (feat==="plantEverywhere") syncPlantEverywhere();
 
     save();
 });
+
+const animResetBtnEl = menu.querySelector("#sm-anim-reset");
+if (animResetBtnEl) {
+    animResetBtnEl.addEventListener("click", e => {
+        e.preventDefault();
+        const wid = game?.kx7?.rig?.weaponId;
+        if (!wid || !state.animChancesByModel?.[wid]) return;
+        delete state.animChancesByModel[wid];
+        save();
+        showInventoryVariants();
+    });
+}
 
 const menuBindBtnEl = menu.querySelector("#sm-menu-bind-btn");
 const menuBindResetEl = menu.querySelector("#sm-menu-bind-reset");
@@ -7007,6 +7033,14 @@ menu.addEventListener("input", e => {
 
     const el = e.target;
 
+    if (el.dataset.animChance) {
+        const wid = game?.kx7?.rig?.weaponId;
+        if (wid && !el.disabled) {
+            setModelAnimChance(wid, el.dataset.animChance, +el.value);
+            paintRange(el);
+            updateAnimResetBtn(wid);
+        }
+    }
     if (el.dataset.range) {
         const k=el.dataset.range, refresh=k==="vignette" && !!state[k]!==!!+el.value;
         state[k]=+el.value;
@@ -7494,7 +7528,7 @@ motionPopover.addEventListener("contextmenu", e => {
     e.stopPropagation();
 });
 
-/* ---- ESP MULTI-SELECT POPOVER (shared by Player Tags, Chams Targets, Drops, Bomb, Sound) ---- */
+/* ---- ESP MULTI-SELECT POPOVER ---- */
 
 const ESP_MULTI_GROUPS = {
     flags: {
@@ -8151,7 +8185,7 @@ addEventListener("mousedown", keysMouseDown, true);
 addEventListener("mouseup", keysMouseUp, true);
 addEventListener("blur", keysClear);
 
-/* mouse turn direction: observe-only, attached only while the display is visible and enabled */
+/* Observe-only mouse turn listener */
 
 function keysMouseMove(e) { turnDX += e.movementX || 0; }
 
@@ -9281,7 +9315,7 @@ const DEFAULT_WEAPON_STATS = {
     NEGEV:    { dmg: 35, rangeMod: 0.97, penetration: 2.0, armorPen: 0.750, hs: 4.0 }
 };
 
-// Complete materials penetration database matching game engine (Rr and zr tables in clutcher.io)
+// Penetration material DB (matches game engine)
 const GAME_MATERIALS = {
     alienflesh: [0.9, "H"], armorflesh: [0.5, "M"], asphalt: [0.55, "Q"],
     audioblocker: [1.0, "X"], audioblocker_inneredge: [1.0, "X"],
@@ -9451,7 +9485,7 @@ function calculatePredictedDamage(from, to, bot, weaponObj) {
         const isVis = checkLineOfSight(from, to);
         if (!isVis) {
             if (state.wallPenetration) {
-                // 100% Wall Penetration: bullet passes through all barriers without slowing down or losing damage
+                // 100% wall penetration (no dmg/speed loss)
             } else {
             const phys = game?.physics;
             let barriersPassed = 0;
@@ -9513,7 +9547,7 @@ function calculatePredictedDamage(from, to, bot, weaponObj) {
                 }
             }
 
-            // Strategy 2: Dynamic raycast fallback with angle of incidence, material sampling, and max thickness cutoff
+            // Fallback: raycast penetration with angle/thickness check
             if (!wallPenetrated && phys && typeof phys.raycast === "function") {
                 const hit = phys.raycast(from.x, from.y, from.z, dirX, dirY, dirZ, dist, 0x2) ||
                             phys.raycast(from.x, from.y, from.z, dirX, dirY, dirZ, dist, 0x1);
@@ -9526,7 +9560,7 @@ function calculatePredictedDamage(from, to, bot, weaponObj) {
                         return 0;
                     }
 
-                    // Angle of incidence between 3D bullet trajectory and wall surface normal: cosTheta = |d . N|
+                    // cosTheta = |dir . normal|
                     let cosTheta = 1.0;
                     if (hit.nx != null && hit.ny != null && hit.nz != null) {
                         cosTheta = Math.abs(dirX * hit.nx + dirY * hit.ny + dirZ * hit.nz) || 1.0;
@@ -9789,7 +9823,7 @@ function rayCapsuleIntersect(rx, ry, rz, dx, dy, dz, ax, ay, az, bx, by, bz, rad
     return raySphereIntersect(rx, ry, rz, dx, dy, dz, ax + px * w, ay + py * w, az + pz * w, radius);
 }
 
-// Calculates 3D firing vector deflected by weapon spreadX & spreadY matching engine playerShoot
+// Spread-deflected firing vector (matches playerShoot)
 function getDeflectedDirection(pitch, yaw, spreadX = 0, spreadY = 0) {
     const o = Math.cos(pitch);
     let s = -Math.sin(yaw) * o; // dirX
@@ -9816,7 +9850,7 @@ function getDeflectedDirection(pitch, yaw, spreadX = 0, spreadY = 0) {
     return { x: s, y: c, z: l };
 }
 
-// Traces a single 3D ray against all alive enemy bots and returns closest hit & predicted damage
+// Raycast against alive enemies for hit & dmg
 function traceRayDamage(eye, dirX, dirY, dirZ, weaponObj) {
     let closestDist = Math.min(300, weaponObj?.maxRange || 300);
     let closestBot = null;
@@ -9865,7 +9899,7 @@ function traceRayDamage(eye, dirX, dirY, dirZ, weaponObj) {
     };
 }
 
-// Predicts damage along the player's direct crosshair view vector, fully accounting for spread and weapon inaccuracy
+// Predict crosshair dmg with spread/inaccuracy
 function getCrosshairDamage(weaponObj, spreadX, spreadY) {
     const p = game?.player;
     if (!p || !p.alive) return { hit: false, damage: 0, isWallbang: false, bot: null, hitPoint: null, hitChance: 0, inacc: 0 };
@@ -10998,7 +11032,7 @@ function practiceGeometry(bot) {
         } catch {}
     }
     if (!out.length) {
-        // When model is frustum-culled (not _netHidden) or has no skeleton, build live network proxy capsules.
+        // Proxy capsules for culled/unrigged models
         const {x,z}=bot, y=Number(bot._visY??bot.y);
         const h=bot.crouching ? Math.min(Number(bot.height)||1.8, 1.3) : (Number(bot.height)||1.8);
         if (Number.isFinite(x+y+z+h) && h > 0.3 && h < 3) {
@@ -11429,7 +11463,7 @@ function onPointerLockMovementBlock(e) {
     }
 }
 
-// Attach to both window and document on capture phase across all pointer/mouse/touch events
+// Capture pointer/mouse/touch on window & document
 ["mousemove", "pointermove", "touchmove"].forEach(evtName => {
     window.addEventListener(evtName, onPointerLockMovementBlock, { capture: true, passive: false });
     document.addEventListener(evtName, onPointerLockMovementBlock, { capture: true, passive: false });
@@ -11445,7 +11479,7 @@ const EB_NEW_CFG = {
 let ebLastVy = 0;
 let ebNewLastHit = 0;
 
-// CS:GO / CS2 Edgebug Prediction & Assist ("predict" mode) adapted to Clutcher's 0.0254 Source-scale physics
+// Edgebug predict/assist (0.0254 Source scale)
 const EB_U2M = 0.0254;
 const EB_M2U = 1 / EB_U2M; // 39.3700787
 const EB_GRAV = 800 * EB_U2M; // 20.32 m/s^2 (Clutcher Jp)
@@ -11672,7 +11706,7 @@ function ebFirstReachTick(phys, p, maxTicks, dt, growM = 0.65) {
     return -1;
 }
 
-// Botox FindEdgeTarget(): 9-lane ground probe across predicted contact point to lock exact lip boundary
+// 9-lane probe to locate edge lip
 function ebFindEdgeTarget(phys, p, reachTick, maxTicks, dt, maxAngleRad) {
     if (!phys || typeof phys.groundHeight !== "function") return null;
     const speed = Math.hypot(p.vx || 0, p.vz || 0);
@@ -11754,7 +11788,7 @@ function ebCrossed(phys,prev,sim,dt) {
     return supported(prev.x,prev.z) && !supported(sim.x,sim.z);
 }
 
-// Per-tick wish generator for botox variants (coast, user, strafe L/R, strafe-to-edge, turn/sinus shapes, bend, exit)
+// Per-tick wish generator for botox variants
 function ebComputeVariantWish(variantKind, tick, sim, ctx, bendTicks, exitCfg) {
     let wx = 0, wz = 0;
     const spd = Math.hypot(sim.vx, sim.vz);
@@ -11803,7 +11837,7 @@ function ebComputeVariantWish(variantKind, tick, sim, ctx, bendTicks, exitCfg) {
         }
     }
 
-    // Optional Path Bend override for first |bendTicks| ticks (perpendicular to current velocity)
+    // Optional perpendicular bend for first |bendTicks| ticks
     if (bendTicks && tick < Math.abs(bendTicks) && spd > 0.2) {
         const nx = sim.vx / spd;
         const nz = sim.vz / spd;
@@ -11814,7 +11848,7 @@ function ebComputeVariantWish(variantKind, tick, sim, ctx, bendTicks, exitCfg) {
 
     // Optional Lip Exit / Hook push:
     // kind 1 (late exit): follow base then push OUT (+side) on final amt ticks before contact
-    // kind 2 (hook): pull IN (-side) onto lip until contact, then push OUT (+side) on final amt ticks
+    // kind 2: pull in to contact, then push out
     if (exitCfg && spd > 0.2) {
         const nx = sim.vx / spd;
         const nz = sim.vz / spd;
@@ -11912,7 +11946,7 @@ function ebSearchPlan(p, phys, dt, input=game.input, mustDuck=moveDuckHeld(p,inp
                 // Require an unsupported follow-up step. The trial is finished either way.
                 if (moveProbeTick(sim,simDt,wx,wz,wantDuck) && !sim.onGround && sim.vy<0 &&
                     hSpdEnd>=Math.hypot(p.vx,p.vz)*.45) {
-                    // Prefer user-aligned & minimal-effort plans (coast/user/to_edge < strafe < sweep/bend/shape)
+                    // Prefer minimal-effort plans
                     const kindPenalty =
                         (variantKind === "coast" || variantKind === "user") ? 0 :
                         variantKind === "to_edge" ? 1 :
@@ -11978,9 +12012,9 @@ function ebSearchPlan(p, phys, dt, input=game.input, mustDuck=moveDuckHeld(p,inp
         }
     }
 
-    // PASS 0b: Botox Lip Exit & Path Bend (runs before heavy duck sweeps so sideways edge hooks hit fast)
+    // PASS 0b: lip exit & bend
     if (!allFound.length && autostrafe && !outOfBudget()) {
-        // Lip Exit (late push or hook in-then-out) across contacted base kinds or toward detected edgeTarget
+        // Lip exit across contacted kinds / edgeTarget
         const exitCandidates = [];
         for (const kind of baseKinds) {
             const info = baseContacts.get(kind);
@@ -12015,7 +12049,7 @@ function ebSearchPlan(p, phys, dt, input=game.input, mustDuck=moveDuckHeld(p,inp
         }
     }
 
-    // PASS 1: Botox Duck Timing Sweeps around first contact (BOTH press-at-k AND release-at-k!)
+    // PASS 1: duck press/release timing sweeps
     if (!allFound.length && state.ebPredDuckTiming && !state.ebPredCurStance && !keepDuck && !outOfBudget()) {
         for (const kind of baseKinds) {
             if (allFound.length >= 2 || outOfBudget()) break;
@@ -12244,7 +12278,7 @@ function ensureNullStrafeHook() {
             return raw;
         }
 
-        // Standard Null Strafes (in air: block side key opposing mouse yaw turn; null A+D when mouse is still)
+        // Null strafes (air yaw opposition / A+D cancel)
         if (p.onGround) return raw;
 
         if (nullFrameTime !== game.time) {
@@ -12294,8 +12328,7 @@ let ljCrouchInjected = false;
 
 function ebHasFloorSupport(phys, x, y, z, r) {
     const rFoot = Math.max(0.08, (r || 0.4064) - 0.02);
-    // Thin foot-level slab [y - 0.34 .. y + 0.004] catches both solid hulls and 0-thickness mesh triangles
-    // while shrinking 2cm inside AABB so sheer side walls / backrests beside the player are ignored.
+    // Foot slab catches solid hulls & thin meshes
     if (!ebSimClear(phys, x, y - EB_STEP_DROP, z, rFoot, EB_STEP_DROP + 0.004)) {
         return true;
     }
@@ -12317,7 +12350,7 @@ function ebPredictGroundWalkOff(p, phys, dt) {
     const stepDt = Math.max(1 / 144, Math.min(1 / 30, dt || EB_TICK_DT));
     const lookDt = Math.max(stepDt * 1.25, 0.016);
 
-    // 1. Apply Clutcher ground friction + ground accelerate (player.update) for slow/tap starts
+    // 1. Ground friction + accelerate
     const ctx = ebGetLiveMoveContext(p);
     let vx = p.vx || 0;
     let vz = p.vz || 0;
@@ -12344,7 +12377,7 @@ function ebPredictGroundWalkOff(p, phys, dt) {
 
     if (Math.hypot(vx, vz) <= 0.025) return false; // < 1 u/s (matches botox)
 
-    // 2. Horizontal sweep with X/Z wall slide so walking beside a wall / bench backrest still slides off the edge
+    // 2. Horizontal sweep with X/Z wall slide
     const dx = vx * lookDt;
     const dz = vz * lookDt;
     let nx = p.x;
@@ -13325,7 +13358,7 @@ function getClosestRoute(px, py, pz, currentMap) {
     let minDist = Infinity;
 
     for (const r of recRoutes) {
-        // Enforce map lock: only consider routes for the active map (or legacy routes without mapId)
+        // Match active map (or legacy routes)
         if (mrRoute(r) && !routeMatchReady()) continue;
         if (r.mapId && r.mapId !== currentMap) continue;
         if (!r.frames || r.frames.length === 0) continue;
@@ -13781,7 +13814,7 @@ function drawRecorderVisuals() {
                 const startPt = r.frames[0];
                 const distToStart = Math.hypot(startPt.x - p.x, startPt.y - p.y, startPt.z - p.z);
 
-                // Configurable proximity filter: hide routes that are too far unless active or proximity mode is off
+                // Hide distant routes when proximity filter is on
                 let alpha = 1;
                 if (state.recProximityFade && !isPlaying) {
                     if (distToStart > maxProx) continue; // Outside proximity range
@@ -15570,7 +15603,7 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1, rawTile = false) {
     const ox = hashSeed(sNum * 1.13 + 0.7) * size;
     const oy = hashSeed(sNum * 2.37 + 1.9) * size;
     const rad = rotDeg * Math.PI / 180;
-    // When rawTile=true (uDirectProj=2.0), keep the tile 100% seamless & unrotated so GLSL handles rotation/scale/seed with zero wrap seams!
+    // rawTile=true: keep seamless; GLSL transforms UVs
     if (rawTile) {
         sCtx.drawImage(patImg, 0, 0, size, size);
     } else {
@@ -15607,7 +15640,7 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1, rawTile = false) {
     const isMask = !!me.maskMode;
     const isRamp = !!me.rampMode;
 
-    // Check if the pattern is already a rich full-color ramp/artwork (e.g. Doppler/Fade override)
+    // Skip tinting if pattern is already full-color
     if (isRamp) {
         // Map noise/gradient luminance horizontally across the color ramp
         const rampCvs = document.createElement("canvas");
@@ -15633,7 +15666,7 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1, rawTile = false) {
             sCtx.putImageData(im, 0, 0);
         }
     } else if (isTigerTooth) {
-        // Valve tiger_7dbb6a26.webp is a G-channel STRIPE mask on black (0 = gleaming anodized gold, G=1 = warm bronze tiger stripes)
+        // Tiger Tooth G-channel stripe mask (0=gold, 1=stripe)
         for (let i = 0; i < d.length; i += 4) {
             const stripe = Math.pow(Math.min(1, Math.max(0, d[i + 1] / 255)), 0.85);
             const baseR = 246, baseG = 166, baseB = 26;
@@ -15645,8 +15678,7 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1, rawTile = false) {
         }
         sCtx.putImageData(im, 0, 0);
     } else if (style === 7 && !isMask) {
-        // Patina (Case Hardened, Heat Treated, Blue Steel, Damascus Steel, Stained, Rust Coat, XOXO, Ziggy, etc.):
-        // Full-color patina textures ALREADY contain Valve's real RGB colors (do NOT overwrite with grayscale colors[]).
+        // Patina: keep full-color textures; gently tint grayscale
         let satSum = 0;
         const pxCount = d.length / 4;
         for (let i = 0; i < d.length; i += 4) {
@@ -15656,7 +15688,7 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1, rawTile = false) {
         }
         const avgSat = pxCount > 0 ? satSum / pxCount : 0;
         if (avgSat < 0.10) {
-            // Grayscale patina base (Blue Steel, Damascus Steel, Brass, Stained, Rust Coat): gentle neutral-preserving tint
+            // Neutral tint for grayscale patina base
             const isSteelOnly = /damascus|stainless|stained/i.test(`${skin?.id || ""} ${skin?.name || ""} ${me.name || ""}`);
             if (!isSteelOnly) {
                 const c1Bright = (c1[0] + c1[1] + c1[2]) > 710;
@@ -15711,7 +15743,7 @@ function cs2ComposePatternSurface(skin, patImg, seed = 1, rawTile = false) {
             cb = cb * (1 - b) + c3[2] * b;
             // Rich marbling contrast for Doppler / Gamma Doppler / Marble Fade
             if (dopPal) {
-                // True anodized multicolored smoke blend: obsidian base + vivid smoke wisps from R/G/B plumes
+                // Anodized smoke blend from R/G/B channels
                 const rPow = Math.pow(r, 1.15);
                 const gPow = Math.pow(g, 1.10);
                 const bPow = Math.pow(b, 1.10);
@@ -15781,7 +15813,7 @@ function cs2PatternShaderParams(skin, axes, seed = 1) {
     const me = skin?.manifestEntry || {};
     const rawScale = Math.max(0.25, Math.min(8.0, Math.abs(Number(me.scale) || 1.0)));
     const pSpan = Math.max(0.0001, (axes?.range?.[1] ?? 1) - (axes?.range?.[0] ?? 0));
-    // Auto-detect meters vs inches so weapon-length scaling matches Valve's g_flWeaponLength1 = 32.0
+    // Match Valve g_flWeaponLength1 (meters vs inches)
     const lenInches = pSpan > 2.0 ? pSpan : pSpan * 39.3701;
     const isDopplerLike = !!cs2GetDopplerPalette(skin);
     const isTigerTooth = /tiger\s*(?:orange|tooth)/i.test(`${skin?.id || ""} ${skin?.name || ""} ${me.name || ""}`) || /tiger_/i.test(me.pattern || "");
@@ -15929,7 +15961,7 @@ uniform vec2 uDirectPatOff;`)
     // Full UV art gun skin: albedo already defines painted vs unpainted parts exactly
     dPm = 1.0;
   } else if (uDirectWeaponKind > 0.5 && uDirectWeaponKind < 1.5) {
-    // Fallback blade-only mask for knives when mask is unavailable (keep handle/guard/cord stock)
+    // Fallback blade-only mask for knives
     #ifdef USE_METALNESSMAP
       dPm *= smoothstep(0.32, 0.62, metalnessFactor);
     #else
@@ -15942,7 +15974,7 @@ uniform vec2 uDirectPatOff;`)
     #endif
     dPm *= smoothstep(0.16, 0.32, dLum);
   } else if (uDirectWeaponKind > 1.5) {
-    // Scoped / polymer rifles fallback before Valve mask arrives: keep dark neutral scope/barrel/lens/rubber stock
+    // Fallback mask for scoped/polymer rifles
     float dSat = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) - min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
     if (dSat < 0.04 && dLum < 0.42) dPm = 0.0;
     #ifdef USE_ROUGHNESSMAP
@@ -15952,7 +15984,7 @@ uniform vec2 uDirectPatOff;`)
   }
   vec3 dSkinRgb;
   if (uDirectProj > 0.5 && uDirectProj < 1.5) {
-    // Object-space linear Fade gradient along the weapon's longest axis (barrel -> stock / tip -> handle)
+    // Linear Fade gradient along weapon axis
     float al = (dot(vPhasePos, uDirectAlong) - uDirectRange.x) / max(0.0001, uDirectRange.y - uDirectRange.x);
     al = clamp(al, 0.0, 1.0);
     // Slight organic edge wobble matching CS2 airbrush Fade
@@ -15960,7 +15992,7 @@ uniform vec2 uDirectPatOff;`)
       ? mix(uDirectFade0, uDirectFade1, smoothstep(0.05, 0.52, al))
       : mix(uDirectFade1, uDirectFade2, smoothstep(0.48, 0.96, al));
   } else if (uDirectProj > 1.5) {
-    // Seamless isotropic 1:1 object-space planar side projection with GLSL rotation, Valve scale & seed offset (zero wrap seams!)
+    // Seamless 1:1 planar side projection
     float pSpan = max(0.0001, uDirectRange.y - uDirectRange.x);
     float uP = (dot(vPhasePos, uDirectAlong) - uDirectRange.x) / pSpan - 0.5;
     float vP = (dot(vPhasePos, uDirectUp) - 0.5 * (uDirectUpRange.x + uDirectUpRange.y)) / pSpan;
@@ -15976,7 +16008,7 @@ uniform vec2 uDirectPatOff;`)
   vec3 dBase = uDirectHasBase > 0.5 ? texture2D(uDirectBase, vMapUv).rgb : (uDirectBodyMode > 0.5 ? vec3(0.045, 0.048, 0.052) : diffuseColor.rgb);
   diffuseColor.rgb = mix(dBase, dFinal, dPm);${anchor === "#include <metalnessmap_fragment>" ? `
   if (uDirectWeaponKind > 0.5 && uDirectWeaponKind < 1.5 && dPm > 0.01) {
-    // Keep painted knife blades bright under Clutcher's weak viewmodel envMap while leaving stock guard/handle untouched
+    // Brighten painted knife blades under weak envMap
     metalnessFactor = mix(metalnessFactor, min(metalnessFactor, 0.35), dPm);
     roughnessFactor = mix(roughnessFactor, clamp(roughnessFactor, 0.26, 0.45), dPm);
   }` : ""}
@@ -15995,7 +16027,7 @@ function applyDirectRawTexture(skin, img, meshes, info, isKnife, inferredWid = "
         unpatchAllCustomMaterials();
     }
     // Re-apply body_legacy / body_hd AFTER unpatchAllCustomMaterials(),
-    // because unpatchAllCustomMaterials() restores directBodyVisSaved back to Clutcher's default (body_hd)!
+    // (unpatchAllCustomMaterials restores default visibility)
     const me = skin.manifestEntry || {};
     if (typeof me.legacy === "boolean") {
         applyMeshBodyVariant(getVmNodeRoots(game), me.legacy, inferredWid || skin.weaponKey || "");
@@ -16013,9 +16045,7 @@ function applyDirectRawTexture(skin, img, meshes, info, isKnife, inferredWid = "
     const weaponKind = getWeaponShaderKind(inferredWid || skin.weaponKey || "", isKnife);
     const candidates = collectWeaponMaskCandidates(meshes, inferredWid || skin.weaponKey || "", isKnife);
     const isKnifeMaskOnly = isKnife;
-    // CRITICAL: Never apply a CS2 body_hd gun mask on top of a UV art skin (Dragon Lore, Desert Hydra, Chantico's Fire, etc.)!
-    // Those textures already include exact unpainted scopes/barrels/mags, and mismatched body_hd vs body_legacy UVs erase 70% of the gun.
-    // For guns, only apply Valve masks on procedural/projected finishes (Fade, Doppler, Marble Fade, Tiger Tooth) and pick
+    // Don't mask UV art gun skins (only procedural/projected)
     // <gun>_legacy.png when the active mesh is body_legacy.
     const activeMeshName = String(meshes[0]?.name || "");
     const activeIsLegacy = /body_legacy/i.test(activeMeshName);
@@ -16029,8 +16059,7 @@ function applyDirectRawTexture(skin, img, meshes, info, isKnife, inferredWid = "
         const rgb = cs2ParseHexRgb(hex, [200, 150, 80]);
         return rgb.map(v => Math.pow(Math.max(0, Math.min(1, v / 255)), 2.2));
     };
-    // For Fade (style 5): use rich metallic CS2 Fade gradient (skipping neutral gray base color0)
-    // and avoid washed-out pastel tones on classic Fade finishes (keep Amber Fade / Acid Fade intact).
+    // Fade: metallic gradient, skip neutral base color0
     const fadeName = `${skin.id || ""} ${skin.name || ""} ${me.name || ""}`.toLowerCase();
     const isClassicFade = style === 5 && /\bfade\b/.test(fadeName) && !/amber|acid|marble|crossfade/.test(fadeName);
     const fCols = isClassicFade
@@ -16056,7 +16085,7 @@ function applyDirectRawTexture(skin, img, meshes, info, isKnife, inferredWid = "
     }
 
     directShaderUniforms.uDirectSkin.value = tex;
-    // For full UV art gun skins (projMode == 0 && !isKnife), paint the exact CS2 albedo without heuristic cutouts!
+    // UV art gun skins: paint exact CS2 albedo
     directShaderUniforms.uDirectHasMask.value = paintMaskInfo.tex ? 1.0 : (!isKnife && projMode < 0.5 ? -1.0 : 0.0);
     directShaderUniforms.uDirectBodyMode.value = 0.0;
     directShaderUniforms.uDirectMask.value = paintMaskInfo.tex || getFallbackWhiteMap(info.ctor) || tex;
@@ -16283,7 +16312,7 @@ function isExcludedVmName(name) {
 }
 function isKnifeHandleName(name) {
     if (!name) return false;
-    // Never treat a top-level knife mesh/material (e.g. weapon_knife_cord / weapon_knife_cord.body_legacy) as a handle!
+    // Keep top-level knife meshes out of handle filter
     if (/^weapon_knife_[a-z0-9_]+(?:\.(?:body_legacy|body_hd))?$/i.test(String(name).trim())) return false;
     return (KNIFE_HANDLE_RE.test(name) || KNIFE_HANDLE_CAMEL_RE.test(name)) && !KNIFE_BLADE_RE.test(name);
 }
@@ -16329,7 +16358,7 @@ function getCustomSeedOffset(seed, repeat = [0.35, 0.35], flipY = true) {
 function getVmNodeRoots(g = game) {
     if (!g) return [];
     const roots = [];
-    // Clutcher hides game.viewmodel.root when game.kx7 is active and renders the weapon inside kx7.rig._paintGun / .gun
+    // With kx7 active, weapon lives in rig._paintGun/.gun
     if (g.kx7?.rig) {
         if (g.kx7.rig._paintGun) roots.push(g.kx7.rig._paintGun);
         if (g.kx7.rig.gun) roots.push(g.kx7.rig.gun);
@@ -16362,7 +16391,7 @@ function hasExcludedAncestor(node, stopRoot, isKnife = false, modelUVs = false) 
     return isExcludedVmName(cur?.name) || (!modelUVs && isUnpaintablePartName(cur?.name, isKnife));
 }
 
-// Find held first-person weapon meshes cleanly (never arms/gloves, hidden submeshes, or world geometry)
+// Find held FP weapon meshes
 function findFirstPersonWeaponMeshes(filterRegex = null, opts = null) {
     const res = new Set();
     const isKnife = !!opts?.isKnife;
@@ -16460,7 +16489,7 @@ function blobToImage(blob) {
     });
 }
 
-// Load image asynchronously with data URI shortcut + CORS fetch + GM_xmlhttpRequest fallback & cache
+// Load image (data URI / CORS / GM_xhr + cache)
 function loadCustomImage(src) {
     if (!src) return Promise.reject(new Error("Empty image source"));
     if (isZipTexture(src) && customImgCache.has(src) && !validBakedImage(customImgCache.get(src))) {
@@ -16620,7 +16649,7 @@ function unpatchAllCustomMaterials() {
     }
 }
 
-// Resolve base THREE.Texture constructor cleanly (never instantiates CompressedTexture/DataTexture with an HTMLImageElement)
+// Find base THREE.Texture constructor
 function findBaseTextureInfo(meshes) {
     let anyTex = null;
     let modelFlipY = game?.kx7 ? false : true;
@@ -16933,7 +16962,7 @@ uniform sampler2D uPaintMask;`)
   mask *= partMask;
 
   vec4 skinCol = texture2D(uSkin, vMapUv * uRep + uOff);
-  // Preserve baked surface shading/AO & crevices so weapons keep real definition instead of flat chams
+  // Keep baked AO/crevice shading
   float lumDetail = clamp(mix(0.55, 1.12, smoothstep(0.06, 0.62, pLum)), 0.55, 1.12);
   float surfaceDetail = mix(1.0, lumDetail * mix(1.0, kitAO, 0.25), uRawMode > 0.5 ? 0.45 : 0.65);
   vec3 detailedSkin = skinCol.rgb * surfaceDetail;
@@ -17013,7 +17042,7 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
 
     const modelUVs=customSkin.blendMode==="raw" && isZipTexture(customSkin.url) &&
         !!bakedLayouts.get(layoutKey(customSkin.url,customSkin.weaponKey))?.pos;
-    // Collect visible meshes AFTER switching body variant; also fall back to un-filtered meshes if
+    // Collect visible meshes after variant switch
     // the previous unpatch hadn't run yet so we still bind the right shared material.
     let meshes = findFirstPersonWeaponMeshes(filterRegex, { isKnife, modelUVs });
     if (!meshes.length) return false;
@@ -17030,9 +17059,7 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
         if (opts?.runtimeTarget) rememberBinding(opts.runtimeTarget,img,meshes);
         return ok;
     }
-    // CS2 manifest gun finishes & Clutcher's 6 built-in knives (butterfly, flip, gut, karambit, m9, huntsman):
-    // reuse Skinweb's exact readBakedLayout/buildZipBody/bindZipBody UV pipeline using geometry-only CS2 layouts
-    // (cs2-skins/layouts/<id>_<legacy|hd>.glb), because Clutcher v0.29's live models/guns/*.glb meshes use a
+    // CS2 guns & 6 built-in knives: use Skinweb UV layout pipeline
     // custom repacked UV atlas that does NOT match CS2 UV textures or Valve blade/part masks.
     const cleanWidLayout = String(inferredWid || customSkin.weaponKey || "").toLowerCase();
     const isBuiltinKnifeLayout = isKnife && CLUTCHER_BUILTIN_KNIVES.has(cleanWidLayout);
@@ -17097,10 +17124,10 @@ function applyCustomTextureWithImg(customSkin, img, seed = 1, wear = 0.001, filt
             if (opts?.runtimeTarget) rememberBinding(opts.runtimeTarget, effImg, meshes, lKey);
             return ok;
         }
-        // Wait cleanly while layout downloads; fall through only if the layout fetch actually failed (offline / 404).
+        // Wait for layout; fall through only on error
         if (cs2GunLayoutPending.has(lKey)) return false;
     }
-    // CS2 manifest solid / pattern finishes (Doppler, Fade, Tiger Tooth, Hydrographic, Solid Color, etc.)
+    // CS2 solid/pattern finishes
     if (customSkin.blendMode === "solid" || customSkin.manifestBlendMode === "solid") {
         const solidCvs = cs2GetSolidSurface(customSkin);
         const ok = applyDirectRawTexture(customSkin, solidCvs, meshes, baseTexInfo, isKnife, inferredWid, seed);
@@ -17323,7 +17350,7 @@ function syncCustomTextureRuntime(force = false) {
     const effectiveImg = isPatTarget
         ? cs2ComposePatternSurface(tgt.customSkin, cachedImg, tgt.seed, rawTileT)
         : cachedImg;
-    // Also keep body_legacy / body_hd locked if Clutcher resets visibility after equip/inspect
+    // Keep body_legacy/hd locked after equip/inspect
     const wantLegacy = tgt.customSkin.manifestEntry?.legacy;
     if (typeof wantLegacy === "boolean" && applyMeshBodyVariant(getVmNodeRoots(game), wantLegacy, tgt.expectedWid)) {
         force = true;
@@ -17446,13 +17473,36 @@ function syncCustomGloveTextureRuntime(force = false) {
     return true;
 }
 
-// Local first-person animation choices. Keep the native action names, timing
-// and sound cues, and leave explicit playback requests alone.
-const inventoryRolls = new WeakMap();
+// Local FP animation overrides (keep native timing/audio, per-model chances)
 let inventoryHooks = null, inventoryShownRig = null, inventoryShownActions = null, inventoryShownState = null;
-function animationRoll(field) {
-    const value = Number(state[field]);
-    const pct = Number.isFinite(value) ? value : defaults[field];
+function getModelAnimChance(modelId, field) {
+    const map = state.animChancesByModel;
+    const per = (modelId && map && typeof map === "object") ? map[modelId] : null;
+    if (per && typeof per === "object" && Number.isFinite(Number(per[field]))) {
+        return Math.max(0, Math.min(100, Number(per[field])));
+    }
+    const base = Number(state[field]);
+    return Number.isFinite(base) ? Math.max(0, Math.min(100, base)) : (defaults[field] ?? 25);
+}
+function setModelAnimChance(modelId, field, value) {
+    if (!modelId) return;
+    if (!state.animChancesByModel || typeof state.animChancesByModel !== "object") {
+        state.animChancesByModel = {};
+    }
+    if (!state.animChancesByModel[modelId] || typeof state.animChancesByModel[modelId] !== "object") {
+        state.animChancesByModel[modelId] = {};
+    }
+    const n = Math.max(0, Math.min(100, Number(value) || 0));
+    state.animChancesByModel[modelId][field] = n;
+}
+function updateAnimResetBtn(wid) {
+    const btn = menu.querySelector("#sm-anim-reset");
+    if (!btn) return;
+    const entry = wid && state.animChancesByModel && state.animChancesByModel[wid];
+    btn.disabled = !(entry && typeof entry === "object" && Object.keys(entry).length > 0);
+}
+function animationRoll(field, modelId) {
+    const pct = getModelAnimChance(modelId, field);
     return pct >= 100 || (pct > 0 && Math.random() * 100 < pct);
 }
 function animationVariants(rig, base) {
@@ -17460,95 +17510,6 @@ function animationVariants(rig, base) {
 }
 function pickVariant(names) {
     return names.length === 1 ? names[0] : names[Math.floor(Math.random() * names.length)];
-}
-function rollSkeleton(rig) {
-    if (!rig?.weaponId?.startsWith("knife_") || !rig.actions?.draw || !rig.mixer) return null;
-    const bones = rig.boneByName, root = bones?.get("wpn");
-    if (!root?.parent) return null;
-    const dual = rig.weaponId === "knife_push";
-    const parts = [];
-    for (const side of dual ? ["R","L"] : ["R"]) {
-        const arm = bones.get("arm_lower_" + side), shoulder = arm?.parent;
-        const wpn = dual ? bones.get("weapon_hand_" + side.toLowerCase()) : root;
-        if (!shoulder || shoulder.parent !== root.parent || !wpn || !bones.get("hand_" + side) ||
-            (dual ? wpn.parent !== root : !rig._grip)) return null;
-        parts.push({arm, shoulder, wpn, mount: dual ? root : null, sign: side==="R" ? 1 : -1});
-    }
-    return parts;
-}
-
-// For knives with only one draw, add a short forearm roll to a private
-// copy. Rotate the independent weapon track about the same elbow and axis.
-// The original clip, draw duration and endpoints remain unchanged.
-function rollDrawArm(clip, {arm, shoulder, wpn, mount, sign}) {
-    const tracks = new Map(clip.tracks.map(t => [t.name, t]));
-    const track = (bone, prop) => tracks.get(bone.name + "." + prop);
-    const forearm = track(arm,"quaternion");
-    const gunRot = track(wpn,"quaternion"), gunPos = track(wpn,"position");
-    if (!forearm || !gunRot || !gunPos || forearm.times.length < 4 || !(clip.duration > 0)) return null;
-    const sample = (bone, prop) => {
-        const source = track(bone,prop)?.createInterpolant();
-        const out = bone[prop].clone();
-        return t => source ? out.fromArray(source.evaluate(t)) : out;
-    };
-    const topPos = sample(shoulder,"position"), topRot = sample(shoulder,"quaternion");
-    const armPos = sample(arm,"position"), armRot = sample(arm,"quaternion");
-    const bladePos = sample(wpn,"position"), bladeRot = sample(wpn,"quaternion");
-    const mountPos = mount && sample(mount,"position"), mountRot = mount && sample(mount,"quaternion");
-    // Extra samples keep the blade in the grip between the original 30 Hz keys.
-    const keys = new Set([...forearm.times, ...gunPos.times, ...gunRot.times]);
-    for (let i=1; i<forearm.times.length; i++) {
-        const start = forearm.times[i-1], step = (forearm.times[i]-start)/6;
-        for (let k=1; k<6; k++) keys.add(Math.fround(start + k*step));
-    }
-    const times = Float32Array.from([...keys].sort((a,b)=>a-b));
-    const armQ = new Float32Array(times.length*4), bladeQ = new Float32Array(times.length*4);
-    const bladeP = new Float32Array(times.length*3);
-    const axis = arm.position.clone().set(1,0,0), pivot = arm.position.clone();
-    const basis = arm.quaternion.clone(), roll = basis.clone(), delta = basis.clone();
-    for (let i=0; i<times.length; ++i) {
-        const t=times[i], u=Math.min(1,t/clip.duration);
-        const angle = u===0 || u===1 ? 0 : 1.22*Math.sin(Math.PI*u)**2*Math.sin(1.55*Math.PI*u);
-        const parent = topRot(t), local = armRot(t);
-        pivot.copy(armPos(t)).applyQuaternion(parent).add(topPos(t));
-        basis.copy(parent).multiply(local);
-        // Each Shadow Dagger has a separate anchor relative to the shared weapon node.
-        if (mount) {
-            const inv = mountRot(t).invert();
-            pivot.sub(mountPos(t)).applyQuaternion(inv);
-            basis.premultiply(inv);
-        }
-        roll.setFromAxisAngle(axis,sign*angle);
-        delta.copy(basis).multiply(roll).multiply(basis.invert()).normalize();
-        local.multiply(roll).toArray(armQ,i*4);
-        bladeRot(t).premultiply(delta).toArray(bladeQ,i*4);
-        bladePos(t).sub(pivot).applyQuaternion(delta).add(pivot).toArray(bladeP,i*3);
-    }
-    for (const [tr,values] of [[forearm,armQ],[gunRot,bladeQ],[gunPos,bladeP]]) {
-        if (!values.every(Number.isFinite)) return null;
-        tr.times=times; tr.values=values;
-    }
-    return true;
-}
-function makeRollDraw(rig, action) {
-    const parts = rollSkeleton(rig);
-    if (!parts) return null;
-    const clip = action.getClip().clone();
-    for (const part of parts) if (!rollDrawArm(clip,part)) return null;
-    const alt = rig.mixer.clipAction(clip);
-    alt.clampWhenFinished = action.clampWhenFinished;
-    return alt;
-}
-function getRollDraw(rig) {
-    const base = rig.actions?.draw;
-    if (!base) return null;
-    if (!inventoryRolls.has(base)) {
-        let alt = null;
-        try { alt = makeRollDraw(rig,base); }
-        catch (error) { reportVisualError("knife pullout",error); }
-        inventoryRolls.set(base,alt);
-    }
-    return inventoryRolls.get(base);
 }
 function inventoryLocal() {
     return !destroyed && state.animChances && !uiOnly && game.state === "playing" &&
@@ -17560,7 +17521,7 @@ function inventoryInspect(original, view, args) {
         rig.current?.getClip?.()?.name?.startsWith("inspect")) return original.apply(view,args);
     const variants = animationVariants(rig,"inspect");
     if (!variants.length) return original.apply(view,args);
-    const selected = animationRoll("rareInspect") ? pickVariant(variants) : "inspect";
+    const selected = animationRoll("rareInspect", rig.weaponId) ? pickVariant(variants) : "inspect";
     // The game normally samples from the list of available takes. Narrow
     // that list for this synchronous call only, including deploy transitions.
     const has = rig.has, own = Object.hasOwn(rig,"has");
@@ -17572,16 +17533,12 @@ function inventoryInspect(original, view, args) {
 }
 function inventoryPlay(original, rig, args) {
     const name = args[0];
-    if (name !== "draw" || !inventoryLocal() || !rig.actions?.draw || !animationRoll("rarePullout"))
+    if (name !== "draw" || !inventoryLocal() || !rig.actions?.draw)
         return original.apply(rig,args);
     const variants = animationVariants(rig,"draw");
-    if (variants.length) return original.call(rig,pickVariant(variants),...args.slice(1));
-    const alt = getRollDraw(rig);
-    if (!alt) return original.apply(rig,args);
-    const actions=rig.actions, normal=actions.draw;
-    actions.draw=alt;
-    try { return original.apply(rig,args); }
-    finally { actions.draw=normal; }
+    if (!variants.length || !animationRoll("rarePullout", rig.weaponId))
+        return original.apply(rig,args);
+    return original.call(rig, pickVariant(variants), ...args.slice(1));
 }
 function detachInventoryAnimations() {
     if (!inventoryHooks) return;
@@ -17616,17 +17573,38 @@ function showInventoryVariants() {
     inventoryShownActions=rig?.actions;
     inventoryShownState=game?.state;
     const ready = !!(game?.state==="playing" && rig?.weaponId && rig?.mixer && typeof rig.has==="function");
-    const label = ready ? (KNIFE_LABELS[rig.weaponId] || rig.weaponId.replaceAll("_"," ").toUpperCase()) : "Equipped weapon";
+    const wid = ready ? rig.weaponId : "";
+    const label = ready ? (KNIFE_LABELS[wid] || wid.replaceAll("_"," ").toUpperCase()) : "Equipped weapon";
     menu.querySelector("#sm-anim-model").textContent=label;
-    const available=[];
-    if (ready) {
-        if (rig.has("inspect") && animationVariants(rig,"inspect").length) available.push("Rare inspect");
-        if (animationVariants(rig,"draw").length) available.push("Rare pullout");
-        else if (rollSkeleton(rig)) available.push("Wrist-roll pullout");
-        if (rig.has("idle2") || rig.has("idle3")) available.push("Rare idle");
+    const caps = {
+        rareInspect: ready && rig.has("inspect") && animationVariants(rig,"inspect").length > 0,
+        rarePullout: ready && animationVariants(rig,"draw").length > 0,
+        rareIdle: ready && animationVariants(rig,"idle").length > 0
+    };
+    const names = { rareInspect: "Rare inspect", rarePullout: "Rare pullout", rareIdle: "Rare idle" };
+    const available = [];
+    for (const key of ["rareInspect","rarePullout","rareIdle"]) {
+        const input = menu.querySelector("[data-anim-chance=" + key + "]");
+        if (!input) continue;
+        const row = input.closest("label");
+        const enabled = !!state.animChances && caps[key];
+        input.disabled = !enabled;
+        if (row) {
+            row.classList.toggle("is-disabled", !!state.animChances && !caps[key]);
+            row.inert = !enabled;
+        }
+        const val = caps[key] ? getModelAnimChance(wid, key) : (defaults[key] ?? 25);
+        input.value = val;
+        paintRange(input);
+        if (!caps[key] && input._val) {
+            input._val.textContent = ready ? "N/A" : "—";
+        }
+        if (caps[key]) available.push(names[key]);
     }
-    menu.querySelector("#sm-anim-status").textContent=!ready ? "Equip a weapon in a match to see its available animations." :
-        (available.join("  ·  ") || "This model has no alternate animations.");
+    updateAnimResetBtn(wid);
+    menu.querySelector("#sm-anim-status").textContent = !ready
+        ? "Equip a weapon in a match to configure its animation chances."
+        : (available.length ? "Available: " + available.join("  ·  ") : "This model has no alternate animations.");
 }
 
 let cs2Idle2Rig = null;
@@ -18082,14 +18060,14 @@ function tickCs2KnifeIdle2() {
     if (now >= cs2Idle2NextAt) {
         cs2Idle2NextAt = 0;
         try {
-            if (custom && !animationRoll("rareIdle")) return;
+            if (custom && !animationRoll("rareIdle", rig.weaponId)) return;
             const name = custom ? pickVariant(animationVariants(rig,"idle")) : "idle2";
             rig.play(name, { loop: false, fade: 0.25, idleAfter: "idle", idleFade: 0.25 });
         } catch {}
     }
 }
 
-// Fast per-frame viewmodel check (sync image cache, zero localStorage JSON parsing)
+// Per-frame viewmodel texture/anim check
 function customSkinUpdate() {
     if (kmActive) kmAttach();
     syncInventoryAnimations();
@@ -18415,7 +18393,7 @@ const CATALOG = ITEMS.map(id => {
     };
 });
 
-/* Updates CATALOG with exact names, rarities, colors, and `img` keys from official data */
+/* Sync CATALOG metadata */
 function enrichCatalogFromData() {
     const existingIds = new Set(CATALOG.map(i => i.id));
 
@@ -18890,8 +18868,7 @@ function cs2RewriteGlbImageUris(buf, glbRawUrl) {
 }
 
 /**
- * Source 2 Viewer exports GLBs in meters (span ~0.3-1.5m, IBM scale 1.0), whereas Clutcher's
- * viewmodel & agent skeletons apply a 0.0254 world scale (inches -> meters). Convert meter-unit
+ * Convert meter-unit Source 2 GLBs to Clutcher inches (0.0254 scale).
  * CS2 GLBs into Source inches so skinned bones & IBMs evaluate at true 1:1 world size.
  */
 function cs2ScaleMeterGlbToInches(buf) {
@@ -19020,9 +18997,7 @@ function cs2ScaleMeterGlbToInches(buf) {
     }
 }
 
-// Clutcher caches the first rig and mesh promises, including failed loads.
-// Resolve both Classic files before returning a response to Three.js. Their
-// native URLs are missing. Keep the current idle2 rig when it is available.
+// Preload Classic Knife rig & mesh before Clutcher caches
 const CLASSIC_BACKUP_BASE = "https://raw.githubusercontent.com/viceon/Phase/08c7664531741f7fd739cce50e2be6efda8c8e44/cs2-skins/";
 async function classicKnifeAsset(rig, force = false) {
     const path = rig ? "models/vm/knife_css.glb" : "models/knives/weapon_knife_css.glb";
@@ -19308,8 +19283,7 @@ function inspectCs2Viewmodel(reason = "manual", expectedWid = null) {
     if (issues.length) {
         report.issues = issues;
         cs2Trace("warn", "Viewmodel issue for " + (wid || "?") + ": " + issues.join(", "), report);
-        // A pending equip or an old rig is not evidence of a bad Classic GLB.
-        // Only the Classic loader can invalidate its download.
+        // Don't invalidate Classic GLB while equip is pending
         if (isBundled && wid !== "knife_css") {
             const rawUrl = cs2ResolveRawUrl(cs2ManifestCache.models[wid].path, cs2ManifestCache.baseUrl);
             if (rawUrl) {
@@ -19330,7 +19304,7 @@ function scheduleCs2ViewmodelInspect(wid) {
     for (const ms of [80, 350, 900]) {
         cs2InspectTimers.push(setTimeout(() => {
             if (destroyed) return;
-            // The scheduled probe may still see the previous knife while Classic loads.
+            // Probe may still see previous knife during load
             if (game?._kx7Busy || game?.kx7Busy || (game?.kx7?.rig?.weaponId !== wid && wid!=="knife") ||
                 (game.kx7?.rig?._sleeveTeam && game.kx7.rig._sleeveTeam!==game.player?.team)) return;
             inspectCs2Viewmodel("setWeapon+" + ms + "ms", wid);
@@ -20536,7 +20510,7 @@ function readInv() {
         dirty = true;
     }
 
-    // A failed download does not mean the user removed those skins.
+    // Keep saved skins if manifest failed
     const manifestPending = !cs2ManifestCache || !!cs2ManifestFailAt;
     const filteredItems = manifestPending
         ? inv.items.filter(i => i && typeof i === "object" && typeof i.skin === "string")
@@ -20596,7 +20570,7 @@ function newItem(id, wear = .001, seed = 1, st = false) {
 }
 
 function mirrorLive() {
-    // Skins are injected cleanly via runtime hooks (_povLoadout / _carriedFinish / viewmodel.setWeapon)
+    // Inject skins via runtime hooks
     // without mutating native game inventory or localStorage clutcher_inv_v1.
 }
 
@@ -21039,7 +21013,7 @@ function skinRoundSyncTick(now = performance.now()) {
     const mState = game.modeCtl?.state || "";
 
     if (_lastSyncTeam!==team) {
-        // Drop old references before the new team's rig and textures arrive.
+        // Clear refs before new team rig/textures load
         if (skinBinding || customActiveSkinId!=null || customPatchedMats.size || customDirectPatchedMats.size)
             unpatchAllCustomMaterials();
         if (gloveSkinBinding || glovePatchedMats.size) restoreCustomGloveMaterials();
@@ -21096,7 +21070,7 @@ function skinRoundSyncTick(now = performance.now()) {
         if (key!==_skinRepairKey || (!staleItem && !staleRig)) {
             _skinRepairKey=key; _skinRepairs=0; _skinRepairAt=0;
         }
-        // Avoid repeatedly restarting a slow or unavailable model download.
+        // Throttle retries on slow/failed downloads
         if ((staleItem || staleRig) && _skinRepairs<3 && now>=_skinRepairAt) {
             _skinRepairAt=now+800*(1<<_skinRepairs++);
             applySkinsNow(true);
@@ -22170,7 +22144,7 @@ function watchMatchLoad(now) {
     }
 }
 
-// Clean any legacy injected items out of Clutcher's own localStorage & ensure clean locker on load
+// Purge legacy injected items from localStorage
 purgeNativeCustomInv();
 cleanCustomSkinsFromNativeLocker();
 
@@ -22258,7 +22232,11 @@ function applyConfigPayload(cfg, configName) {
                 for (const k of ["legitEnabled","rageEnabled","rageSilentAim","rageSilentFov","rageFovCircle","rageHitboxes","rageNoSpread","rageWallbang","rageMinDmg","rageCrosshairMinDmg","rageScope","rageCat","rageWeapon","rageCatOverrides","rageWeaponOverrides"]) state[k]=defaults[k];
             }
             for (const key of ["animChances","rareInspect","rarePullout","rareIdle"]) state[key] = defaults[key];
+            state.animChancesByModel = {};
             Object.assign(state, {hudPositions:{},knifeModelId:""}, cfg.state, {menu:state.menu});
+            if (!state.animChancesByModel || typeof state.animChancesByModel !== "object" || Array.isArray(state.animChancesByModel)) {
+                state.animChancesByModel = {};
+            }
             if (state.weatherType === "embers") state.weatherType = "ash";
             delete state.rainMode;
             delete state.nativePractice;
@@ -23456,7 +23434,7 @@ function espPlayerVisible(eye, bx, by, bz, h, bot = null) {
     if (!ph?.castIntervals && !ph?.raycast && !ph?.lineClear) return true;
     const pts = [];
 
-    // Sample actual rigged bone positions first so peeking limbs/head through gaps register accurately
+    // Sample rigged bones for gap visibility checks
     const bones = (bot?.kx7Agent || bot?.cs2Agent || bot?.agent)?.bones;
     if (bones && !Array.isArray(bones)) {
         for (const name of ["head_0","neck_0","spine_2","spine_1","pelvis","arm_upper_L","arm_upper_R","hand_L","hand_R","leg_lower_L","leg_lower_R"]) {
@@ -23470,7 +23448,7 @@ function espPlayerVisible(eye, bx, by, bz, h, bot = null) {
         }
     }
 
-    // Always include perpendicular silhouette offsets to catch narrow gaps, doorways, and wall holes
+    // Include silhouette offsets for narrow gaps
     const dxh = bx - eye.x, dzh = bz - eye.z;
     const len = Math.hypot(dxh, dzh) || 1;
     const rx = -dzh / len * 0.26, rz = dxh / len * 0.26;
@@ -24224,7 +24202,7 @@ function drawHitboxDebug() {
     const showJoints = !!state.dbgJoints;
     const showTracers = !!state.dbgTracers;
 
-    // If legacy master toggle hitboxDebug was true and no individual toggle was set, default them on
+    // Migrate legacy hitboxDebug toggle
     const legacy = !!state.hitboxDebug && !showHitboxPoints && !showMultipoints && !showDamageTags && !showAngles && !showSkeleton && !showJoints && !showTracers;
     const doHitboxPoints = showHitboxPoints || legacy;
     const doMultipoints = showMultipoints || legacy;
@@ -24391,8 +24369,7 @@ function drawHitboxDebug() {
     ctx.restore();
 }
 
-// Clutcher recycles agents, dropped weapons and corpse fade materials. Only
-// swap a mesh during its draw. Game updates must see native materials/order.
+// Swap chams only during draw (Clutcher recycles materials)
 const chamsLive = { key:"chams", copies:new Map(), samples:new WeakMap() };
 const chamsDead = { key:"ragdollChams", copies:new Map(), samples:new WeakMap() };
 const chamsSwaps = [], chamsRoots = new Map(), chamsVisited = new Set();
@@ -25753,7 +25730,7 @@ let skyChecked = new WeakSet();
 
 const SKY_NAME_RE = /(^|[^a-z])(sky|skybox|skydome|skysphere|clouds?|horizon)([^a-z]|$)/i;
 
-/* each object is examined only once per activation (bounding spheres are cached, never recomputed) */
+/* Cache bounding spheres per activation */
 
 function isSkyObject(o, scene) {
 
@@ -25855,7 +25832,7 @@ function debugSky() {
     return rows;
 }
 
-/* if a render ever throws because of a visual tweak, undo it instead of freezing the game */
+/* Undo visual tweak on render error */
 
 function renderGuard(err) {
     if (rainSystem || nightDome) {
@@ -27746,7 +27723,7 @@ function ebDrawSinglePlan(path, padPos, alpha, lineCol, padCol, thick, circle, f
 
     if (!padPos) return;
 
-    // 2. 3D world-space landing pad (botox DrawEdgeBug style: square/circle + optional projection onto floor)
+    // 2. 3D edgebug landing pad
     const ptsCount = (circle || projected) ? 32 : 4;
     const perSide = ptsCount / 4;
     const padPts = new Array(ptsCount);
@@ -28138,7 +28115,7 @@ function hudUpdate(now) {
 
     if (onGround) hudGroundTicks++;
 
-    // Takeoff, airborne stats & landing tracking (pre-speed, pre-stamina, jump units, chat jumpstats)
+    // Jumpstats tracking
     const hoppedAir = !hudPrevGround && !onGround && hudPrevVy <= 0 && curVy > 1.2;
     if (hudPrevGround && !onGround) {
         beginJumpTrack(p, rawSpeed, now, false);
@@ -28609,7 +28586,7 @@ function mouseBtnDown(e) {
 
     const inMenuUi = !!(e.target?.closest?.("#sm-menu") || e.target?.closest?.(".sm-popover"));
 
-    // When shoot lock is active during replay playback and clicking in-game (not on our menu or color picker), cancel left click shoot input
+    // Cancel shoot input during replay shoot lock
     if (isShootLocked() && (e.button === 0) && !inMenuUi) {
         e.preventDefault();
         e.stopPropagation();
@@ -28660,7 +28637,7 @@ function mouseBtnDown(e) {
         return;
     }
 
-    // Keep right-click available inside our menu/popovers so users can right-click features to rebind them
+    // Keep right-click for menu rebinding
     if (e.button === 2 && inMenuUi) {
         if (state.binds.menu === code && !e.target?.closest?.("label") && !e.target?.closest?.("button")) {
             e.preventDefault();
@@ -28927,7 +28904,7 @@ function clantagUpdate(now) {
     const baseName = clantagOriginalName ?? (input?.value || "Player");
     const fullDisplayName = currentTag ? (currentTag + " " + baseName) : baseName;
 
-    // 2. LocalStorage & Input updating (applied safely when in guest/offline mode without triggering 30-day account locks)
+    // 2. Update localStorage/input (avoids 30-day lock)
     if (acctMode === "guest") {
         if (input && input.value !== fullDisplayName) {
             setWithBypass(input, fullDisplayName);
@@ -28938,7 +28915,7 @@ function clantagUpdate(now) {
             }
         } catch {}
     } else {
-        // Logged-in: keep clean display name in #opt-name input so the account settings never trigger a 30-day lock
+        // Logged-in: update #opt-name input only
         if (input && clantagOriginalName && input.value !== clantagOriginalName) {
             setWithBypass(input, clantagOriginalName);
         }
@@ -28959,7 +28936,7 @@ function inputLocksUpdate() {
     const p = game?.player;
     if (!p) return;
 
-    // Mouse Lock: Enforce fixed look orientation and clear any accumulated input yaw/pitch velocities (only during active playback)
+    // Mouse Lock: freeze look angles during playback
     if (isMouseLocked()) {
         if (lockedYaw === null && typeof p.yaw === "number") lockedYaw = p.yaw;
         if (lockedPitch === null && typeof p.pitch === "number") lockedPitch = p.pitch;
@@ -29942,7 +29919,7 @@ console.log(
 
 }
 
-/* Wait for DOM and the real game instance (exposed via document-start hook), with uiOnly fallback. */
+/* Wait for DOM and game instance (fallback: uiOnly) */
 let _bootTries = 0;
 let _booted = false;
 const _bootWait = setInterval(() => {
